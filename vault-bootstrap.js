@@ -1,6 +1,4 @@
-// External click bootstrap for the Development Vault.
-// This file is intentionally independent from the app.js ES module so a failed module
-// load is visible to the user instead of leaving the button apparently inert.
+// Single, independent click handler with explicit ES-module diagnostics.
 document.addEventListener('DOMContentLoaded', () => {
   const button = document.getElementById('dev-open');
   const message = document.getElementById('dev-message');
@@ -9,14 +7,23 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     if (button.disabled) return;
     button.disabled = true;
-    message.textContent = 'Button click received. Checking application module…';
+    message.textContent = 'Button works. Checking Vault controller…';
     try {
-      if (typeof window.openDevelopmentWorkspace !== 'function') {
-        throw new Error('app.js did not initialize. Check the browser Console and the app.js network response. No Vault data was changed.');
+      let opener = window.openDevelopmentWorkspace;
+      if (typeof opener !== 'function') {
+        message.textContent = 'Main module did not initialize. Loading a diagnostic module copy…';
+        try {
+          await import('./app.js?diagnostic-click=20261210-4');
+        } catch (moduleError) {
+          throw new Error('app.js module load failed: ' + (moduleError?.name || 'Error') + ': ' + (moduleError?.message || String(moduleError)));
+        }
+        opener = window.openDevelopmentWorkspace;
       }
-      await window.openDevelopmentWorkspace();
+      if (typeof opener !== 'function') throw new Error('app.js loaded but did not register openDevelopmentWorkspace. Check app.js top-level initialization.');
+      await opener();
     } catch (error) {
-      message.textContent = 'Open failed: ' + (error && error.message ? error.message : String(error)) + '. No data was deleted.';
+      console.error('Development Vault diagnostic:', error);
+      message.textContent = 'Open failed: ' + (error?.message || String(error)) + '. Existing data was not deleted.';
     } finally {
       button.disabled = false;
     }
