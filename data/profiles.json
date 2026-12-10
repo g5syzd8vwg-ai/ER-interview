@@ -1,0 +1,41 @@
+{
+  "CE": [
+    {
+      "id": "CE_INITIAL",
+      "label": "Chief Engineer — Initial Interview",
+      "rank": "Chief Engineer"
+    },
+    {
+      "id": "2E_INITIAL",
+      "label": "Second Engineer — Initial Interview",
+      "rank": "Second Engineer"
+    },
+    {
+      "id": "2E_PROMOTION",
+      "label": "Promotion to Second Engineer",
+      "rank": "Second Engineer"
+    },
+    {
+      "id": "CE_PROMOTION",
+      "label": "Promotion to Chief Engineer",
+      "rank": "Chief Engineer"
+    }
+  ],
+  "EOW": [
+    {
+      "id": "2E_WATCH",
+      "label": "Second Engineer — Watchkeeping",
+      "rank": "Second Engineer"
+    },
+    {
+      "id": "3E_WATCH",
+      "label": "Third Engineer — Watchkeeping",
+      "rank": "Third Engineer"
+    },
+    {
+      "id": "4E_WATCH",
+      "label": "Fourth Engineer — Watchkeeping",
+      "rank": "Fourth Engineer"
+    }
+  ]
+}
