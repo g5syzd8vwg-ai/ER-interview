@@ -30,7 +30,7 @@ function renderList(){
  const rows=interviews.filter(x=>!activeModule||x.module===activeModule);
  const drafts=rows.filter(x=>x.status!=='Completed');
  const completed=rows.filter(x=>x.status==='Completed');
- const markup=list=>list.length?list.map(x=>`<article class="record"><div><b>${esc(x.candidate?.name||'Unnamed candidate')} · ${esc(x.module)}</b><div class="muted">${esc(x.candidate?.rank)} · ${esc(x.candidate?.vessel||'No vessel')} · ${esc(x.candidate?.date||'')} · ${esc(x.status)}</div></div><div class="record-actions"><button class="secondary" data-open="${x.id}">Open / Edit</button><button class="danger" data-delete="${x.id}">Delete</button></div></article>`).join(''):'<p class="muted empty-register'>No interviews in this list.</p>';
+ const markup=list=>list.length?list.map(x=>`<article class="record"><div><b>${esc(x.candidate?.name||'Unnamed candidate')} · ${esc(x.module)}</b><div class="muted">${esc(x.candidate?.rank)} · ${esc(x.candidate?.vessel||'No vessel')} · ${esc(x.candidate?.date||'')} · ${esc(x.status)}</div></div><div class="record-actions"><button class="secondary" data-open="${x.id}">Open / Edit</button><button class="danger" data-delete="${x.id}">Delete</button></div></article>`).join(''):'<p class="muted empty-register">No interviews in this list.</p>';
  $('#interview-list-draft').innerHTML=markup(drafts);
  $('#interview-list-completed').innerHTML=markup(completed);
  $('#draft-count').textContent=String(drafts.length);
