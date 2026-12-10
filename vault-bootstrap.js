@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (typeof opener !== 'function') {
         message.textContent = 'Main module did not initialize. Loading a diagnostic module copy…';
         try {
-          await import('./app.js?diagnostic-click=20261210-4');
+          await import('./app.js?diagnostic-click=20261210-5');
         } catch (moduleError) {
           throw new Error('app.js module load failed: ' + (moduleError?.name || 'Error') + ': ' + (moduleError?.message || String(moduleError)));
         }
