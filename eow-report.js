@@ -2,7 +2,18 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 const date = value => { const m=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3]+'.'+m[2]+'.'+m[1] : esc(value||''); };
 const br = value => esc(value).replace(/\r?\n/g,'<br>');
 const rows = (items,count) => Array.from({length:Math.max(count,items?.length||0)},(_,i)=>items?.[i]||{});
-const questionRows = (items,from,to) => items.filter(q=>Number(q.section_number)>=from&&Number(q.section_number)<=to).sort((a,b)=>a.section_number-b.section_number).map(q=>'<tr><td class="num">'+esc(q.section_number)+'.</td><td class="question-content"><div class="section-topic">'+esc(q.section_title||q.section_name||q.section_id||('Section '+q.section_number))+'</div><div class="section-question">'+esc(q.question_text||'')+'</div></td><td>'+br(q.comment||'')+(q.evaluation?'<div class="evaluation">Evaluation: '+esc(q.evaluation)+'</div>':'')+'</td></tr>').join('');
+const EOW_SECTION_TITLES = {
+ 1:'Safety Culture & HSSE Excellence, Risk Management',
+ 2:'Safety Set – LSE / FFE – Test / Checks',
+ 3:'Emergency Response',
+ 4:'Environment, BWTS and contingency measures',
+ 5:'Maintenance, PMS, Critical Equipment, Defects & Spare Parts',
+ 6:'Bunkering Procedure, Bunker and Fuels, ECA Procedures, Sampling',
+ 7:'Cargo Gear Handling Equipment, Hatch Covers, Mooring & Anchoring',
+ 8:'Engine Room, Steering Gear, Main Engine, Auxiliary Engine, Boiler, Steam Generator, Cylinder Lubrication',
+ 9:'Electrical Equipment'
+};
+const questionRows = (items,from,to) => items.filter(q=>Number(q.section_number)>=from&&Number(q.section_number)<=to).sort((a,b)=>a.section_number-b.section_number).map(q=>'<tr><td class="num">'+esc(q.section_number)+'.</td><td class="question-content"><div class="section-topic">'+esc(q.section_title||q.section_name||EOW_SECTION_TITLES[Number(q.section_number)]||q.section_id||('Section '+q.section_number))+'</div><div class="section-question">'+esc(q.question_text||'')+'</div></td><td>'+br(q.comment||'')+(q.evaluation?'<div class="evaluation">Evaluation: '+esc(q.evaluation)+'</div>':'')+'</td></tr>').join('');
 function makeDocument(record,profile) {
  const c=record.candidate||{}, d=record.interviewDetails||{}, contracts=rows(record.contracts,3), exp=record.experience||[], qs=record.questions||[];
  const name=profile.name||d.completedByName||'', position=profile.position||d.completedByPosition||'', signature=profile.signatureDataUrl||'';
