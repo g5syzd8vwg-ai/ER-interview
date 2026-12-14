@@ -1,5 +1,5 @@
 import {unlockDevelopmentVault,migrateLegacyVaultToDevelopment,sealObject,openObject} from './storage.js';
-import {openEowReport} from './eow-report.js?build=20261214-layout-4e-ref';
+import {openEowReport} from './eow-report.js?build=20261214-footer-fix-2';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let key=null,profiles={},banks={},activeModule=null,activeProfile=null,current=null,interviews=[],guidance={CE:null,EOW:null},saveTimer=null,interviewerProfile={name:'',position:'',signatureDataUrl:''};
 const INTERVIEWER_PROFILE_ID='interviewer-profile-eow';
