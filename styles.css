@@ -23,3 +23,5 @@
 .register-scroll::-webkit-scrollbar-track{background:#edf1f4;border-radius:8px}
 .register-scroll::-webkit-scrollbar-thumb{background:#bdcbd6;border:2px solid #edf1f4;border-radius:8px}
 @media(max-width:760px){.register-columns{grid-template-columns:1fr}.register-scroll{max-height:280px}}
+
+.interviewer-profile-panel .form-grid{margin:12px 0}.signature-profile-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.signature-preview{width:260px;height:76px;border:1px dashed #b8c5cf;border-radius:8px;background:#fbfcfd;display:flex;align-items:center;justify-content:center;overflow:hidden}.signature-preview img{max-width:95%;max-height:90%;object-fit:contain}.profile-save-row{display:flex;align-items:center;gap:14px;margin-top:12px}.editor-actions{flex-wrap:wrap}
