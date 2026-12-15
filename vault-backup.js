@@ -59,7 +59,7 @@ async function deriveBackupKey(passphrase, salt, iterations) {
 }
 async function importMasterKey(raw) {
   if (!(raw instanceof Uint8Array) || raw.byteLength !== 32) throw new Error('Invalid Vault master key.');
-  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
 }
 async function verifyRecords(masterKey, records) {
   const ids = new Set();
