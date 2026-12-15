@@ -30,6 +30,7 @@ jobs:
           node --check platform/dashboard-preview.mjs
           node --check platform/interview-register.mjs
           node --check platform/interview-register-controller.mjs
+          node --check tests/interview-register-controller.test.mjs
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
       - name: Test encrypted backup and Vault lifecycle
