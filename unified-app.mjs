@@ -146,7 +146,8 @@ function getPath(target, path) {
   return path.replace(/\[(\d+)\]/g, ".$1").split(".").reduce((value, part) => value?.[part], target);
 }
 function readOnlyRecord(record) {
-  return record.status === "Completed" || Boolean(record.archivedAt);
+  // Source applications keep Completed interviews editable; only archive is read-only.
+  return Boolean(record.archivedAt);
 }
 
 async function refreshPrivateGuidanceStatuses() {
@@ -832,7 +833,9 @@ function renderEditor(record, adapter) {
   $("#editor-status").className = "status-pill " + (record.status === "Completed" ? "completed" : "") + (record.archivedAt ? " archived" : "");
   $("#editor-readonly-note").hidden = !readOnly;
   $("#save-draft").disabled = readOnly;
-  $("#complete-interview").disabled = readOnly;
+  $("#save-draft").textContent = record.status === "Completed" ? "Save Changes" : "Save Draft";
+  $("#complete-interview").disabled = readOnly || record.status === "Completed";
+  $("#complete-interview").hidden = record.status === "Completed";
   let html = candidateMarkup(record, readOnly) + contractsMarkup(record, readOnly);
   if (record.module === "CE") html += ceModuleFields(record, readOnly);
   if (record.module === "EOW") html += eowModuleFields(record, readOnly);
@@ -887,7 +890,7 @@ async function saveCurrent(showMessage = false) {
       }
     } while (state.dirty);
     $("#save-status").textContent = "Saved " + new Date().toLocaleTimeString();
-    if (showMessage) showToast("Draft saved.");
+    if (showMessage) showToast(state.activeRecord.status === "Completed" ? "Interview changes saved." : "Draft saved.");
     return saved;
   } finally {
     state.saving = false;
@@ -926,13 +929,13 @@ async function saveAndReturn() {
 }
 async function completeCurrent() {
   clearTimeout(state.saveTimer);
-  if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
+  if (!state.activeRecord || readOnlyRecord(state.activeRecord) || state.activeRecord.status === "Completed") return;
   await saveCurrent();
   const completed = await state.workspace.completeInterview(state.activeRecord.id);
   state.activeRecord = completed;
   renderEditor(completed, state.activeAdapter);
   await renderRegister();
-  showToast("Interview marked as Completed. The record is now read-only.");
+  showToast("Interview marked as Completed. It remains editable, as in the source applications.");
 }
 async function replaceQuestion(sectionNumber, questionId = "") {
   if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
