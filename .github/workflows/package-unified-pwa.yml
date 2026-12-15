@@ -33,7 +33,7 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -98,7 +98,37 @@ jobs:
           test -f dist/Unified-Seafarer-Interview/assets/form-2.jpg
           test -f dist/Unified-Seafarer-Interview/assets/form-3.jpg
           test -f dist/Unified-Seafarer-Interview/assets/annex-logo.jpg
-          cd dist
+      - name: Install Playwright for packaged runtime acceptance
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0 pdf-lib@1.17.1
+          npx playwright install --with-deps chromium
+      - name: Start packaged PWA server
+        run: |
+          python3 -m http.server 4174 --bind 127.0.0.1 --directory dist/Unified-Seafarer-Interview >/tmp/unified-package-http.log 2>&1 &
+          echo $! > /tmp/unified-package-http.pid
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4174/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/unified-package-http.log
+          exit 1
+      - name: Run browser acceptance against packaged index.html
+        env:
+          UNIFIED_PWA_BASE_URL: http://127.0.0.1:4174/index.html
+          UNIFIED_PWA_EXPECTED_START_URL: ./index.html
+          PW_BROWSER: chromium
+        run: node tests/browser/unified-pwa-smoke.mjs
+      - name: Upload packaged runtime report PDFs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-pwa-packaged-runtime-pdfs
+          path: artifacts/chromium/*.pdf
+          if-no-files-found: warn
+      - name: Stop packaged PWA server
+        if: always()
+        run: |
+          if [ -f /tmp/unified-package-http.pid ]; then kill "$(cat /tmp/unified-package-http.pid)" || true; fi
           zip -qr Unified-Seafarer-Interview-PWA.zip Unified-Seafarer-Interview
       - uses: actions/upload-artifact@v4
         with:
