@@ -1,10 +1,9 @@
 /**
  * MST Form 001 Rev.2 / 11-2026 report adapter.
  *
- * The rendering engine is the original RC20 pdf.js implementation with
- * authoritative Form 001 page scans and original annex layout. It is stored
- * compressed to avoid duplicating a large source file in the repository.
- * The engine is loaded only when the user requests an MST report.
+ * The renderer is the original RC20 pdf.js source and its original JPEG form
+ * scans, copied unchanged from Master-Interview-PWA. It is loaded only when
+ * the user requests an MST report.
  */
 
 import { MST_FORM_SECTIONS } from "./modules/mst/adapter.mjs";
@@ -13,30 +12,12 @@ let enginePromise;
 
 async function loadPdfEngine() {
   if (enginePromise) return enginePromise;
-  enginePromise = (async () => {
-    if (typeof DecompressionStream !== "function") {
-      throw new Error("This browser does not support gzip decompression required by the original MST PDF engine.");
+  enginePromise = import("./mst-pdf-core.mjs").then(engine => {
+    if (typeof engine.buildPDF !== "function") {
+      throw new Error("The original MST PDF engine does not expose buildPDF().");
     }
-    const engineUrl = new URL("./assets/mst-pdf-core.mjs.gz", import.meta.url);
-    const response = await fetch(engineUrl, { cache: "no-store" });
-    if (!response.ok || !response.body) {
-      throw new Error("The original MST PDF engine asset could not be loaded.");
-    }
-    const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
-    const source = await new Response(stream).text();
-    const assetBase = new URL("./assets/", import.meta.url).href;
-    const resolvedSource = source.replaceAll("'./assets/", "'" + assetBase);
-    const objectUrl = URL.createObjectURL(new Blob([resolvedSource], { type: "text/javascript" }));
-    try {
-      const engine = await import(objectUrl);
-      if (typeof engine.buildPDF !== "function") {
-        throw new Error("The original MST PDF engine does not expose buildPDF().");
-      }
-      return engine;
-    } finally {
-      URL.revokeObjectURL(objectUrl);
-    }
-  })().catch(error => {
+    return engine;
+  }).catch(error => {
     enginePromise = undefined;
     throw error;
   });
