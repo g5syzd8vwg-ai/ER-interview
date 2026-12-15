@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { PDFDocument } from "pdf-lib";
 
+const browserName = process.env.PW_BROWSER || "chromium";
+const browserType = browserName === "webkit" ? webkit : chromium;
 const baseUrl = process.env.UNIFIED_PWA_BASE_URL || "http://127.0.0.1:4173/unified.html";
-await fs.mkdir("artifacts", { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const expectedStartUrl = process.env.UNIFIED_PWA_EXPECTED_START_URL || "./unified.html";
+const artifactDir = `artifacts/${browserName}`;
+await fs.mkdir(artifactDir, { recursive: true });
+const browser = await browserType.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const pageErrors = [];
@@ -162,7 +166,7 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     assert.ok(report.size > 1000, "Original MST PDF engine should produce a non-empty PDF.");
     assert.equal(report.header, "%PDF-");
     const mstPdfBytes = Buffer.from(report.base64, "base64");
-    await fs.writeFile(`artifacts/${moduleId}${rank ? "-" + rank.replace(/[^A-Za-z0-9]+/g, "-") : ""}.pdf`, mstPdfBytes);
+    await fs.writeFile(`${artifactDir}/${moduleId}${rank ? "-" + rank.replace(/[^A-Za-z0-9]+/g, "-") : ""}.pdf`, mstPdfBytes);
     const parsedMSTPdf = await PDFDocument.load(mstPdfBytes);
     assert.equal(parsedMSTPdf.getPageCount(), 3, "Original MST Form 001 report must contain exactly three pages.");
     for (const [index, pdfPage] of parsedMSTPdf.getPages().entries()) {
@@ -204,7 +208,7 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
       return btoa(binary);
     });
     const signedMSTPdfBytes = Buffer.from(signedMSTPdfBase64, "base64");
-    await fs.writeFile(`artifacts/${moduleId}${rank ? "-" + rank.replace(/[^A-Za-z0-9]+/g, "-") : ""}-signed.pdf`, signedMSTPdfBytes);
+    await fs.writeFile(`${artifactDir}/${moduleId}${rank ? "-" + rank.replace(/[^A-Za-z0-9]+/g, "-") : ""}-signed.pdf`, signedMSTPdfBytes);
     const signedMSTPdf = await PDFDocument.load(signedMSTPdfBytes);
     assert.equal(signedMSTPdf.getPageCount(), 3, "Signed MST Form 001 report must retain the same three-page layout.");
   } else {
@@ -221,16 +225,18 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     assert.ok(footerText.includes(expected.footer),
       moduleId + " report must retain its approved Form 001 revision footer: " + footerText);
     assert.equal(await reportPage.locator(".print-page").count(), expected.pages);
-    const printPdfBytes = await reportPage.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
-    const parsedPrintPdf = await PDFDocument.load(printPdfBytes);
-    assert.equal(parsedPrintPdf.getPageCount(), expected.pages,
-      moduleId + " printed PDF page count must match the approved Form 001 layout.");
-    for (const [index, pdfPage] of parsedPrintPdf.getPages().entries()) {
-      const size = pdfPage.getSize();
-      assert.ok(Math.abs(size.width - 595.28) < 1, moduleId + " page " + (index + 1) + " must retain A4 width.");
-      assert.ok(Math.abs(size.height - 841.89) < 1, moduleId + " page " + (index + 1) + " must retain A4 height.");
+    if (browserName === "chromium") {
+      const printPdfBytes = await reportPage.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
+      const parsedPrintPdf = await PDFDocument.load(printPdfBytes);
+      assert.equal(parsedPrintPdf.getPageCount(), expected.pages,
+        moduleId + " printed PDF page count must match the approved Form 001 layout.");
+      for (const [index, pdfPage] of parsedPrintPdf.getPages().entries()) {
+        const size = pdfPage.getSize();
+        assert.ok(Math.abs(size.width - 595.28) < 1, moduleId + " page " + (index + 1) + " must retain A4 width.");
+        assert.ok(Math.abs(size.height - 841.89) < 1, moduleId + " page " + (index + 1) + " must retain A4 height.");
+      }
+      await fs.writeFile(`${artifactDir}/${moduleId}.pdf`, printPdfBytes);
     }
-    await fs.writeFile(`artifacts/${moduleId}.pdf`, printPdfBytes);
     await reportPage.close();
   }
 
@@ -257,22 +263,29 @@ try {
       icon: manifest.icons?.[0]?.src };
   });
   assert.equal(pwaMetadata.status, 200);
-  assert.equal(pwaMetadata.startUrl, "./unified.html");
+  assert.equal(pwaMetadata.startUrl, expectedStartUrl);
   assert.equal(pwaMetadata.display, "standalone");
   assert.equal(pwaMetadata.icon, "./assets/unified-app-icon.svg");
 
-  // The legacy MST reader must not create the old database when none exists.
+  // The legacy MST reader must never create an absent source database.
   await page.locator("#legacy-mst-pin").fill("2468");
   await page.locator("#preview-mst-migration").click();
-  await page.waitForFunction(() =>
-    (document.querySelector("#legacy-mst-preview-message")?.textContent || "")
-      .includes("No existing Master Interview RC20 Vault database")
-  );
-  const legacyMSTDatabaseCreated = await page.evaluate(async () =>
-    (await indexedDB.databases()).some(database => database.name === "master-interview-v1")
-  );
-  assert.equal(legacyMSTDatabaseCreated, false,
-    "Read-only MST migration preview must not create a legacy source database.");
+  await page.waitForFunction(() => {
+    const message = document.querySelector("#legacy-mst-preview-message")?.textContent || "";
+    return message.includes("No existing Master Interview RC20 Vault database") ||
+      message.includes("cannot safely discover existing IndexedDB databases");
+  });
+  const legacyMSTDiscovery = await page.evaluate(async () => {
+    if (typeof indexedDB.databases !== "function") return { supported: false, created: null };
+    return {
+      supported: true,
+      created: (await indexedDB.databases()).some(database => database.name === "master-interview-v1")
+    };
+  });
+  if (legacyMSTDiscovery.supported) {
+    assert.equal(legacyMSTDiscovery.created, false,
+      "Read-only MST migration preview must not create a legacy source database.");
+  }
 
   const pngDataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
