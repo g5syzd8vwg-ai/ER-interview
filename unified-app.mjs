@@ -340,8 +340,7 @@ function ceModuleFields(record, readOnly) {
     return `<div class="repeat-row">
       <div class="repeat-label">${esc(CE_INSPECTIONS[index])}</div>
       <div class="form-grid">
-        ${selectField("Experience", `inspectionExperience[${index}].choice`, value,
-          [{ value: "", label: "Not selected" }, { value: "YES", label: "Yes" }, { value: "NO", label: "No" }], readOnly, "span-all")}
+        ${`<label class="span-all">Experience<select data-inspection="${index}" ${readOnly ? "disabled" : ""}><option value="" ${value === "" ? "selected" : ""}>Not selected</option><option value="YES" ${value === "YES" ? "selected" : ""}>Yes</option><option value="NO" ${value === "NO" ? "selected" : ""}>No</option></select></label>`}
         ${textareaField("Comments", `inspectionExperience[${index}].comments`, item.comments, readOnly, "span-all")}
       </div>
     </div>`;
@@ -713,7 +712,11 @@ function bindUI() {
   $("#create-interview").addEventListener("click", () => createInterview().catch(error => showToast(error.message, true)));
   $("#refresh-register").addEventListener("click", () => renderRegister().catch(error => showToast(error.message, true)));
   $("#register-list").addEventListener("click", event => handleRegisterClick(event).catch(error => showToast(error.message, true)));
-  $("#register-pagination")?.addEventListener("click", event => handleRegisterClick(event).catch(error => showToast(error.message, true)));
+  $("#dashboard-view").addEventListener("click", event => {
+    if (event.target.closest("[data-page]")) {
+      handleRegisterClick(event).catch(error => showToast(error.message, true));
+    }
+  });
   $("#register-list").addEventListener("change", event => {
     const replacement = event.target.closest("[data-question-replacement]");
     if (replacement && replacement.value) {
