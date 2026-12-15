@@ -83,7 +83,6 @@ export function createInterviewLifecycle({ registry, repository, clock = () => n
       const current = await this.open(id);
       if (!current) throw new Error(`Interview not found: ${id}`);
       if (current.archivedAt) throw new Error("Archived interviews must be unarchived before editing.");
-      if (current.status !== "Draft") throw new Error("Only Draft interviews can be edited.");
       const adapter = registry.get(current.module);
       const next = { ...current, ...patch, updatedAt: clock().toISOString() };
       await adapter.validateRecord(next);
