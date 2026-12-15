@@ -338,6 +338,7 @@ try {
 
   const mobilePage = await context.newPage();
   await mobilePage.setViewportSize({ width: 390, height: 844 });
+  mobilePage.on("pageerror", error => pageErrors.push(error.message));
   await mobilePage.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await mobilePage.locator("#vault-form").waitFor({ state: "visible" });
   await mobilePage.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
