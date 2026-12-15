@@ -69,6 +69,14 @@ jobs:
               console.log(source.slice(start, end).replace(/\\s+/g, " "));
             }
           }
+          const signatureStart = source.indexOf("async function signatureInkFromDataURL");
+          if (signatureStart >= 0) {
+            const nextFunction = source.indexOf("\\nasync function ", signatureStart + 20);
+            console.log("\\nSIGNATURE FUNCTION SOURCE\\n", source.slice(signatureStart, nextFunction > 0 ? nextFunction : signatureStart + 2600));
+          }
+          for (const match of source.matchAll(/.{0,220}(?:could not|failed to|unable to).{0,180}(?:decod|image|source).{0,220}/ig)) {
+            console.log("\\nIMAGE ERROR CONTEXT\\n", match[0].replace(/\\s+/g, " "));
+          }
           NODE
       - name: Run cross-module browser smoke test
         env:
