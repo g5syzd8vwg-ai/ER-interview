@@ -1,6 +1,6 @@
 # Unified Interview PWA — Storage Architecture Decision Record
 
-**Status:** Proposed design for review; no storage implementation or migration authorized.
+**Status:** Isolated Vault v2 foundation implemented on the integration branch; security review, backup/restore and migration execution remain pending. Not approved for real candidate data or production use.
 **Scope:** New shared storage for CE, EOW, OOW and MST interview records.
 **Legacy boundary:** Existing ER and Master RC20 stores remain independent and must not be opened for write by the unified platform.
 
@@ -10,7 +10,7 @@ The ER baseline uses IndexedDB database `engine-dept-interview-phase1`, database
 
 The existing implementation is therefore an Engine legacy store, not a multi-module repository. Adding OOW/MST to its module allow-list would not constitute a safe migration or unified-storage design.
 
-## 2. Decision proposal
+## 2. Implemented storage foundation
 
 Create a new, separately named IndexedDB database for the unified platform:
 
@@ -21,7 +21,7 @@ Create a new, separately named IndexedDB database for the unified platform:
 - Do not open legacy stores with `readwrite` mode during inspection or migration preview.
 - Do not delete, clear, overwrite or auto-upgrade legacy databases.
 
-The database name and object-store layout are design identifiers only until security review and implementation acceptance.
+The isolated database and object-store layout are implemented in `platform/unified-vault.mjs`. The implementation is deliberately separate from the legacy ER and MST stores. Implementation does not constitute security approval or production acceptance.
 
 ## 3. Encrypted record envelope
 
@@ -91,7 +91,7 @@ Migration must preserve original IDs, question IDs and text snapshots, comments,
 - Never replace a legacy Vault automatically.
 - Test backup restore in a separate browser profile and on a separate browser installation before acceptance.
 
-## 8. Acceptance gates before implementation
+## 8. Remaining acceptance gates before production use
 
 - Threat model and security review of key derivation, key wrapping, nonce generation, lock lifecycle and backup recovery.
 - IndexedDB transaction/upgrade tests and interrupted-write recovery tests.
@@ -111,4 +111,4 @@ This proposal does not authorize:
 - Changes to question banks, profile eligibility, assessment logic, Guidance content or PDF layouts.
 - Production release or use with real candidate records.
 
-**Decision state:** Awaiting owner review and security review.
+**Decision state:** Foundation implemented and covered by synthetic tests. Security review, unified backup/restore, migration commit protocol, conflict handling, recovery testing and owner acceptance remain open.
