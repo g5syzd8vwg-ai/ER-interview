@@ -37,7 +37,7 @@ function item(record, status = "ready") {
     candidateDisplayName: "Synthetic Candidate",
     interviewDate: record.candidate.date,
     legacyStatus: record.status,
-    questionCount: record.questions.length,
+    questionCount: Array.isArray(record.questions) ? record.questions.length : Object.keys(record.sections || {}).length,
     status,
     reasons: [],
     availableResolutions: status === "conflict"
