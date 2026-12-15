@@ -609,15 +609,47 @@ export function createUnifiedVaultRepository({
           !Number.isInteger(batch.counts.total) ||
           !Number.isInteger(batch.counts.skipped) ||
           !Number.isInteger(batch.counts.executable) ||
+          !Number.isInteger(batch.counts.retainedAuxiliaryAssetCount) ||
+          !Array.isArray(batch.auxiliaryAssets) ||
           batch.counts.total !== batch.entries.length + batch.counts.skipped ||
-          batch.counts.executable !== batch.entries.length) {
-        throw new Error("Migration batch summary does not match its prepared entries.");
+          batch.counts.executable !== batch.entries.length ||
+          batch.counts.retainedAuxiliaryAssetCount !== batch.auxiliaryAssets.length ||
+          (batch.source === "ER" && batch.auxiliaryAssets.length > 0)) {
+        throw new Error("Migration batch summary does not match its prepared entries and retained assets.");
       }
       const sourceIds = new Set();
       const targetIds = new Set();
+      const auxiliaryAssetIds = new Set();
       const resolutionCounts = { import: 0, replace_existing: 0, import_as_copy: 0 };
       const prepared = [];
+      const preparedAssets = [];
       const recordMap = [];
+      for (const asset of batch.auxiliaryAssets) {
+        if (batch.source !== "MST" || !isObject(asset) ||
+            typeof asset.id !== "string" ||
+            !["legacy-mst-retained:bank", "legacy-mst-retained:settings"].includes(asset.id) ||
+            asset.module !== "MST" || asset.schemaVersion !== 1 ||
+            !isObject(asset.payload) ||
+            asset.payload.format !== "UNIFIED-LEGACY-MST-AUXILIARY-RETENTION" ||
+            asset.payload.version !== 1 ||
+            !["bank", "settings"].includes(asset.payload.sourceKey) ||
+            asset.id !== "legacy-mst-retained:" + asset.payload.sourceKey ||
+            asset.payload.sourceSchemaVersion !== 1 ||
+            asset.payload.sourceDigest !== batch.sourceDigest ||
+            asset.payload.activation !== "retained_only_not_applied" ||
+            !Object.prototype.hasOwnProperty.call(asset.payload, "retainedPayload")) {
+          throw new Error("Migration batch contains an invalid MST auxiliary retention asset.");
+        }
+        if (auxiliaryAssetIds.has(asset.id)) {
+          throw new Error("Migration batch contains duplicate MST auxiliary retention assets.");
+        }
+        const serialized = JSON.stringify(asset.payload.retainedPayload);
+        if (serialized === undefined || new TextEncoder().encode(serialized).length > 16 * 1024 * 1024) {
+          throw new Error("MST auxiliary retention payload is invalid or exceeds the 16 MB per-asset limit.");
+        }
+        auxiliaryAssetIds.add(asset.id);
+        preparedAssets.push(await encryptPrivateAsset(asset));
+      }
       for (const entry of batch.entries) {
         if (!isObject(entry) || typeof entry.sourceId !== "string" || !entry.sourceId.trim() ||
             typeof entry.targetId !== "string" || !entry.targetId.trim() ||
@@ -695,6 +727,8 @@ export function createUnifiedVaultRepository({
         replacedCount: prepared.filter(item => item.resolution === "replace_existing").length,
         copiedCount: prepared.filter(item => item.resolution === "import_as_copy").length,
         skippedCount: Number(batch.counts?.skipped || 0),
+        retainedAuxiliaryAssetCount: preparedAssets.length,
+        retainedAuxiliaryAssetIds: preparedAssets.map(asset => asset.id),
         recordMap
       };
 
@@ -751,6 +785,12 @@ export function createUnifiedVaultRepository({
             throw new Error("Unified Vault changed after the pre-migration backup. Create and verify a fresh backup and preview.");
           }
           const existingById = new Map(currentRecords.map(record => [record.id, record]));
+          const existingAssetIds = new Set(currentAssets.map(asset => asset.id));
+          for (const asset of preparedAssets) {
+            if (existingAssetIds.has(asset.id)) {
+              throw new Error("Legacy MST auxiliary retention target already exists: " + asset.id);
+            }
+          }
           for (const entry of prepared) {
             const existing = existingById.get(entry.targetId);
             if (entry.resolution === "replace_existing") {
@@ -769,6 +809,7 @@ export function createUnifiedVaultRepository({
               recordsStore.add(entry.sealed);
             }
           }
+          for (const asset of preparedAssets) assetsStore.add(asset);
           ledgerStore.add(ledger);
         } catch (error) {
           abort(error);
@@ -791,7 +832,8 @@ export function createUnifiedVaultRepository({
         replacedCount: ledger.replacedCount,
         copiedCount: ledger.copiedCount,
         skippedCount: ledger.skippedCount,
-        recordCount: prepared.length
+        recordCount: prepared.length,
+        retainedAuxiliaryAssetCount: preparedAssets.length
       });
     },
 
