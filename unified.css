@@ -75,6 +75,7 @@ input:disabled,select:disabled,textarea:disabled{background:#f3f5f7;color:#69758
 .status-pill.completed{background:#e8f1ec;color:#366248}
 .status-pill.archived{background:#f4efe5;color:#7a6238}
 .row-actions{display:flex;align-items:center;gap:6px}
+.unavailable-row{background:#fbfaf7;border-style:dashed}.unavailable-row .candidate-name{color:#7a6238}
 .row-actions .button{padding:7px 9px;font-size:10px}
 .empty-state{padding:22px;text-align:center;border:1px dashed #cbd5df;border-radius:8px;color:#7a8795;font-size:12px}
 .guidance-notice{border-style:dashed;box-shadow:none;background:#fbfcfd}
