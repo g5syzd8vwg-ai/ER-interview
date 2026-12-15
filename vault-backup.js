@@ -1,5 +1,5 @@
 // Portable encrypted backup format for the Engine Department Interview Vault.
-// This module is intentionally not wired into the live UI until browser-level restore tests pass.
+// UI integration is staged on the feature branch; browser-level restore tests remain required.
 const DB_NAME = 'engine-dept-interview-phase1';
 const DB_VERSION = 1;
 const FORMAT = 'ER-INTERVIEW-VAULT-BACKUP';
