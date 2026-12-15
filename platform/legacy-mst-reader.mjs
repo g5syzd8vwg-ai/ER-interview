@@ -55,64 +55,14 @@ async function deriveKey(pin, salt, iterations, cryptoProvider) {
     hash: "SHA-256"
   }, material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
 }
-function validateLegacyBank(bank) {
-  if (!isObject(bank) || !Array.isArray(bank.questions) ||
-      !Array.isArray(bank.archivedIds) || !isObject(bank.revisions) ||
-      !isObject(bank.reservedIds) || bank.questions.length > 10000 ||
-      bank.archivedIds.length > 10000) {
-    throw new Error("Legacy MST Question Bank has an unsupported structure.");
+function validateAuxiliaryPayload(value, label) {
+  const serialized = JSON.stringify(value);
+  if (serialized === undefined) throw new Error("Legacy MST " + label + " payload is not valid JSON.");
+  const size = encoder.encode(serialized).length;
+  if (size > 16 * 1024 * 1024) {
+    throw new Error("Legacy MST " + label + " payload exceeds the 16 MB per-asset retention limit.");
   }
-  const validId = id => typeof id === "string" &&
-    /^(?:[1-9]|1[0-5])\.\d{2,}$/.test(id);
-  const ids = new Set();
-  for (const question of bank.questions) {
-    if (!isObject(question) || !validId(question.id) ||
-        Number(question.section) !== Number(question.id.split(".")[0]) ||
-        typeof question.text !== "string" || question.text.trim().length < 10 ||
-        question.text.length > 10000 || question.approved !== true ||
-        ids.has(question.id)) {
-      throw new Error("Legacy MST Question Bank contains an invalid or duplicate approved question.");
-    }
-    ids.add(question.id);
-  }
-  if (!bank.archivedIds.every(validId)) throw new Error("Legacy MST archived Question IDs are invalid.");
-  if (bank.activeOverrides !== undefined &&
-      (!isObject(bank.activeOverrides) ||
-       !Object.entries(bank.activeOverrides).every(([id, active]) => validId(id) && typeof active === "boolean"))) {
-    throw new Error("Legacy MST active overrides are invalid.");
-  }
-  for (const [section, idsForSection] of Object.entries(bank.reservedIds)) {
-    if (!/^(?:[1-9]|1[0-5])$/.test(section) || !Array.isArray(idsForSection) ||
-        !idsForSection.every(id => validId(id) && id.startsWith(section + "."))) {
-      throw new Error("Legacy MST reserved Question IDs are invalid.");
-    }
-  }
-  for (const [id, history] of Object.entries(bank.revisions)) {
-    if (!validId(id) || !Array.isArray(history) ||
-        !history.every(item => isObject(item) && item.id === id && typeof item.text === "string")) {
-      throw new Error("Legacy MST question revision history is invalid.");
-    }
-  }
-  if (bank.guidance !== undefined) {
-    if (!isObject(bank.guidance) || Object.keys(bank.guidance).length > 10000) {
-      throw new Error("Legacy MST private Guidance library is invalid.");
-    }
-    for (const [id, guidance] of Object.entries(bank.guidance)) {
-      if (!validId(id) || !isObject(guidance) || guidance.id !== id ||
-          typeof guidance.questionText !== "string" || guidance.questionText.length > 10000 ||
-          !Number.isInteger(guidance.questionRevision) || guidance.questionRevision < 1 ||
-          !["expectedAnswer", "acceptableAlternatives", "suggestedFollowUp", "criticalRedFlags"]
-            .every(field => typeof guidance[field] === "string" && guidance[field].length <= 12000)) {
-        throw new Error("Legacy MST private Guidance entry is invalid: " + id);
-      }
-    }
-  }
-}
-function validateLegacySettings(settings) {
-  if (!isObject(settings) || typeof settings.workerUrl !== "string" ||
-      typeof settings.signatureDataUrl !== "string" || settings.signatureDataUrl.length > 6000000) {
-    throw new Error("Legacy MST settings have an unsupported structure.");
-  }
+  return size;
 }
 async function openExistingDatabase(indexedDBProvider, dbName) {
   if (typeof indexedDBProvider.databases !== "function") return { supported: false, database: null };
@@ -212,6 +162,7 @@ export async function readLegacyMSTSnapshot(pin, {
     }
 
     const entries = {};
+    let auxiliaryBytes = 0;
     for (let index = 0; index < keys.length; index += 1) {
       const id = keys[index];
       if (typeof id !== "string" || id.length >= 200 ||
@@ -224,10 +175,11 @@ export async function readLegacyMSTSnapshot(pin, {
         if (!isObject(value) || typeof value.id !== "string" || value.id !== id.slice(10)) {
           throw new Error("Legacy MST interview key/ID mismatch: " + id);
         }
-      } else if (id === "bank") {
-        validateLegacyBank(value);
       } else {
-        validateLegacySettings(value);
+        auxiliaryBytes += validateAuxiliaryPayload(value, id);
+        if (auxiliaryBytes > 24 * 1024 * 1024) {
+          throw new Error("Combined legacy MST auxiliary payloads exceed the 24 MB retention limit.");
+        }
       }
       Object.defineProperty(entries, id, {
         value,
