@@ -37,6 +37,10 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
   try {
     await workspace.createVault("synthetic-unified-vault-passphrase");
     assert.equal(workspace.isUnlocked, true);
+    assert.deepEqual(
+      { initialized: (await workspace.getStatus()).initialized, unlocked: (await workspace.getStatus()).unlocked },
+      { initialized: true, unlocked: true }
+    );
     await assert.rejects(
       () => workspace.createVault("another-synthetic-passphrase"),
       /already exists/
@@ -57,6 +61,30 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.equal((await workspace.register.snapshot()).indexedCount, 4);
 
     const ce = records[0];
+    const ceReplacement = workspace.registry.get("CE").eligibleQuestions(1)
+      .find(question => question.id !== ce.questions[0].question_id);
+    await workspace.updateInterview(ce.id, {
+      questions: ce.questions.map((question, index) => index === 0
+        ? { ...question, comment: "Synthetic previous comment", evaluation: "Good", grade: "Good" }
+        : question)
+    });
+    const replacedCE = await workspace.replaceQuestion(ce.id, 1, ceReplacement.id);
+    assert.equal(replacedCE.questions[0].question_id, ceReplacement.id);
+    assert.equal(replacedCE.questions[0].comment, "");
+    assert.equal(replacedCE.questions[0].evaluation, "");
+    assert.equal(replacedCE.questions[0].grade, "");
+
+    const mstInactive = workspace.registry.get("MST").approvedQuestionsForForm(13)
+      .find(question => question.id === "10.76");
+    assert.ok(mstInactive, "approved inactive IMSBC question is available for manual selection");
+    const replacedMST = await workspace.replaceQuestion(records[3].id, 13, mstInactive.id);
+    assert.equal(replacedMST.sections["13"].questionId, "10.76");
+
+    await workspace.archiveInterview(records[1].id);
+    assert.equal(workspace.register.setQuery("", { archive: "Archived" }).total, 1);
+    await workspace.unarchiveInterview(records[1].id);
+    assert.equal(workspace.register.setQuery("", { archive: "Active" }).total, 4);
+
     await workspace.updateInterview(ce.id, {
       candidate: { ...ce.candidate, name: "Synthetic Candidate" }
     });
