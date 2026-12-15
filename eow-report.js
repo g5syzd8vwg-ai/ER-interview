@@ -65,7 +65,7 @@ th{background:#fff;text-align:left}
 .telephone-note{font-size:7.5pt;line-height:1.2;margin-top:7mm;break-inside:avoid}
 .print-footer{position:absolute;left:13mm;right:13mm;bottom:5mm;display:flex;justify-content:space-between;font-size:8pt;color:#222;border-top:.4pt solid #777;padding-top:1.5mm}
 @media screen{body{width:210mm;margin:12mm auto;background:#fff;box-shadow:0 0 4mm #bbb}.print-page{margin-bottom:8mm}}
-@media print{html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-page{width:210mm!important;height:296mm!important;min-height:296mm!important;max-height:296mm!important;margin:0!important;overflow:visible!important}.print-page:first-child{page-break-after:always!important;break-after:page!important}.print-page:last-child{page-break-after:auto!important;break-after:auto!important}};
+@media print{html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-page{width:210mm!important;height:296mm!important;min-height:296mm!important;max-height:296mm!important;margin:0!important;overflow:visible!important}.print-page:first-child{page-break-after:always!important;break-after:page!important}.print-page:last-child{page-break-after:auto!important;break-after:auto!important}}`;
  return '<!doctype html><html><head><meta charset="utf-8"><title>EOW Interview Report</title><style>'+css+'</style></head><body><div class="print-root">'+p1+p2+'</div></body></html>';
 }
 export function openEowReport(record,profile={},targetWindow=null) {
