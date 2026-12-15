@@ -56,7 +56,7 @@
         </form>
         <div class="security-note">
           <strong>Important</strong>
-          <span>This is an isolated development workspace. Do not enter real candidate data until the security review, backup/restore and migration acceptance are complete.</span>
+          <span>This is a pre-release workspace. Do not enter real candidate data before independent security review and owner release approval. Use a unique, randomly generated passphrase; 16+ characters is recommended. Never reuse the legacy MST PIN. Keep backup and Vault passphrases separate.</span>
         </div>
       </section>
     </section>
@@ -186,7 +186,7 @@
           </div>
         </section>
         <section class="panel backup-panel">
-          <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Keep the backup passphrase and original Vault passphrase separately.</p></div>
+          <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Use a unique, randomly generated passphrase (16+ characters recommended); keep it separate from the original Vault passphrase.</p></div>
           <form id="backup-form" class="backup-form">
             <label for="backup-passphrase">New backup passphrase<input id="backup-passphrase" type="password" minlength="12" required autocomplete="new-password"></label>
             <label for="backup-passphrase-confirm">Confirm backup passphrase<input id="backup-passphrase-confirm" type="password" minlength="12" required autocomplete="new-password"></label>
