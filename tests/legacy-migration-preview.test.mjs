@@ -214,6 +214,8 @@ test("MST rank-purpose aliases are normalized only for approved pairs; unsupport
   const registry = makeRegistry();
   const chiefOfficer = await makeLegacyMST(registry, "promotion");
   chiefOfficer.candidate.rank = "Chief officer";
+  const chiefOfficerAlias = await makeLegacyMST(registry, "promotion");
+  chiefOfficerAlias.candidate.rank = "promotion for Chief officer";
   const promotionToMaster = await makeLegacyMST(registry, "promotion");
   promotionToMaster.candidate.rank = "promotion to Master";
   const preview = await previewMSTMigration({
@@ -221,6 +223,7 @@ test("MST rank-purpose aliases are normalized only for approved pairs; unsupport
       schemaVersion: 1,
       entries: {
         ["interview:" + chiefOfficer.id]: chiefOfficer,
+        ["interview:" + chiefOfficerAlias.id]: chiefOfficerAlias,
         ["interview:" + promotionToMaster.id]: promotionToMaster
       }
     },
@@ -228,8 +231,11 @@ test("MST rank-purpose aliases are normalized only for approved pairs; unsupport
   });
   assert.equal(preview.items[0].status, "ready");
   assert.equal(preview.items[0].preparedRecord.candidate.rank, "Chief Officer");
-  assert.equal(preview.items[1].status, "needs_review");
-  assert.match(preview.items[1].reasons.join(" "), /rank\/purpose combination/);
+  assert.equal(preview.items[1].status, "ready");
+  assert.equal(preview.items[1].preparedRecord.candidate.rank, "Chief Officer");
+  assert.equal(preview.items[1].preparedRecord.legacySourceRank, "promotion for Chief officer");
+  assert.equal(preview.items[2].status, "needs_review");
+  assert.match(preview.items[2].reasons.join(" "), /rank\/purpose combination/);
 });
 
 test("MST migration preview preserves conflicts and flags invalid/incomplete old interviews without inventing defaults", async () => {
