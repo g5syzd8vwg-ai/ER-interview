@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { webcrypto } from "node:crypto";
 import "fake-indexeddb/auto";
 import { createUnifiedInterviewWorkspace } from "../platform/create-unified-interview-workspace.mjs";
+import { inspectUnifiedVaultBackup } from "../platform/unified-vault-backup.mjs";
 
 if (!globalThis.crypto) Object.defineProperty(globalThis, "crypto", { value: webcrypto });
 globalThis.btoa ??= value => Buffer.from(value, "binary").toString("base64");
@@ -34,6 +35,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     ]))
   });
 
+  let restoredWorkspace;
   try {
     await workspace.createVault("synthetic-unified-vault-passphrase");
     assert.equal(workspace.isUnlocked, true);
@@ -106,13 +108,58 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     await workspace.unlockVault("synthetic-unified-vault-passphrase");
     assert.equal((await workspace.register.snapshot()).indexedCount, 4);
     assert.equal(workspace.register.setQuery("synthetic candidate").total, 1);
+
+    const archive = await workspace.createBackup("synthetic-backup-passphrase");
+    assert.equal(archive.includes("Synthetic Candidate"), false);
+    const verified = await inspectUnifiedVaultBackup(archive, "synthetic-backup-passphrase");
+    assert.equal(verified.recordCount, 4);
+    await assert.rejects(
+      () => inspectUnifiedVaultBackup(archive, "wrong-synthetic-backup-passphrase"),
+      /Backup verification failed/
+    );
+
+    restoredWorkspace = createUnifiedInterviewWorkspace({
+      questionBanks,
+      dbName: "unified-workspace-restore-test",
+      random: () => 0.1,
+      idFactory: () => `restored-synthetic-${id + 1}`,
+      clock: () => new Date("2026-12-15T17:00:00.000Z"),
+      reportRenderers: Object.fromEntries(["CE", "EOW", "OOW", "MST"].map(moduleId => [
+        moduleId,
+        async record => ({ renderedFor: record.module, recordId: record.id })
+      ]))
+    });
+    await assert.rejects(
+      () => restoredWorkspace.restoreBackup(archive, "synthetic-backup-passphrase", "wrong-vault-passphrase"),
+      /Vault restore verification failed/
+    );
+    const restored = await restoredWorkspace.restoreBackup(
+      archive,
+      "synthetic-backup-passphrase",
+      "synthetic-unified-vault-passphrase"
+    );
+    assert.equal(restored.recordCount, 4);
+    assert.equal((await restoredWorkspace.register.snapshot()).indexedCount, 4);
+    assert.equal(restoredWorkspace.register.setQuery("synthetic candidate").total, 1);
+    restoredWorkspace.lock();
+    await assert.rejects(
+      () => restoredWorkspace.restoreBackup(
+        archive,
+        "synthetic-backup-passphrase",
+        "synthetic-unified-vault-passphrase"
+      ),
+      /target is not empty/
+    );
   } finally {
     await workspace.close();
-    await new Promise((resolve, reject) => {
-      const request = indexedDB.deleteDatabase("unified-workspace-integration-test");
-      request.onsuccess = resolve;
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => reject(new Error("Test database deletion was blocked."));
-    });
+    if (restoredWorkspace) await restoredWorkspace.close();
+    for (const name of ["unified-workspace-integration-test", "unified-workspace-restore-test"]) {
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = resolve;
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error("Test database deletion was blocked."));
+      });
+    }
   }
 });
