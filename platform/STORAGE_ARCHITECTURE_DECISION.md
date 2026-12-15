@@ -1,6 +1,6 @@
 # Unified Interview PWA — Storage Architecture Decision Record
 
-**Status:** Isolated Vault v2, encrypted backup/restore, preview-first ER/MST migration and encrypted MST auxiliary retention are implemented on the integration branch. Independent security review, visual/mobile acceptance, separate-profile restore rehearsal and migration with real source records remain pending. Not approved for real candidate data or production use.
+**Status:** Isolated Vault v2, encrypted backup/restore, preview-first ER/MST migration, encrypted MST auxiliary retention and online-only PWA installability are implemented on the integration branch. Chromium, mobile, PDF and separate-profile restore acceptance passed. Independent security review, cross-browser acceptance and owner authorization remain pending. Not approved for real candidate data or production use.
 **Scope:** New shared storage for CE, EOW, OOW and MST interview records.
 **Legacy boundary:** Existing ER and Master RC20 stores remain independent and must not be opened for write by the unified platform.
 
@@ -91,7 +91,7 @@ Implemented in `platform/unified-vault-backup.mjs` and `platform/unified-vault.m
 - Unified Vault migration commit requires a previously saved and re-uploaded backup that matches the exact current destination ciphertext state.
 - Wrong backup password, wrong original Vault password, tampered data and non-empty restore target are covered by synthetic tests.
 
-Separate-browser-profile and separate-installation restore rehearsals are still outstanding acceptance gates.
+Separate-browser-profile restore was verified in Chromium with a clean IndexedDB profile and a downloaded encrypted backup. Cross-browser testing beyond Chromium remains outstanding.
 
 ## 8. Remaining acceptance gates before production use
 
@@ -101,7 +101,7 @@ Separate-browser-profile and separate-installation restore rehearsals are still 
 - Synthetic-data migration round-trip tests for ER CE/EOW and MST RC20, including encrypted retention and retrieval of legacy MST bank/settings assets.
 - Duplicate/conflict tests for Replace Existing / Import as Copy / Cancel.
 - Negative tests for tampering, wrong key, unknown module, unsupported schema and corrupted backup.
-- Separate-browser-profile backup/restore rehearsal.
+- Cross-browser acceptance beyond Chromium.
 - No real candidate data during development or acceptance.
 
 ## 9. Explicit non-goals
@@ -114,7 +114,7 @@ This implementation does not authorize:
 - Changes to question banks, profile eligibility, assessment logic, Guidance content or PDF layouts.
 - Production release or use with real candidate records.
 
-**Decision state:** Vault v2, encrypted backup/restore and ER/MST preview-first commit code are implemented and covered by synthetic tests. MST legacy bank/settings are retained as encrypted inactive assets and included in backup/restore. No real legacy candidate records have been migrated. Independent security review, mobile and PDF visual acceptance, browser-profile restore rehearsal and owner approval remain open.
+**Decision state:** Vault v2, encrypted backup/restore and ER/MST preview-first commit code are implemented and covered by 104 passing CI tests. MST legacy bank/settings are retained as encrypted inactive assets and included in backup/restore. Chromium, mobile, PDF visual and independent-profile restore acceptance passed. No real legacy candidate records have been migrated. Cross-browser acceptance, independent security review and owner approval remain open. PWA installation is supported; offline use is intentionally not supported.
 
 ## MST RC20 migration implementation update — 15 December 2026
 
