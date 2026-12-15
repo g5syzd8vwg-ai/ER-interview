@@ -194,9 +194,17 @@
         </section>
         <section class="panel legacy-migration-panel">
           <div class="section-heading">
-            <div><p class="eyebrow">LEGACY DATA TRANSFER</p><h2>Engine Department Vault Migration</h2>
-              <p class="muted">Reads the existing ER Vault after its original unlock. Source records are never changed or deleted. A current encrypted backup of this Unified Vault is required before commit.</p>
+            <div><p class="eyebrow">LEGACY DATA TRANSFER</p><h2>Legacy Vault Migration</h2>
+              <p class="muted">Read-only migration from the original ER and Master RC20 Vaults. Source databases are never changed or deleted. A current encrypted backup of this Unified Vault is required before commit.</p>
             </div>
+          </div>
+          <div class="legacy-migration-controls">
+            <label for="legacy-mst-pin">Original Master Interview RC20 four-digit PIN
+              <input id="legacy-mst-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" placeholder="Original MST Vault PIN">
+            </label>
+            <button id="preview-mst-migration" class="button button-secondary" type="button">Read Legacy MST Vault and Preview</button>
+            <p id="legacy-mst-preview-message" class="form-message" role="status" aria-live="polite"></p>
+            <p class="small-help">The original RC20 PIN is used only to decrypt the old local Vault for this read-only preview. The old PIN is not stored. Legacy Bank, revisions, private Guidance and Settings will be retained as encrypted, inactive archive assets; they will not replace the approved Unified Question Bank or current settings automatically.</p>
           </div>
           <div class="legacy-migration-controls">
             <label for="legacy-er-passphrase">Existing ER Vault passphrase <span class="muted">(not required for Development Vault)</span>
@@ -223,8 +231,8 @@
             </form>
           </div>
           <div class="mst-migration-note">
-            <strong>MST RC20 migration remains gated.</strong>
-            <span>Its legacy Bank, revisions, private Guidance and Settings must first have a dedicated encrypted retention/import path. Interview records will not be transferred while those auxiliary assets would otherwise be left behind.</span>
+            <strong>MST legacy auxiliary retention is enabled.</strong>
+            <span>Custom Bank data, archived IDs, revisions, private Guidance and Settings are preserved inside the Unified Vault as encrypted archive assets. They remain inactive until separately reviewed and approved for controlled import.</span>
           </div>
         </section>
       </section>
