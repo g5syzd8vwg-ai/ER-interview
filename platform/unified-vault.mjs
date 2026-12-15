@@ -522,13 +522,22 @@ export function createUnifiedVaultRepository({
         throw new Error("A verified pre-migration Unified Vault backup is required.");
       }
 
+      if (!isObject(batch.counts) ||
+          !Number.isInteger(batch.counts.total) ||
+          !Number.isInteger(batch.counts.skipped) ||
+          !Number.isInteger(batch.counts.executable) ||
+          batch.counts.total !== batch.entries.length + batch.counts.skipped ||
+          batch.counts.executable !== batch.entries.length) {
+        throw new Error("Migration batch summary does not match its prepared entries.");
+      }
       const sourceIds = new Set();
       const targetIds = new Set();
+      const resolutionCounts = { import: 0, replace_existing: 0, import_as_copy: 0 };
       const prepared = [];
       const recordMap = [];
       for (const entry of batch.entries) {
-        if (!isObject(entry) || typeof entry.sourceId !== "string" ||
-            typeof entry.targetId !== "string" || !entry.targetId ||
+        if (!isObject(entry) || typeof entry.sourceId !== "string" || !entry.sourceId.trim() ||
+            typeof entry.targetId !== "string" || !entry.targetId.trim() ||
             typeof entry.moduleId !== "string" ||
             typeof entry.sourceKey !== "string" || !entry.sourceKey ||
             (batch.source === "ER" && !["CE", "EOW"].includes(entry.moduleId)) ||
@@ -537,6 +546,20 @@ export function createUnifiedVaultRepository({
             !isObject(entry.record)) {
           throw new Error("Migration batch contains an invalid import entry.");
         }
+        const expectedSourceKey = batch.source === "MST"
+          ? "interview:" + entry.sourceId
+          : entry.sourceKey === entry.sourceId || entry.sourceKey === "interview:" + entry.sourceId
+            ? entry.sourceKey
+            : "";
+        if (!expectedSourceKey) throw new Error("Migration batch source key does not match source ID.");
+        if ((entry.resolution === "import" || entry.resolution === "replace_existing") &&
+            entry.targetId !== entry.sourceId) {
+          throw new Error("Import and Replace Existing must preserve the original interview ID.");
+        }
+        if (entry.resolution === "import_as_copy" && entry.targetId === entry.sourceId) {
+          throw new Error("Import as Copy must use a new interview ID.");
+        }
+        resolutionCounts[entry.resolution] += 1;
         if (sourceIds.has(entry.sourceId) || targetIds.has(entry.targetId)) {
           throw new Error("Migration batch contains duplicate source or target IDs.");
         }
@@ -569,6 +592,12 @@ export function createUnifiedVaultRepository({
         if (oldPlain.profileId !== entry.record.profileId ||
             oldPlain.createdAt !== entry.record.createdAt) {
           throw new Error("Replace Existing cannot change profile or creation identity: " + entry.targetId);
+        }
+      }
+
+      for (const key of Object.keys(resolutionCounts)) {
+        if (Number(batch.counts[key === "import" ? "import" : key === "replace_existing" ? "replaceExisting" : "importAsCopy"]) !== resolutionCounts[key]) {
+          throw new Error("Migration batch resolution counts do not match its entries.");
         }
       }
 
