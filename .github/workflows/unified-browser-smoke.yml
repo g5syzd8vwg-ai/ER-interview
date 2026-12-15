@@ -35,10 +35,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright and Chromium
+      - name: Install Playwright Chromium and WebKit
         run: |
           npm install --no-save --no-package-lock playwright@1.57.0 pdf-lib@1.17.1
-          npx playwright install chromium
+          npx playwright install --with-deps chromium webkit
       - name: Start local static server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/unified-pwa-http.log 2>&1 &
@@ -49,12 +49,18 @@ jobs:
           done
           cat /tmp/unified-pwa-http.log
           exit 1
-      - name: Run cross-module browser smoke test
+      - name: Run Chromium browser smoke test
         env:
           UNIFIED_PWA_BASE_URL: http://127.0.0.1:4173/unified.html
+          PW_BROWSER: chromium
         run: |
           node --check tests/browser/unified-pwa-smoke.mjs
           node tests/browser/unified-pwa-smoke.mjs
+      - name: Run WebKit browser smoke test
+        env:
+          UNIFIED_PWA_BASE_URL: http://127.0.0.1:4173/unified.html
+          PW_BROWSER: webkit
+        run: node tests/browser/unified-pwa-smoke.mjs
       - name: Upload synthetic report PDFs for visual QA
         if: always()
         uses: actions/upload-artifact@v4
