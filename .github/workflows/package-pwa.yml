@@ -16,7 +16,7 @@ on:
       - 'manifest.webmanifest'
       - 'service-worker.js'
       - 'data/**'
-      - 'README_RU.md'
+      - 'README_RU.md'\n      - 'STAGE3_ACCEPTANCE_REPORT.md'
       - '.github/workflows/package-pwa.yml'
 jobs:
   package:
@@ -42,7 +42,7 @@ jobs:
       - name: Build source package
         run: |
           mkdir -p dist/ER-interview-PWA
-          cp -R index.html app.js eow-report.js ce-report.js print-common.js storage.js vault-backup.js styles.css vault-bootstrap.js manifest.webmanifest service-worker.js data README_RU.md PHASE1_VALIDATION_REPORT.json PHASE2_VALIDATION_REPORT.json PHASE3_VALIDATION_REPORT.json dist/ER-interview-PWA/
+          cp -R index.html app.js eow-report.js ce-report.js print-common.js storage.js vault-backup.js styles.css vault-bootstrap.js manifest.webmanifest service-worker.js data README_RU.md PHASE1_VALIDATION_REPORT.json PHASE2_VALIDATION_REPORT.json PHASE3_VALIDATION_REPORT.json README_RU.md STAGE3_ACCEPTANCE_REPORT.md dist/ER-interview-PWA/
           cd dist
           zip -r ER-interview-PWA-GitHub.zip ER-interview-PWA
       - uses: actions/upload-artifact@v4
