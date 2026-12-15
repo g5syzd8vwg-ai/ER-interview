@@ -114,10 +114,12 @@ test("ER migration preview marks unknown source metadata and invalid source keys
   const ce = await makeLegacyCE(registry);
   const invalidModule = { ...ce, module: "MST" };
   const invalidSchema = { ...ce, schemaVersion: 2 };
-  await assert.rejects(
-    () => previewERMigration({ legacyObjects: [invalidModule], registry }),
-    /matching CE or EOW/
-  );
+  const metadataPreview = await previewERMigration({
+    legacyObjects: [invalidModule],
+    registry
+  });
+  assert.equal(metadataPreview.counts.needsReview, 1);
+  assert.match(metadataPreview.items[0].reasons.join(" "), /matching CE or EOW/);
   await assert.rejects(
     () => previewERMigration({ legacyObjects: [invalidSchema], registry }),
     /schema version 1/
@@ -147,7 +149,7 @@ test("MST migration preview preserves Bank and Settings as separate encrypted au
   const preview = await previewMSTMigration({ snapshot, registry });
 
   assert.deepEqual(preview.counts, { total: 1, ready: 1, conflicts: 0, needsReview: 0 });
-  assert.deepEqual(preview.auxiliaryKeys.sort(), ["bank", "settings"]);
+  assert.deepEqual([...preview.auxiliaryKeys].sort(), ["bank", "settings"]);
   assert.deepEqual(preview.auxiliary.bank, legacyBank);
   assert.deepEqual(preview.auxiliary.settings, settings);
   assert.equal(preview.items[0].preparedRecord.module, "MST");
