@@ -192,6 +192,42 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     );
     assert.equal(await workspace.repository.count(), 6);
 
+    // Private Guidance assets are part of the backup baseline used by migration.
+    await workspace.repository.putPrivateAsset({
+      id: "private-guidance:CE",
+      module: "CE",
+      payload: { generation: "baseline-before-migration" }
+    });
+    const assetBaselineArchive = await workspace.createBackup("synthetic-backup-passphrase");
+    const freshEOW3 = await workspace.registry.get("EOW").createDraft({
+      profile: workspace.registry.resolveProfile("EOW", "2E_WATCH"),
+      purpose: "Promotion",
+      now: "2026-12-15T17:20:00.000Z"
+    });
+    const assetStalePreview = await workspace.previewERMigration([
+      { id: "interview:" + freshEOW3.id, module: "EOW", schemaVersion: 1, record: freshEOW3 }
+    ]);
+    const assetStaleBatch = await workspace.prepareLegacyMigration({
+      preview: assetStalePreview,
+      resolutions: { [freshEOW3.id]: "import" },
+      migrationId: "synthetic-er-migration-private-asset-stale",
+      sourceDigest: "sha256:synthetic-private-asset-stale-source"
+    });
+    await workspace.repository.putPrivateAsset({
+      id: "private-guidance:CE",
+      module: "CE",
+      payload: { generation: "changed-after-backup" }
+    });
+    await assert.rejects(
+      () => workspace.applyLegacyMigrationBatch(
+        assetStaleBatch,
+        assetBaselineArchive,
+        "synthetic-backup-passphrase"
+      ),
+      /Vault changed after the pre-migration backup/
+    );
+    assert.equal(await workspace.repository.count(), 6);
+
     await assert.rejects(
       () => inspectUnifiedVaultBackup(archive, "wrong-synthetic-backup-passphrase"),
       /Backup verification failed/
