@@ -94,6 +94,17 @@ export async function prepareLegacyMigrationBatch({
     if (!["ready", "conflict"].includes(item.status) || !isObject(item.preparedRecord)) {
       throw new Error("Migration preview item is not eligible for import: " + sourceId + ".");
     }
+    requireNonEmpty(item.sourceKey, "Legacy source key");
+    const expectedSourceKey = preview.source === "MST"
+      ? "interview:" + sourceId
+      : item.sourceKey;
+    if (preview.source === "MST" && item.sourceKey !== expectedSourceKey) {
+      throw new Error("MST source key does not match the interview ID: " + sourceId + ".");
+    }
+    if (preview.source === "ER" && item.sourceKey !== sourceId &&
+        item.sourceKey !== "interview:" + sourceId) {
+      throw new Error("ER source key does not match the interview ID: " + sourceId + ".");
+    }
 
     const record = clone(item.preparedRecord);
     if (record.id !== sourceId || record.module !== item.moduleId) {
