@@ -91,7 +91,8 @@ export async function createUnifiedVaultBackup(repository, passphrase, {
   const salt = cryptoProvider.getRandomValues(new Uint8Array(16));
   const iv = cryptoProvider.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(passphrase, salt, cryptoProvider);
-  const createdAt = (clock() instanceof Date ? clock() : new Date(clock())).toISOString();
+  const clockValue = clock();
+  const createdAt = (clockValue instanceof Date ? clockValue : new Date(clockValue)).toISOString();
   const cipher = await cryptoProvider.subtle.encrypt(
     { name: "AES-GCM", iv, additionalData: textBytes(BACKUP_AAD), tagLength: 128 },
     key,
