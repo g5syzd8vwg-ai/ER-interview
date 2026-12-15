@@ -47,9 +47,9 @@ A restrictive baseline CSP meta policy is now included in `unified.html`; inline
 **Severity:** Medium  
 **Status:** Mitigated in current workflows; periodic maintenance required.
 
-The active Unified workflows now pin `actions/checkout`, `actions/setup-node` and `actions/upload-artifact` to full commit SHAs and use the fixed `ubuntu-24.04` runner image.
+The active Unified workflows now pin `actions/checkout`, `actions/setup-node` and `actions/upload-artifact` to full commit SHAs and use the fixed `ubuntu-24.04` runner image. A weekly GitHub Actions Dependabot update policy has also been added at `.github/dependabot.yml`.
 
-**Remaining:** maintain these pins through reviewed Dependabot/Renovate updates, and review npm package lock strategy and exact CI tool versions on a recurring basis.
+**Remaining:** review Dependabot update PRs before adoption, and review npm package lock strategy and exact CI tool versions on a recurring basis.
 
 ### SEC-03 — Browser-side Vault threat-model boundary
 
