@@ -1,6 +1,6 @@
 # Unified Interview PWA — Storage Architecture Decision Record
 
-**Status:** Isolated Vault v2, encrypted backup/restore and preview-first ER migration commit foundation implemented on the integration branch. Independent security review, real-browser acceptance, MST auxiliary-data retention and migration with real source records remain pending. Not approved for real candidate data or production use.
+**Status:** Isolated Vault v2, encrypted backup/restore, preview-first ER/MST migration and encrypted MST auxiliary retention are implemented on the integration branch. Independent security review, visual/mobile acceptance, separate-profile restore rehearsal and migration with real source records remain pending. Not approved for real candidate data or production use.
 **Scope:** New shared storage for CE, EOW, OOW and MST interview records.
 **Legacy boundary:** Existing ER and Master RC20 stores remain independent and must not be opened for write by the unified platform.
 
@@ -77,7 +77,7 @@ OOW has no legacy PWA store identified in the audited integration package; do no
 7. The commit checks the backup's Vault metadata and ciphertext envelopes against the current destination state. A stale backup is rejected.
 8. New records, replacements and a privacy-minimized migration ledger are written in one IndexedDB transaction. A repeated migration ID is rejected. The original ER database is never written, upgraded or deleted.
 
-MST remains preview-only. If the decrypted RC20 snapshot contains `bank` or `settings`, batch preparation is blocked until archived IDs, custom bank entries, revisions, private Guidance and user settings have a dedicated encrypted retention/import path. Partial MST interview-only transfer is not allowed while auxiliary assets would be left behind.
+MST RC20 uses a separate read-only adapter for the original `master-interview-v1` IndexedDB database (version 1; `meta` and `sealed` stores). The adapter verifies the original four-digit PIN and original PBKDF2/AES-GCM `MST1:<id>` contract after safe `indexedDB.databases()` discovery. It never creates, upgrades, writes, clears or deletes the legacy database. Interview records and the `bank` / `settings` auxiliary payloads are previewed separately. Auxiliary payloads are atomically retained as encrypted private assets (`legacy-mst-retained:bank`, `legacy-mst-retained:settings`) in the Unified Vault, marked `retained_only_not_applied`; they are not merged into the current public bank or active settings. Partial interview-only transfer is not permitted when auxiliary payloads exist.
 
 Migration must preserve original IDs, question IDs and text snapshots, comments, grades/evaluations, timestamps, status, purpose, method, interviewer metadata and module identity. Any field that cannot be mapped exactly must be reported; it must not be silently discarded or synthesized.
 
@@ -98,7 +98,7 @@ Separate-browser-profile and separate-installation restore rehearsals are still 
 - Threat model and security review of key derivation, key wrapping, nonce generation, lock lifecycle and backup recovery.
 - IndexedDB transaction/upgrade tests and interrupted-write recovery tests.
 - Adapter-specific schema validation for all four modules.
-- Synthetic-data migration round-trip tests for ER CE/EOW and MST RC20.
+- Synthetic-data migration round-trip tests for ER CE/EOW and MST RC20, including encrypted retention and retrieval of legacy MST bank/settings assets.
 - Duplicate/conflict tests for Replace Existing / Import as Copy / Cancel.
 - Negative tests for tampering, wrong key, unknown module, unsupported schema and corrupted backup.
 - Separate-browser-profile backup/restore rehearsal.
@@ -114,4 +114,12 @@ This implementation does not authorize:
 - Changes to question banks, profile eligibility, assessment logic, Guidance content or PDF layouts.
 - Production release or use with real candidate records.
 
-**Decision state:** Vault v2, encrypted backup/restore and ER preview-first commit code are implemented and covered by synthetic tests. No real legacy candidate records have been migrated. MST auxiliary retention, independent security review, browser/profile restore rehearsal, PDF visual acceptance and owner approval remain open.
+**Decision state:** Vault v2, encrypted backup/restore and ER/MST preview-first commit code are implemented and covered by synthetic tests. MST legacy bank/settings are retained as encrypted inactive assets and included in backup/restore. No real legacy candidate records have been migrated. Independent security review, mobile and PDF visual acceptance, browser-profile restore rehearsal and owner approval remain open.
+
+## MST RC20 migration implementation update — 15 December 2026
+
+- The original RC20 source database is `master-interview-v1`, version 1, with `meta` and `sealed` stores. The source adapter opens it only after safe database discovery; if `indexedDB.databases()` is unavailable or the schema is unsupported, it refuses to open the source.
+- The legacy four-digit PIN is accepted only for read-only decryption of the old source. It is never copied, stored or reused as the Unified Vault credential.
+- The original `bank` payload (custom questions, archived IDs, revision history, private Guidance, reserved IDs and activity overrides) and `settings` payload are retained as separate encrypted private assets. They remain inactive and are not applied to the public bank or current settings.
+- The migration batch encrypts these assets before commit and writes them with interview records and the migration ledger in one transaction. Asset collisions, invalid metadata, oversized payloads, stale backups and duplicate migration IDs abort the commit.
+- Historical MST question snapshots are accepted only when an exact approved source match is found in the current public bank or the retained legacy bank/revision history. Unsupported rank/purpose combinations and unmatched snapshots remain review-only; no source values are inferred.
