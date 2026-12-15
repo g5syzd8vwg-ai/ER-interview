@@ -84,6 +84,31 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     EOW: { pages: 2, footer: "Form 001 EOW – Rev.2 / 12-2026" },
     OOW: { pages: 3, footer: "Form 001 OOW _ Rev.1 / 09-2026" }
   };
+  const mstAssets = await page.evaluate(async () => Promise.all([1, 2, 3].map(async pageNo => {
+    const url = new URL(`./assets/mst-form-${pageNo}.png`, location.href);
+    const response = await fetch(url, { cache: "no-store" });
+    const blob = await response.blob();
+    let decoded = null;
+    let decodeError = "";
+    try {
+      const bitmap = await createImageBitmap(blob);
+      decoded = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+    } catch (error) {
+      decodeError = error?.message || String(error);
+    }
+    return {
+      pageNo,
+      url: url.href,
+      status: response.status,
+      contentType: response.headers.get("content-type"),
+      byteLength: blob.size,
+      decoded,
+      decodeError
+    };
+  })));
+  assert.ok(mstAssets.every(item => item.status === 200 && item.decoded?.width > 0 && item.decoded?.height > 0),
+    "Original MST Form 001 page assets failed browser fetch/decode: " + JSON.stringify(mstAssets));
   if (moduleId === "MST") {
     // First isolate the Form 001 page-image renderer from the optional
     // handwritten signature conversion path.
