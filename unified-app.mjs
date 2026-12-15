@@ -170,6 +170,7 @@ async function initialize() {
       : "Set a strong passphrase of at least 12 characters. It cannot be recovered if lost.";
     $("#vault-submit").textContent = status.initialized ? "Unlock Vault" : "Create Encrypted Vault";
     $("#vault-passphrase").autocomplete = status.initialized ? "current-password" : "new-password";
+    $("#vault-restore-form").hidden = status.initialized;
   } catch (error) {
     $("#vault-heading").textContent = "Workspace initialization failed";
     $("#vault-description").textContent = error.message || String(error);
@@ -177,6 +178,13 @@ async function initialize() {
   }
 }
 
+async function showUnlockedWorkspace() {
+  $("#vault-screen").hidden = true;
+  $("#app-screen").hidden = false;
+  $("#lock-button").hidden = false;
+  $("#vault-state").textContent = "Vault unlocked";
+  await renderDashboard();
+}
 async function unlockWorkspace(passphrase) {
   if (state.initialized) await state.workspace.unlockVault(passphrase);
   else {
@@ -184,11 +192,22 @@ async function unlockWorkspace(passphrase) {
     state.initialized = true;
   }
   $("#vault-passphrase").value = "";
-  $("#vault-screen").hidden = true;
-  $("#app-screen").hidden = false;
-  $("#lock-button").hidden = false;
-  $("#vault-state").textContent = "Vault unlocked";
-  await renderDashboard();
+  await showUnlockedWorkspace();
+}
+async function restoreWorkspaceBackup() {
+  const file = $("#restore-file").files?.[0];
+  if (!file) throw new Error("Select an encrypted Unified Vault backup file.");
+  if (file.size > 100 * 1024 * 1024) throw new Error("Backup file exceeds the 100 MB safety limit.");
+  const backupPassphrase = $("#restore-backup-passphrase").value;
+  const vaultPassphrase = $("#restore-vault-passphrase").value;
+  const source = await file.text();
+  const result = await state.workspace.restoreBackup(source, backupPassphrase, vaultPassphrase);
+  state.initialized = true;
+  $("#restore-backup-passphrase").value = "";
+  $("#restore-vault-passphrase").value = "";
+  $("#vault-passphrase").value = "";
+  showToast(`Vault restored and verified: ${result.recordCount} interview record(s).`);
+  await showUnlockedWorkspace();
 }
 
 function selectedManifestModule(moduleId) {
@@ -748,6 +767,47 @@ function bindUI() {
       await unlockWorkspace(passphrase);
     } catch (error) {
       setVaultMessage(error.message || String(error), true);
+    } finally { button.disabled = false; }
+  });
+  $("#vault-restore-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("#restore-vault-submit");
+    button.disabled = true;
+    $("#restore-vault-message").textContent = "Verifying encrypted backup and original Vault records…";
+    try {
+      await restoreWorkspaceBackup();
+    } catch (error) {
+      $("#restore-vault-message").textContent = error.message || String(error);
+      $("#restore-vault-message").style.color = "#a33d3d";
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $("#backup-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("#create-backup");
+    button.disabled = true;
+    $("#backup-message").textContent = "Authenticating Vault records and encrypting backup…";
+    $("#backup-message").style.color = "";
+    try {
+      const passphrase = $("#backup-passphrase").value;
+      if (passphrase.length < 12) throw new Error("Backup passphrase must contain at least 12 characters.");
+      if (passphrase !== $("#backup-passphrase-confirm").value) throw new Error("Backup passphrases do not match.");
+      const archive = await state.workspace.createBackup(passphrase);
+      const blob = new Blob([archive], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "Unified-Seafarer-Vault-Backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      $("#backup-passphrase").value = "";
+      $("#backup-passphrase-confirm").value = "";
+      $("#backup-message").textContent = "Encrypted backup created. Store the file and both passphrases securely and separately.";
+      showToast("Encrypted Vault backup created.");
+    } catch (error) {
+      $("#backup-message").textContent = error.message || String(error);
+      $("#backup-message").style.color = "#a33d3d";
     } finally { button.disabled = false; }
   });
   $("#lock-button").addEventListener("click", () => {
