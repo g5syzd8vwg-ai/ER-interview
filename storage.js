@@ -62,66 +62,81 @@ export async function migrateDevelopmentVaultToProduction(passphrase) {
   const verifiedCount = await verifyAllSealed(masterKey, records);
   const wrapped = await wrapMasterKey(masterKey, passphrase);
   const db = await openDB();
-  await new Promise((resolve, reject) => {
-    const t = db.transaction('meta', 'readwrite');
-    const store = t.objectStore('meta');
-    store.put(wrapped, 'vault');
-    store.delete('development-key');
-    t.oncomplete = resolve;
-    t.onerror = () => reject(t.error);
-    t.onabort = () => reject(t.error || new Error('Production migration transaction aborted.'));
-  });
-  db.close();
+  try {
+    await new Promise((resolve, reject) => {
+      const t = db.transaction('meta', 'readwrite');
+      const store = t.objectStore('meta');
+      store.put(wrapped, 'vault');
+      store.delete('development-key');
+      t.oncomplete = resolve;
+      t.onerror = () => reject(t.error || new Error('Production migration transaction failed.'));
+      t.onabort = () => reject(t.error || new Error('Production migration transaction aborted.'));
+    });
+  } finally {
+    db.close();
+  }
   return { recordCount: verifiedCount };
 }
 async function readAllSealed() {
   const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const request = db.transaction('sealed', 'readonly').objectStore('sealed').getAll();
-    request.onsuccess = () => { resolve(request.result); db.close(); };
-    request.onerror = () => { reject(request.error); db.close(); };
-  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction('sealed', 'readonly').objectStore('sealed').getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not read encrypted records.'));
+    });
+  } finally {
+    db.close();
+  }
 }
 export async function restoreVaultSnapshot(backup, newPassphrase) {
-  if (!backup || !backup.masterKey || !Array.isArray(backup.records)) throw new Error('A verified backup object is required.');
+  if (!backup || !backup.masterKey || !Array.isArray(backup.records)) {
+    throw new Error('A verified backup object is required.');
+  }
   const wrapped = await wrapMasterKey(backup.masterKey, newPassphrase);
   const count = await verifyAllSealed(backup.masterKey, backup.records);
   if (count !== backup.recordCount) throw new Error('Backup record count validation failed.');
+
   const db = await openDB();
-  await new Promise((resolve, reject) => {
-    const t = db.transaction(['meta', 'sealed'], 'readwrite');
-    const meta = t.objectStore('meta');
-    const sealed = t.objectStore('sealed');
-    let checked = 0, failed = false;
-    const finishCheck = () => {
-      if (++checked !== 2 || failed) return;
-      const metaCount = meta.count();
-      const sealedCount = sealed.count();
-      metaCount.onsuccess = () => {
-        if (metaCount.result !== 0) { failed = true; t.abort(); reject(new Error('Restore target is not empty. No data was changed.')); return; }
+  try {
+    await new Promise((resolve, reject) => {
+      const t = db.transaction(['meta', 'sealed'], 'readwrite');
+      const meta = t.objectStore('meta');
+      const sealed = t.objectStore('sealed');
+      let metaCount;
+      let sealedCount;
+      let writesStarted = false;
+      let failure = null;
+
+      const abort = error => {
+        if (failure) return;
+        failure = error;
+        try { t.abort(); } catch { reject(error); }
       };
-      sealedCount.onsuccess = () => {
-        if (sealedCount.result !== 0) { failed = true; t.abort(); reject(new Error('Restore target is not empty. No data was changed.')); return; }
-      };
-      let done = 0;
-      const writeIfReady = () => {
-        if (++done !== 2 || failed) return;
+      const maybeWrite = () => {
+        if (metaCount === undefined || sealedCount === undefined || writesStarted || failure) return;
+        if (metaCount !== 0 || sealedCount !== 0) {
+          abort(new Error('Restore target is not empty. No data was changed.'));
+          return;
+        }
+        writesStarted = true;
         meta.put(wrapped, 'vault');
         for (const record of backup.records) sealed.add(record);
       };
-      metaCount.onsuccess = () => { if (metaCount.result !== 0) { failed = true; t.abort(); reject(new Error('Restore target is not empty. No data was changed.')); return; } writeIfReady(); };
-      sealedCount.onsuccess = () => { if (sealedCount.result !== 0) { failed = true; t.abort(); reject(new Error('Restore target is not empty. No data was changed.')); return; } writeIfReady(); };
-      metaCount.onerror = sealedCount.onerror = () => { failed = true; t.abort(); reject(t.error || new Error('Could not inspect restore target.')); };
-    };
-    // Read-only checks are scheduled inside the same readwrite transaction to prevent a race.
-    const m = meta.count(), s = sealed.count();
-    m.onsuccess = s.onsuccess = finishCheck;
-    m.onerror = s.onerror = () => { failed = true; t.abort(); reject(t.error || new Error('Could not inspect restore target.')); };
-    t.oncomplete = () => resolve();
-    t.onerror = () => { if (!failed) reject(t.error); };
-    t.onabort = () => { if (!failed) reject(t.error || new Error('Restore transaction aborted.')); };
-  });
-  db.close();
+
+      const metaRequest = meta.count();
+      const sealedRequest = sealed.count();
+      metaRequest.onsuccess = () => { metaCount = metaRequest.result; maybeWrite(); };
+      sealedRequest.onsuccess = () => { sealedCount = sealedRequest.result; maybeWrite(); };
+      metaRequest.onerror = () => abort(metaRequest.error || new Error('Could not inspect Vault metadata.'));
+      sealedRequest.onerror = () => abort(sealedRequest.error || new Error('Could not inspect encrypted records.'));
+      t.oncomplete = () => resolve();
+      t.onerror = () => reject(failure || t.error || new Error('Restore transaction failed.'));
+      t.onabort = () => reject(failure || t.error || new Error('Restore transaction aborted.'));
+    });
+  } finally {
+    db.close();
+  }
   return { recordCount: count };
 }
 export async function vaultMode() {

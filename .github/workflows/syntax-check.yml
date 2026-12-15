@@ -12,6 +12,7 @@ on:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,4 +27,4 @@ jobs:
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
       - name: Test encrypted backup and Vault lifecycle
-        run: node --test tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs
+        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs
