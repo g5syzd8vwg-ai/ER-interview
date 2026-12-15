@@ -13,6 +13,10 @@ import { createInterviewRegisterController } from "./interview-register-controll
 import { prepareLegacyMigrationBatch } from "./legacy-migration-apply.mjs";
 import { previewERMigration, previewMSTMigration } from "./legacy-migration-preview.mjs";
 import {
+  PRIVATE_GUIDANCE_MODULES,
+  validatePrivateGuidanceImport
+} from "./private-guidance.mjs";
+import {
   createUnifiedVaultBackup,
   inspectUnifiedVaultBackup,
   restoreUnifiedVaultBackup
@@ -69,6 +73,66 @@ export function createUnifiedInterviewWorkspace({
     async createBackup(passphrase) {
       assertOpen();
       return createUnifiedVaultBackup(repository, passphrase);
+    },
+
+    async importPrivateGuidance(moduleId, sourcePayload) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before importing private Guidance.");
+      const validated = validatePrivateGuidanceImport(moduleId, sourcePayload, questionBanks);
+      const stored = await repository.putPrivateAsset({
+        id: validated.assetId,
+        module: moduleId,
+        schemaVersion: 1,
+        payload: validated.payload
+      });
+      return Object.freeze({
+        moduleId,
+        count: validated.count,
+        reviewStatus: validated.reviewStatus,
+        updatedAt: stored.updatedAt
+      });
+    },
+
+    async getPrivateGuidance(moduleId) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before loading private Guidance.");
+      if (!PRIVATE_GUIDANCE_MODULES.includes(moduleId)) throw new Error("Unknown private Guidance module: " + moduleId);
+      const asset = await repository.getPrivateAsset("private-guidance:" + moduleId);
+      if (!asset) return null;
+      if (asset.module !== moduleId || asset.schemaVersion !== 1) {
+        throw new Error("Private Guidance Vault metadata does not match module " + moduleId + ".");
+      }
+      return validatePrivateGuidanceImport(moduleId, asset.payload, questionBanks).index;
+    },
+
+    async listPrivateGuidanceStatus() {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before listing private Guidance.");
+      const results = [];
+      for (const moduleId of PRIVATE_GUIDANCE_MODULES) {
+        const asset = await repository.getPrivateAsset("private-guidance:" + moduleId);
+        if (!asset) {
+          results.push(Object.freeze({ moduleId, imported: false, count: 0 }));
+          continue;
+        }
+        if (asset.module !== moduleId || asset.schemaVersion !== 1) {
+          results.push(Object.freeze({ moduleId, imported: false, count: 0, invalid: true }));
+          continue;
+        }
+        try {
+          const validated = validatePrivateGuidanceImport(moduleId, asset.payload, questionBanks);
+          results.push(Object.freeze({
+            moduleId,
+            imported: true,
+            count: validated.count,
+            reviewStatus: validated.reviewStatus,
+            updatedAt: asset.updatedAt
+          }));
+        } catch {
+          results.push(Object.freeze({ moduleId, imported: false, count: 0, invalid: true }));
+        }
+      }
+      return Object.freeze(results);
     },
 
     async restoreBackup(source, backupPassphrase, vaultPassphrase) {
