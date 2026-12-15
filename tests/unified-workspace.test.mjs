@@ -299,8 +299,11 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.equal(mstResult.recordCount, 1);
     assert.equal(mstResult.retainedAuxiliaryAssetCount, 2);
     assert.ok(await workspace.repository.get(legacyMST.id));
-    const retainedBank = await workspace.repository.getPrivateAsset("legacy-mst-retained:bank");
-    const retainedSettings = await workspace.repository.getPrivateAsset("legacy-mst-retained:settings");
+    const retainedMetadata = await workspace.listRetainedMSTAuxiliary();
+    assert.deepEqual(retainedMetadata.map(asset => asset.sourceKey).sort(), ["bank", "settings"]);
+    assert.ok(retainedMetadata.every(asset => asset.encrypted && asset.activation === "retained_only_not_applied"));
+    const retainedBank = await workspace.getRetainedMSTAuxiliary("bank");
+    const retainedSettings = await workspace.getRetainedMSTAuxiliary("settings");
     assert.deepEqual(retainedBank.payload.retainedPayload, legacyBank);
     assert.deepEqual(retainedSettings.payload.retainedPayload, legacySettings);
     assert.equal(retainedBank.payload.activation, "retained_only_not_applied");
