@@ -9,6 +9,7 @@ on:
       - 'vault-backup.js'
       - 'tests/**'
       - 'platform/**'
+      - 'modules/**'
       - '.github/workflows/syntax-check.yml'
 jobs:
   syntax:
@@ -30,8 +31,10 @@ jobs:
           node --check platform/dashboard-preview.mjs
           node --check platform/interview-register.mjs
           node --check platform/interview-register-controller.mjs
+          node --check modules/ce/adapter.mjs
+          node --check tests/ce-adapter.test.mjs
           node --check tests/interview-register-controller.test.mjs
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
       - name: Test encrypted backup and Vault lifecycle
-        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs tests/platform-shell.test.mjs tests/module-manifest.test.mjs tests/interview-register.test.mjs tests/interview-register-controller.test.mjs
+        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs tests/platform-shell.test.mjs tests/module-manifest.test.mjs tests/interview-register.test.mjs tests/interview-register-controller.test.mjs tests/ce-adapter.test.mjs
