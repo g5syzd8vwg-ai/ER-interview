@@ -77,11 +77,12 @@ export function createInterviewLifecycle({ registry, repository, clock = () => n
       if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
         throw new TypeError("Interview update must be an object.");
       }
-      if (["id", "module", "profileId", "status", "createdAt"].some(key => key in patch)) {
+      if (["id", "module", "profileId", "status", "createdAt", "archivedAt"].some(key => key in patch)) {
         throw new Error("Identity, module, profile, status and createdAt are lifecycle-controlled fields.");
       }
       const current = await this.open(id);
       if (!current) throw new Error(`Interview not found: ${id}`);
+      if (current.archivedAt) throw new Error("Archived interviews must be unarchived before editing.");
       if (current.status !== "Draft") throw new Error("Only Draft interviews can be edited.");
       const adapter = registry.get(current.module);
       const next = { ...current, ...patch, updatedAt: clock().toISOString() };
@@ -90,9 +91,32 @@ export function createInterviewLifecycle({ registry, repository, clock = () => n
       return next;
     },
 
+    async archive(id) {
+      const current = await this.open(id);
+      if (!current) throw new Error(`Interview not found: ${id}`);
+      if (current.archivedAt) return current;
+      const adapter = registry.get(current.module);
+      const next = { ...current, archivedAt: clock().toISOString(), updatedAt: clock().toISOString() };
+      await adapter.validateRecord(next);
+      await repository.update(id, next);
+      return next;
+    },
+
+    async unarchive(id) {
+      const current = await this.open(id);
+      if (!current) throw new Error(`Interview not found: ${id}`);
+      if (!current.archivedAt) return current;
+      const adapter = registry.get(current.module);
+      const next = { ...current, archivedAt: null, updatedAt: clock().toISOString() };
+      await adapter.validateRecord(next);
+      await repository.update(id, next);
+      return next;
+    },
+
     async complete(id) {
       const current = await this.open(id);
       if (!current) throw new Error(`Interview not found: ${id}`);
+      if (current.archivedAt) throw new Error("Archived interviews must be unarchived before completion.");
       if (current.status !== "Draft") throw new Error("Only Draft interviews can be completed.");
       const adapter = registry.get(current.module);
       await adapter.validateRecord(current);
