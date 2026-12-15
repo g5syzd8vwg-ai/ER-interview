@@ -58,7 +58,7 @@ function normalizeMSTRecord(record, legacyBank, adapter) {
   }
   const originalRank = cleanString(next.candidate?.rank);
   const purpose = cleanString(next.purpose).toLowerCase();
-  if (originalRank === "Chief officer" && purpose === "promotion") {
+  if ((originalRank === "Chief officer" || originalRank === "Chief Officer") && purpose === "promotion") {
     next.candidate.rank = "Chief Officer";
   } else if (originalRank === "promotion for Chief officer" && purpose === "promotion") {
     next.candidate.rank = "Chief Officer";
