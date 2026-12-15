@@ -105,9 +105,9 @@ function normalizePurpose(profile, purpose) {
   if (!sourceProfile || sourceProfile.rank !== profile.rank || sourceProfile.label !== profile.label) {
     throw new Error("Unknown or mismatched OOW profile.");
   }
-  if (purpose === "Initial") return "Newcomer";
+  if (purpose === "Initial" || purpose === "Newcomer") return "Newcomer";
   if (purpose === "Promotion") return "Promotion";
-  throw new Error("OOW purpose must be Initial or Promotion.");
+  throw new Error("OOW purpose must be Initial/Newcomer or Promotion.");
 }
 
 function validateRecommendedTime(question) {
