@@ -112,12 +112,19 @@ function validateMST(source, bank) {
     throw new Error("MST Guidance import requires both the private Guidance file and its review index.");
   }
   const index = createMSTGuidanceIndex(source.privateImport, source.reviewIndex, bank);
-  const records = source.privateImport.guidance.map(record => ({
-    id: record.id,
-    questionText: record.questionText,
-    questionRevision: Number(record.questionRevision),
-    ...Object.fromEntries(MST_GUIDANCE_FIELDS.map(field => [field, record[field]]))
-  }));
+  const reviewById = new Map(source.reviewIndex.entries.map(entry => [entry.id, entry]));
+  const records = source.privateImport.guidance.map(record => {
+    const review = reviewById.get(record.id);
+    return {
+      id: record.id,
+      questionText: record.questionText,
+      questionRevision: Number(record.questionRevision),
+      reviewStatus: "DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE",
+      professionalReviewRequired: true,
+      codeApplicabilityCheck: review?.codeApplicabilityCheck,
+      ...Object.fromEntries(MST_GUIDANCE_FIELDS.map(field => [field, record[field]]))
+    };
+  });
   const reviewEntries = source.reviewIndex.entries.map(entry => ({
     id: entry.id,
     section: entry.section,
@@ -135,6 +142,7 @@ function validateMST(source, bank) {
     reviewIndex: {
       format: "MST-AUDITOR-GUIDANCE-REVIEW-INDEX",
       version: 1,
+      ...(typeof source.reviewIndex.notes === "string" ? { notes: source.reviewIndex.notes } : {}),
       entries: reviewEntries
     }
   };
