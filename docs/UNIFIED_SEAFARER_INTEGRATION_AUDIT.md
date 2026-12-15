@@ -116,7 +116,7 @@
 | EOW | Second / Third / Fourth Engineer Watchkeeping | Three explicit profiles in source config; do not invent extra initial/promotion variants |
 | OOW | Second Officer and Third Officer; Newcomer/Initial and Promotion purposes | Two rank profiles (Second Officer, Third Officer); Initial/Promotion is a separate purpose selector. Use adapter-owned profile IDs; do not fabricate bank IDs |
 | Master | Master Initial; Chief Officer Promotion | Form scope explicit; RC20 rank and purpose fields exist, but require exact profile mapping before menu implementation |
-| СПКМ | Owner confirms mapping to Chief Officer | Treat СПКМ as the Chief Officer position within the MST module; do not create a separate Question Bank or independent module solely for this label |
+| CO | Owner confirms mapping to Chief Officer | Treat CO as the Chief Officer position within the MST module; do not create a separate Question Bank or independent module solely for this label |
 
 ## 4. Unified module interface (target contract; not yet implemented)
 
@@ -165,7 +165,7 @@ Master RC20 also requires independent review of its weak PIN design, legacy stor
 
 The owner explicitly confirmed the following decisions on 15 Dec 2026:
 
-1. **СПКМ = Chief Officer.** СПКМ is represented as the Chief Officer position in the MST module; no separate СПКМ bank/module is created.
+1. **CO = Chief Officer.** CO is the English abbreviation for Chief Officer and is used as the position label in the MST module; no separate CO bank/module is created.
 2. **Master / Chief Officer = one MST module.** The module exposes rank and interview-purpose choices. Master Initial and Chief Officer Promotion are valid combinations under the same MST module, retaining the existing 15-section bank, bank mapping, and dedicated MST report renderer.
 3. **OOW = two rank profiles.** The module exposes Second Officer and Third Officer. Initial/Promotion is a separate interview-purpose choice, not duplicated into four independent profile entries. Bank IDs and source audience semantics remain unchanged.
 
@@ -193,7 +193,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 
 - Preview entry: `platform/dashboard-preview.html`; stylesheet and behavior are isolated in `platform/dashboard-preview.css` and `platform/dashboard-preview.mjs`.
 - The page loads `platform/module-manifest.json` and renders Department → Module → Rank/Profile → Purpose selections.
-- MST rank options are presented as Master and Chief Officer choices under one MST module; СПКМ remains an alias for Chief Officer in manifest metadata.
+- MST rank options are presented as Master and Chief Officer choices under one MST module; CO remains an alias for Chief Officer in manifest metadata.
 - EOW and MST purpose labels use the audited source terminology Newcomer / Promotion. OOW uses Initial / Promotion as a separate selector for each of its two rank profiles. CE retains its four explicit source profiles.
 - This is a navigation prototype only. It does not read or modify IndexedDB/Vault, candidate records, question banks, private Guidance, interview history or PDF output. It does not alter `index.html`, `app.js` or the production entry point.
 - The preview has not yet passed real-browser visual and interaction acceptance. It must not be treated as a deployable production dashboard.
