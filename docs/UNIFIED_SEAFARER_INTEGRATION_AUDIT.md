@@ -252,7 +252,7 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 ### Validation checkpoint
 
-Latest verified CI run at this checkpoint: [49603676437](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49603676437) — **86 tests passed, 0 failed**. Tests include all four module adapters, register/lifecycle, isolated Vault, encrypted backup/restore, legacy migration preview, ER source metadata discovery, explicit resolution preparation, MST auxiliary-data gating and atomic migration commit against synthetic records.
+Latest verified unit/integration CI: [Run #157](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615618989) — **92 tests passed, 0 failed**. A separate real-browser Chromium smoke-test also passes: [Browser Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49616198006).
 
 ### Not yet implemented / not yet authorized for production use
 
@@ -263,9 +263,9 @@ Latest verified CI run at this checkpoint: [49603676437](https://github.com/g5sy
 - ER migration requires explicit per-record resolution, a saved pre-migration Unified Vault backup, and an exact-current-state backup check. The target import/replacement and migration ledger are written in one transaction. Unsupported schema entries block commit.
 - MST preview remains read-only. MST commit is intentionally blocked while legacy `bank` or `settings` auxiliary payloads exist, until those data have a separate encrypted retention/import route.
 - No migration has been run against the user's actual legacy Vaults or candidate records. Existing data has not been deleted or altered.
-- Private Guidance is not yet connected to the new UI or an independent encrypted asset store. It remains separate from public banks.
+- Private Guidance import for CE/EOW/OOW/MST is connected to the new UI and to separate encrypted Vault assets. The importer validates module-specific contracts and exact coverage/wording against the public banks; Guidance is not copied into candidate records, public banks or official PDF reports. MST remains draft/unapproved for operational reliance.
 - The MST renderer contract and OOW report integration are covered by tests, but actual browser-generated PDFs and page-by-page visual comparisons still require runtime verification.
-- The new page has not passed real-browser visual/mobile acceptance. Separate browser-profile restore rehearsal, threat model and independent security review remain outstanding.
+- Automated Chromium smoke-test now passes on synthetic data for creation/reopen of all four modules, autosave, question replacement and assessment reset, CE completion, register search, Vault lock/unlock and absence of candidate names from plaintext IndexedDB envelopes. Visual/PDF page-by-page acceptance, mobile acceptance, separate browser-profile restore rehearsal, threat model and independent security review remain outstanding.
 - No deployment or publication was made. GitHub Pages and `main` remain unchanged.
 
 The next implementation boundary is completing the MST legacy auxiliary-data retention path and secure private Guidance store, then browser/PDF and security acceptance. Production UI activation and real candidate data remain blocked until all independent acceptance gates pass.
@@ -281,3 +281,13 @@ The next implementation boundary is completing the MST legacy auxiliary-data ret
 - `platform/unified-vault.mjs` encrypts imported records and writes the batch plus a privacy-minimized migration ledger in one IndexedDB transaction. Duplicate migration IDs, duplicate target IDs, incompatible module identities, stale backups and unapproved resolutions are rejected.
 - MST preview validates each `interview:<id>` key and preserves `bank` and `settings` as separate auxiliary preview payloads. The commit preparer refuses to proceed while those auxiliary keys exist because their custom bank, archived IDs, revisions, private Guidance, overrides and settings do not yet have a dedicated encrypted retention path.
 - Automated migration tests use synthetic records only. No actual legacy database has been migrated. The ER source remains untouched, and MST commit remains gated.
+
+
+## Unified PWA browser and package checkpoint — 15 December 2026
+
+- Added `tests/browser/unified-pwa-smoke.mjs` and `.github/workflows/unified-browser-smoke.yml`. The test serves the branch source over local HTTP and drives Chromium through the actual `unified.html` entry point using only synthetic candidate data.
+- Browser Run #3 completed successfully: [49616198006](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49616198006). It creates and reopens CE, EOW, OOW and MST interviews; edits module-specific fields; checks autosave; replaces a CE question and verifies the previous comment/grade are cleared; completes a CE interview; searches the register; locks/unlocks the Vault; and verifies candidate names are not present in the plaintext IndexedDB record envelopes.
+- Unit/integration Run #157 passed all 92 tests: [49615618989](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615618989).
+- Added `.github/workflows/package-unified-pwa.yml` and `UNIFIED_PWA_README_RU.md`. Package Run #2 succeeded and produced the standalone source ZIP as a GitHub Actions artifact: [49615212567](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615212567). The ZIP was downloaded and integrity-tested; it contains the Unified entry point, four public Question Banks, four adapters, private Guidance validators, Vault services, report renderers, required MST source assets and Russian operating guide. Private Guidance data is not included.
+- This package is intended for local HTTP testing only. It is not a Pages deployment and does not change `main`.
+- Still open: real-browser visual checks across supported browsers and mobile widths; page-by-page PDF comparison against every approved Form 001 template; separate-profile restore rehearsal; offline/Service Worker/installability; independent security review; and a dedicated retention/import route for MST legacy `bank` and `settings` auxiliary data. No production candidate data or legacy source database has been migrated.
