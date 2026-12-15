@@ -336,8 +336,39 @@ try {
     assert.ok((await page.locator("#register-list").textContent()).includes(name));
   }
 
+  const mobilePage = await context.newPage();
+  await mobilePage.setViewportSize({ width: 390, height: 844 });
+  await mobilePage.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await mobilePage.locator("#vault-form").waitFor({ state: "visible" });
+  await mobilePage.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
+  await mobilePage.locator("#vault-submit").click();
+  await mobilePage.locator("#app-screen").waitFor({ state: "visible" });
+  await mobilePage.locator("#register-list .register-row").first().waitFor({ state: "visible" });
+  assert.equal(await mobilePage.locator("#register-list .register-row").count(), 4);
+  const mobileDashboardWidth = await mobilePage.evaluate(() => ({
+    viewport: window.innerWidth,
+    document: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth
+  }));
+  assert.ok(mobileDashboardWidth.document <= mobileDashboardWidth.viewport + 1 &&
+    mobileDashboardWidth.body <= mobileDashboardWidth.viewport + 1,
+    "Mobile dashboard must not introduce horizontal page overflow: " + JSON.stringify(mobileDashboardWidth));
+  await mobilePage.locator('#register-list [data-open-record]').first().click();
+  await mobilePage.locator("#editor-view").waitFor({ state: "visible" });
+  const mobileEditorWidth = await mobilePage.evaluate(() => ({
+    viewport: window.innerWidth,
+    document: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth
+  }));
+  assert.ok(mobileEditorWidth.document <= mobileEditorWidth.viewport + 1 &&
+    mobileEditorWidth.body <= mobileEditorWidth.viewport + 1,
+    "Mobile interview editor must not introduce horizontal page overflow: " + JSON.stringify(mobileEditorWidth));
+  await mobilePage.locator("#editor-back").click();
+  await mobilePage.locator("#dashboard-view").waitFor({ state: "visible" });
+  await mobilePage.close();
+
   assert.deepEqual(pageErrors, [], "Browser runtime should not emit uncaught page errors.");
-  process.stdout.write("Unified PWA browser smoke test passed: CE, EOW, OOW, MST, autosave, replacement, editable completion, register, encrypted signature asset, encrypted persistence and lock/unlock.\n");
+  process.stdout.write("Unified PWA browser smoke test passed: CE, EOW, OOW, MST, mobile layout, autosave, replacement, editable completion, register, encrypted signature asset, encrypted persistence and lock/unlock.\n");
 } finally {
   await context.close();
   await browser.close();
