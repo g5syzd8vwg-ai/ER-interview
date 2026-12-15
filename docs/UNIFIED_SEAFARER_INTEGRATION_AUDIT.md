@@ -335,3 +335,13 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - Latest Chromium browser acceptance Run #67: **passed**, including the four modules, generated PDF reports, PWA registration, mobile layout and separate-profile encrypted backup/restore.
 - Latest standalone package Run #50: **passed**; its downloaded inner ZIP was integrity-tested and retained as the handoff package.
 - Production release is intentionally not authorized by this technical completion. Outstanding owner-dependent gates are independent security/threat-model review, cross-browser validation beyond Chromium and explicit approval before any real candidate or legacy production data migration.
+
+
+## Cross-browser acceptance — 15 December 2026
+
+- Added `tests/browser/cross-browser-smoke.mjs` and `.github/workflows/cross-browser-acceptance.yml`.
+- Firefox 144 and Playwright WebKit both passed the four-module create/save/register-search/reopen acceptance using synthetic records: [Run #?](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259687).
+- Chromium smoke also passed on the immediately preceding integration head after the test harness correction: [Run](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631062665).
+- The first test attempts exposed test-harness assertions (MST purpose option capitalization and register search not cleared before the final record count); the test was corrected. No product-code change was required for those assertions.
+- Cross-browser coverage here validates application startup, Vault unlock, module navigation, interview creation, autosave, register search and reopen. PDF visual fidelity remains covered by the dedicated Chromium/PDF acceptance and approved-form comparison; this cross-browser job does not claim pixel-identical printing in Firefox/WebKit.
+- These automated browser checks are not an independent security audit and do not authorize production deployment or real-data migration.
