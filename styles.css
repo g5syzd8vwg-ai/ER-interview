@@ -26,3 +26,12 @@
 
 /* EOW report profile */
 .interviewer-profile-panel .form-grid{margin:12px 0}.signature-profile-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.signature-preview{width:260px;height:76px;border:1px dashed #b8c5cf;border-radius:8px;background:#fbfcfd;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted)}.signature-preview img{max-width:95%;max-height:90%;object-fit:contain}.profile-save-row{display:flex;align-items:center;gap:14px;margin-top:12px}
+
+/* Vault restore form */
+.restore-panel .section-heading{margin:0 0 16px}
+.restore-panel form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:end}
+.restore-panel label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--ink)}
+.restore-panel input{width:100%;min-width:0;padding:11px;border:1px solid #cbd5df;border-radius:8px;font:inherit;background:#fff}
+.restore-panel button,.restore-panel small{grid-column:1/-1}
+.restore-panel small{color:var(--muted);font-size:11px;line-height:1.5}
+@media(max-width:700px){.restore-panel form{grid-template-columns:1fr}}
