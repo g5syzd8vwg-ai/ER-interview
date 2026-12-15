@@ -1,6 +1,6 @@
 # Unified Interview PWA — Storage Architecture Decision Record
 
-**Status:** Isolated Vault v2 foundation implemented on the integration branch; security review, backup/restore and migration execution remain pending. Not approved for real candidate data or production use.
+**Status:** Isolated Vault v2, encrypted backup/restore and preview-first ER migration commit foundation implemented on the integration branch. Independent security review, real-browser acceptance, MST auxiliary-data retention and migration with real source records remain pending. Not approved for real candidate data or production use.
 **Scope:** New shared storage for CE, EOW, OOW and MST interview records.
 **Legacy boundary:** Existing ER and Master RC20 stores remain independent and must not be opened for write by the unified platform.
 
@@ -59,37 +59,39 @@ Candidate names, contact details, interview answers, grades, comments and Audito
 - Development convenience mode, if retained, must be visibly marked non-production and must not be confused with protected production storage.
 - Clear in-memory key references on lock/logout where practical; document browser limitations around guaranteed memory zeroization.
 
-## 6. Migration protocol — preview first
+## 6. Migration protocol — preview-first ER commit foundation
 
-Separate read-only migration adapters are required for:
+Separate read-only source adapters are required for:
 1. ER legacy database `engine-dept-interview-phase1` (CE/EOW).
 2. Master RC20 legacy local storage/database (MST).
 
 OOW has no legacy PWA store identified in the audited integration package; do not invent one.
 
-Required sequence:
-1. Detect the legacy store and identify its format/version.
-2. Request the appropriate legacy unlock credential without transmitting it.
-3. Read and decrypt records in memory only.
-4. Validate record integrity, module identity, IDs, payload schema and timestamps.
-5. Show a migration preview with counts, conflicts, unsupported records and warnings.
-6. Create and independently verify an encrypted pre-migration backup.
-7. Require explicit user choice for conflicts: Replace Existing, Import as Copy, or Cancel.
-8. Write only to the new unified database in a single controlled transaction or a resumable, journaled batch process.
-9. Re-read and verify every imported record and compare counts/checksums.
-10. Keep the original legacy store untouched and available for rollback.
+**Implemented ER path:**
+1. `storage.js` exposes narrow read-only helpers to detect an existing legacy database through `indexedDB.databases()` and list only encrypted record metadata. The Unified PWA checks the database exists before opening it.
+2. The operator unlocks the original Development, Production or Legacy ER Vault. The source key is used only in memory.
+3. The adapter opens only `interview:*` records after successful unlock. Guidance keys and other legacy metadata are not copied.
+4. The preview validates source keys, module identity, record schema and current module adapter rules, then reports ready items, conflicts and records requiring review.
+5. Every record requires an explicit action: Import, Replace Existing, Import as Copy or Cancel / Skip. Replace Existing cannot change module, profile or creation identity. Import as Copy receives a new ID.
+6. The operator creates and saves an encrypted Unified Vault backup, then selects that exact backup file and enters its backup passphrase at commit.
+7. The commit checks the backup's Vault metadata and ciphertext envelopes against the current destination state. A stale backup is rejected.
+8. New records, replacements and a privacy-minimized migration ledger are written in one IndexedDB transaction. A repeated migration ID is rejected. The original ER database is never written, upgraded or deleted.
+
+MST remains preview-only. If the decrypted RC20 snapshot contains `bank` or `settings`, batch preparation is blocked until archived IDs, custom bank entries, revisions, private Guidance and user settings have a dedicated encrypted retention/import path. Partial MST interview-only transfer is not allowed while auxiliary assets would be left behind.
 
 Migration must preserve original IDs, question IDs and text snapshots, comments, grades/evaluations, timestamps, status, purpose, method, interviewer metadata and module identity. Any field that cannot be mapped exactly must be reported; it must not be silently discarded or synthesized.
 
 ## 7. Backup and restore
 
-- Define a versioned unified backup format distinct from the ER legacy format.
-- Encrypt the complete archive with authenticated encryption and a separately derived backup key.
-- Include format version, creation time, record count and per-record module/schema metadata.
-- Verify all record authentication tags and schema compatibility before offering restore.
-- Restore only into an empty target or through an explicit conflict-resolution workflow.
-- Never replace a legacy Vault automatically.
-- Test backup restore in a separate browser profile and on a separate browser installation before acceptance.
+Implemented in `platform/unified-vault-backup.mjs` and `platform/unified-vault.mjs`:
+- Versioned archive format `UNIFIED-SEAFARER-VAULT-BACKUP`, separate from ER and MST legacy formats.
+- PBKDF2-HMAC-SHA-256 (650,000 iterations) derives the backup AES-256-GCM key. The archive encrypts the Vault metadata and already-encrypted record envelopes; candidate payloads are not exported in plaintext.
+- Archive metadata includes format version, creation time, record count and encrypted payload.
+- Inspection verifies the archive authentication tag and snapshot structure. Restore additionally requires the original Vault passphrase, validates all record tags and module schemas, and writes only to an empty target in one transaction.
+- Unified Vault migration commit requires a previously saved and re-uploaded backup that matches the exact current destination ciphertext state.
+- Wrong backup password, wrong original Vault password, tampered data and non-empty restore target are covered by synthetic tests.
+
+Separate-browser-profile and separate-installation restore rehearsals are still outstanding acceptance gates.
 
 ## 8. Remaining acceptance gates before production use
 
@@ -104,11 +106,12 @@ Migration must preserve original IDs, question IDs and text snapshots, comments,
 
 ## 9. Explicit non-goals
 
-This proposal does not authorize:
-- Changes to existing `storage.js` or `vault-backup.js`.
+This implementation does not authorize:
+- Changes to the legacy ER database schema, crypto parameters, stored records or write paths in `storage.js`; the only addition is read-only discovery/metadata listing used by the migration preview UI.
+- Changes to existing `vault-backup.js`.
 - Opening the existing ER Vault under a new multi-module schema.
 - Automatic migration, deletion or conversion of legacy data.
 - Changes to question banks, profile eligibility, assessment logic, Guidance content or PDF layouts.
 - Production release or use with real candidate records.
 
-**Decision state:** Foundation implemented and covered by synthetic tests. Security review, unified backup/restore, migration commit protocol, conflict handling, recovery testing and owner acceptance remain open.
+**Decision state:** Vault v2, encrypted backup/restore and ER preview-first commit code are implemented and covered by synthetic tests. No real legacy candidate records have been migrated. MST auxiliary retention, independent security review, browser/profile restore rehearsal, PDF visual acceptance and owner approval remain open.
