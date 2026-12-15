@@ -35,10 +35,14 @@ jobs:
           node --check modules/eow/adapter.mjs
           node --check modules/oow/adapter.mjs
           node --check modules/oow/guidance.mjs
+          node --check modules/mst/adapter.mjs
+          node --check modules/mst/guidance.mjs
+          node --check tests/mst-adapter.test.mjs
+          node --check tests/mst-guidance.test.mjs
           node --check oow-report.js
           node --check tests/ce-adapter.test.mjs
           node --check tests/eow-adapter.test.mjs
-          node --check tests/oow-adapter.test.mjs
+          node --check tests/oow-adapter.test.mjs tests/mst-adapter.test.mjs tests/mst-guidance.test.mjs
           node --check tests/interview-register-controller.test.mjs
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
