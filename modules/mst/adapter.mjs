@@ -19,7 +19,7 @@ export const MST_GRADES = Object.freeze([
 ]);
 export const MST_RANKS = Object.freeze(["Master", "Chief Officer"]);
 export const MST_PURPOSES = Object.freeze(["Newcomer", "Promotion"]);
-export const MST_METHODS = Object.freeze(["office", "camera", "telephone"]);
+export const MST_METHODS = Object.freeze(["", "office", "camera", "telephone"]);
 
 export const MST_PROFILES = Object.freeze([
   Object.freeze({
@@ -289,7 +289,7 @@ export function createMSTAdapter({
       throw new Error("MST record must retain all 13 inspection/experience rows.");
     }
     for (const [index, inspection] of record.inspections.entries()) {
-      if (!isObject(inspection) || !["", "Yes", "No", "N/A"].includes(inspection.choice)) {
+      if (!isObject(inspection) || !["", "yes", "no"].includes(inspection.choice)) {
         throw new Error(`MST inspection row ${index + 1} has an unsupported choice.`);
       }
       requireString(inspection.comments, `inspections[${index}].comments`);
@@ -404,7 +404,7 @@ export function createMSTAdapter({
         acceptable: ["", "yes", "no"].includes(initialData.acceptable) ? initialData.acceptable : "",
         remarks: typeof initialData.remarks === "string" ? initialData.remarks : "",
         purpose: resolvedPurpose,
-        method: MST_METHODS.includes(initialData.method) ? initialData.method : "office",
+        method: MST_METHODS.includes(initialData.method) ? initialData.method : "",
         interviewer: {
           name: "Capt. Roman Fedorov",
           position: "HSEQ / Marine Superintendent",
