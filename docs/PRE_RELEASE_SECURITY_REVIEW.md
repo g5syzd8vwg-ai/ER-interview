@@ -38,7 +38,7 @@ This was a targeted manual review of source files, not a complete line-by-line a
 **Severity:** Medium  
 **Status:** Partially mitigated — application CSP added; hosting headers remain open.
 
-A restrictive same-origin baseline CSP meta policy is now included in `unified.html`; inline JavaScript was removed and Service Worker registration moved into the same-origin ES module. Browser acceptance asserts the CSP and absence of inline scripts. A meta policy cannot enforce `frame-ancestors` and does not replace HTTP response headers.
+A restrictive baseline CSP meta policy is now included in `unified.html`; inline JavaScript was removed and Service Worker registration moved into the same-origin ES module. Inline CSS remains permitted because the approved report renderers use an `about:blank` print document with embedded styles; the policy does not permit inline scripts. Browser acceptance asserts the CSP and absence of inline scripts. A meta policy cannot enforce `frame-ancestors` and does not replace HTTP response headers.
 
 **Remaining before production:** enforce CSP via HTTP response headers, including `frame-ancestors 'none'` (or owner-approved framing policy), and set `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, HTTPS and HSTS. The meta CSP is defense in depth only. Do not add broad `unsafe-eval` allowances.
 
