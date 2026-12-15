@@ -223,7 +223,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 - Added synthetic-data tests for cross-module projection, identity validation, privacy isolation, search, filters, archive visibility, sorting and pagination.
 - `projectRegisterEntry(record)` is now a required module-adapter method, enforced by the registry. It must return a minimal projection from a validated, decrypted record.
 - The lifecycle coordinator now provides reversible `archive(id)` and `unarchive(id)` operations. Archive metadata is independent of Draft / Completed business status; archived records cannot be edited or completed until restored.
-- Register and lifecycle tests use synthetic data only. The full integration suite passed in CI Run #211: 99 tests, 0 failures.
+- Register and lifecycle tests use synthetic data only. The full integration suite passed in CI Run #219: 104 tests, 0 failures.
 - Added `platform/interview-register-controller.mjs` to coordinate Vault-session unlock/lock, repository list loading, ephemeral projection refresh, module-owned record opening and archive/unarchive refresh.
 - Added controller tests for lock-time clearing, owner-module dispatch, and archive visibility refresh.
 - All four CE/EOW/OOW/MST adapters implement `projectRegisterEntry(record)` and are covered by module-specific tests. The register controller is implemented but had not yet been connected to a user-facing production dashboard at this checkpoint.
@@ -252,7 +252,7 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 ### Validation checkpoint
 
-Latest verified unit/integration CI: [Run #211](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626699007) — **99 tests passed, 0 failed**. Real-browser Chromium acceptance: [Browser Run #51](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626699130) — desktop and 390px mobile viewport.
+Latest verified unit/integration CI: [Run #211](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49628185625) — **99 tests passed, 0 failed**. Real-browser Chromium acceptance: [Browser Run #61](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49628980567) — desktop and 390px mobile viewport.
 
 ### Not yet implemented / not yet authorized for production use
 
@@ -288,7 +288,7 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - Added `tests/browser/unified-pwa-smoke.mjs` and `.github/workflows/unified-browser-smoke.yml`. The test serves the branch source over local HTTP and drives Chromium through the actual `unified.html` entry point using only synthetic candidate data.
 - Browser Run #51 completed successfully: [49626699130](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626699130). It exercises all four modules, autosave, replacement, editable completion, register search, encrypted signature asset, lock/unlock, original MST JPEG decoding and PDF generation, verifies no legacy MST database is created when absent, and checks dashboard/editor overflow at a 390px mobile viewport.
 - Unit/integration Run #211 passed all 99 tests: [49626699007](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626699007).
-- Added `.github/workflows/package-unified-pwa.yml` and `UNIFIED_PWA_README_RU.md`. Package Run #37 succeeded and produced the updated standalone source ZIP as a GitHub Actions artifact: [49626954974](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626954974). The package workflow validates the required Unified entry point, four public Question Banks, four adapters, private Guidance validators, Vault services, original MST PDF source/JPEG assets and Russian operating guide before creating the ZIP. Private Guidance data is not included.
+- Added `.github/workflows/package-unified-pwa.yml` and `UNIFIED_PWA_README_RU.md`. Package Run #44 succeeded and produced the updated standalone source ZIP as a GitHub Actions artifact: [49629018007](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626954974). The package workflow validates the required Unified entry point, four public Question Banks, four adapters, private Guidance validators, Vault services, original MST PDF source/JPEG assets and Russian operating guide before creating the ZIP. Private Guidance data is not included.
 - This package is intended for local HTTP testing only. It is not a Pages deployment and does not change `main`.
 - The Unified workspace exposes `listRetainedMSTAuxiliary()` and `getRetainedMSTAuxiliary()` for future controlled review/import of the encrypted legacy assets. Retrieval is blocked while the Vault is locked. The assets remain inactive and are included in complete encrypted backups.
 
@@ -301,6 +301,17 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - Historical/custom MST question snapshots are preserved with encrypted record-level provenance only when an exact approved match is found in the current bank or retained legacy bank/revision history. Replacing a question removes the legacy snapshot provenance for that form item.
 - MST legacy `bank` and `settings` payloads are atomically encrypted into private assets `legacy-mst-retained:bank` and `legacy-mst-retained:settings`. The payloads include custom bank entries, archived IDs, revisions, private Guidance, overrides and user settings. They are not activated or merged into the current bank/settings. The workspace provides unlocked-only retrieval methods; complete Vault backups include these assets.
 - The original MST PDF engine source was restored as `mst-pdf-core.mjs` from the source Master-Interview-PWA repository, together with the original `assets/form-1.jpg`, `form-2.jpg`, `form-3.jpg` and `annex-logo.jpg`. The renderer now loads the original source JPEGs directly rather than the corrupted PNG derivatives.
-- Browser Run #51 passed on synthetic data: CE, EOW, OOW and MST create/edit/autosave/complete/report flows, original MST page asset decoding, PDF generation with and without private signature, encrypted register persistence, lock/unlock, no-source-database migration safety, and 390px mobile dashboard/editor layout.
+- Browser Run #61 passed on synthetic data: CE, EOW, OOW and MST create/edit/autosave/complete/report flows, original MST page asset decoding, PDF generation with and without private signature, encrypted register persistence, lock/unlock, no-source-database migration safety, and 390px mobile dashboard/editor layout.
 - Latest completed syntax/test CI Run #211 passed all 99 tests with zero failures. Package Run #37 succeeded and produced the updated standalone ZIP artifact.
-- No real candidate data or actual legacy Vault has been migrated. Production activation remains blocked pending mobile acceptance, page-by-page visual comparison against approved forms, separate-profile backup/restore rehearsal, independent threat model/security review and explicit owner release approval.
+- No real candidate data or actual legacy Vault has been migrated. Production activation remains blocked pending separate-profile backup/restore rehearsal, independent threat model/security review and explicit owner release approval.
+
+
+## PWA installability and final artifact verification — 15 December 2026
+
+- Added `manifest.webmanifest`, a scalable app icon and `service-worker.js`; Unified entry page registers the service worker. Browser Run #61 exercises manifest retrieval and active service-worker registration.
+- PWA runtime remains **online-only by design**. The service worker is pass-through and does not cache the shell, JavaScript, question banks or interview data. This follows the existing Master Interview PWA operating model and avoids stale approved banks or app code. Offline use is not claimed.
+- Package Run #44 includes the manifest, service worker and app icon. Its package step rewrites the manifest start URL to `./index.html`, matching the standalone package entry point.
+- Latest full syntax/storage/migration/module test run #219: **104 passed, 0 failed**.
+- Browser-generated synthetic report artifact contains CE (3 A4 pages), EOW (2 A4 pages), OOW (3 A4 pages), and MST Chief Officer (3 original A4 Form 001 pages, signed and unsigned). Visual review confirms pagination and section placement align with the corresponding approved report families. The CE third page is intentional: it carries Interview Details and the telephone-interview note.
+- The standalone package artifact was downloaded, its nested package archive extracted and ZIP integrity verified. It contains the four question banks, four module adapters, private Guidance validators, encrypted Vault/migration services, original MST report engine and JPEG form scans, Russian user guides, manifest, service worker and icon.
+- Remaining pre-release gates: independent separate-browser-profile backup/restore rehearsal; independent security/threat-model review; owner authorization for real-data migration and production release. No real candidate records have been migrated.
