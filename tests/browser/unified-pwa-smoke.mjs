@@ -95,10 +95,15 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
         return createObjectURL(value);
       };
     });
+    await page.locator("#toast").evaluate(element => {
+      element.classList.remove("show");
+      element.textContent = "";
+    });
     await page.locator("#generate-report").click();
     await page.waitForFunction(() =>
       window.__qaReportBlobs?.length > 0 ||
-      document.querySelector("#toast")?.classList.contains("show"),
+      (document.querySelector("#toast")?.classList.contains("show") &&
+       Boolean(document.querySelector("#toast")?.textContent)),
       { timeout: 30000 }
     );
     const toastText = await page.locator("#toast").textContent();
