@@ -22,6 +22,16 @@ import {
   restoreUnifiedVaultBackup
 } from "./unified-vault-backup.mjs";
 
+const MST_SIGNATURE_ASSET_ID = "report-signature:MST";
+const MST_SIGNATURE_FORMAT = "UNIFIED-MST-INTERVIEWER-SIGNATURE";
+function validateMSTSignatureDataUrl(value) {
+  if (typeof value !== "string" || value.length > 4_000_000 ||
+      !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    throw new TypeError("MST signature must be a PNG data URL within the 3 MB source-image limit.");
+  }
+  return value;
+}
+
 export function createUnifiedInterviewWorkspace({
   questionBanks,
   reportRenderers = {},
@@ -90,6 +100,38 @@ export function createUnifiedInterviewWorkspace({
         count: validated.count,
         reviewStatus: validated.reviewStatus,
         updatedAt: stored.updatedAt
+      });
+    },
+
+    async setMSTInterviewerSignature(dataUrl) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before saving the MST signature.");
+      const validatedDataUrl = validateMSTSignatureDataUrl(dataUrl);
+      const stored = await repository.putPrivateAsset({
+        id: MST_SIGNATURE_ASSET_ID,
+        module: "MST",
+        schemaVersion: 1,
+        payload: {
+          format: MST_SIGNATURE_FORMAT,
+          version: 1,
+          dataUrl: validatedDataUrl
+        }
+      });
+      return Object.freeze({ updatedAt: stored.updatedAt });
+    },
+
+    async getMSTInterviewerSignature() {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before loading the MST signature.");
+      const asset = await repository.getPrivateAsset(MST_SIGNATURE_ASSET_ID);
+      if (!asset) return null;
+      if (asset.module !== "MST" || asset.schemaVersion !== 1 ||
+          asset.payload?.format !== MST_SIGNATURE_FORMAT || asset.payload?.version !== 1) {
+        throw new Error("Stored MST interviewer signature has an unsupported format.");
+      }
+      return Object.freeze({
+        dataUrl: validateMSTSignatureDataUrl(asset.payload.dataUrl),
+        updatedAt: asset.updatedAt
       });
     },
 
