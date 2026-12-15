@@ -303,7 +303,7 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - The original MST PDF engine source was restored as `mst-pdf-core.mjs` from the source Master-Interview-PWA repository, together with the original `assets/form-1.jpg`, `form-2.jpg`, `form-3.jpg` and `annex-logo.jpg`. The renderer now loads the original source JPEGs directly rather than the corrupted PNG derivatives.
 - EOW Form 001 Rev.2 / 12-2026 follows the approved print decision: both Recruiting Manager labels are absent; engine-type notes and red explanations are exactly 5 pt, red, and the two engine-type lines have no blank line between them. Regression tests enforce the exact wording and CSS.
 - The synthetic PDF artifact was downloaded and visually inspected. Structural results: CE 3 A4 pages, EOW 2 A4 pages, OOW 3 A4 pages, MST 3 A4 pages; MST signature and unsigned reports both parse as three-page A4 PDFs. EOW red text was extracted from the generated PDF at 4.995 pt, confirming the 5 pt rule.
-- Browser Run #67 passed on synthetic data: CE, EOW, OOW and MST create/edit/autosave/complete/report flows, original MST page asset decoding, PDF generation with and without private signature, encrypted register persistence, lock/unlock, no-source-database migration safety, and 390px mobile dashboard/editor layout.
+- Browser Run #74 passed on synthetic data in Chromium and WebKit: CE, EOW, OOW and MST create/edit/autosave/complete/report flows, original MST page asset decoding, PDF generation with and without private signature, encrypted register persistence, lock/unlock, no-source-database migration safety, and 390px mobile dashboard/editor layout.
 - Latest completed syntax/test CI Run #233 passed all 108 tests with zero failures. Package Run #53 succeeded and produced the standalone ZIP artifact with PWA manifest and online-only service worker.
 - No real candidate data or actual legacy Vault has been migrated. Production activation remains blocked pending independent threat model/security review and explicit owner release approval.
 
@@ -312,7 +312,7 @@ The original MST report engine source and original Form 001 JPEG page scans have
 
 - Added `manifest.webmanifest`, a scalable app icon and `service-worker.js`; Unified entry page registers the service worker. Browser Run #62 exercises manifest retrieval and active service-worker registration.
 - PWA runtime remains **online-only by design**. The service worker is pass-through and does not cache the shell, JavaScript, question banks or interview data. This follows the existing Master Interview PWA operating model and avoids stale approved banks or app code. Offline use is not claimed.
-- Package Run #44 includes the manifest, service worker and app icon. Its package step rewrites the manifest start URL to `./index.html`, matching the standalone package entry point.
+- Package Run #53 includes the manifest, service worker and app icon. Its package step rewrites the manifest start URL to `./index.html`, matching the standalone package entry point.
 - Latest full syntax/storage/migration/module test run #233: **108 passed, 0 failed**.
 - Browser-generated synthetic report artifact contains CE (3 A4 pages), EOW (2 A4 pages), OOW (3 A4 pages), and MST Chief Officer (3 original A4 Form 001 pages, signed and unsigned). Visual review confirms pagination and section placement align with the corresponding approved report families. The CE third page is intentional: it carries Interview Details and the telephone-interview note.
 - The standalone package artifact was downloaded, its nested package archive extracted and ZIP integrity verified. It contains the four question banks, four module adapters, private Guidance validators, encrypted Vault/migration services, original MST report engine and JPEG form scans, Russian user guides, manifest, service worker and icon.
@@ -321,17 +321,17 @@ The original MST report engine source and original Form 001 JPEG page scans have
 
 ## Final browser recovery acceptance — 15 December 2026
 
-- Browser Run #63: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290334) — **passed**. Final post-documentation regression Run #67: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894386) — **passed**. Chromium created a synthetic four-module encrypted Vault backup, downloaded it, opened a separate browser context with a clean IndexedDB profile, restored the backup using separate backup and Vault passphrases, and verified all four records by register search.
+- Browser Run #74: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259617) — **passed** in Chromium and WebKit. It validates report generation, mobile layout, PWA registration and separate-profile encrypted backup/restore. Chromium created a synthetic four-module encrypted Vault backup, downloaded it, opened a separate browser context with a clean IndexedDB profile, restored the backup using separate backup and Vault passphrases, and verified all four records by register search.
 - Browser Run #62: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629217701) — **passed**. Verified PWA manifest, standalone display mode and active service worker.
-- Full CI Run #228: **104 tests passed, 0 failed**.
-- Package Run #46: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629217739) — **passed**. Standalone package includes manifest, icon, online-only service worker and the corrected `index.html` start URL.
+- Full CI Run #233: **108 tests passed, 0 failed**.
+- Package Run #53: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49630888083) — **passed**. Standalone package includes manifest, icon, online-only service worker and the corrected `index.html` start URL.
 - The ZIP was downloaded from the build artifact, extracted, verified with `unzip -t`, and the inner standalone ZIP was independently verified. No real candidate data was used.
 
 
 ## Final branch checkpoint — 15 December 2026
 
-- Branch head: `6edfa020ca118aab35be7108934236bc61f736d2`.
-- Latest syntax/storage/migration/module CI Run #228: **104/104 passed**.
+- Branch head at this checkpoint: `499b03a8f5d5739dbf558b649e0ecbff27aee7d0`.
+- Latest syntax/storage/migration/module CI Run #233: **108/108 passed**.
 - Latest Chromium/WebKit browser acceptance Run #74: **passed**, including the four modules, generated PDF reports, PWA registration, mobile layout and separate-profile encrypted backup/restore. Firefox/WebKit four-module navigation and register acceptance also passed in Cross-browser Run #3.
 - Latest standalone package Run #53: **passed**; its downloaded inner ZIP was integrity-tested and retained as the handoff package.
 - Production release is intentionally not authorized by this technical completion. Outstanding owner-dependent gates are independent security/threat-model review and explicit approval before any real candidate or legacy production data migration.
@@ -340,8 +340,8 @@ The original MST report engine source and original Form 001 JPEG page scans have
 ## Cross-browser acceptance — 15 December 2026
 
 - Added `tests/browser/cross-browser-smoke.mjs` and `.github/workflows/cross-browser-acceptance.yml`.
-- Firefox 144 and Playwright WebKit both passed the four-module create/save/register-search/reopen acceptance using synthetic records: [Run #?](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259687).
-- Chromium smoke also passed on the immediately preceding integration head after the test harness correction: [Run](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631062665).
+- Firefox 144 and Playwright WebKit both passed the four-module create/save/register-search/reopen acceptance using synthetic records: [Cross-browser Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259687).
+- The full Chromium/WebKit report smoke test passed on the current integration head: [Browser Run #74](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259617).
 - The first test attempts exposed test-harness assertions (MST purpose option capitalization and register search not cleared before the final record count); the test was corrected. No product-code change was required for those assertions.
 - Cross-browser coverage here validates application startup, Vault unlock, module navigation, interview creation, autosave, register search and reopen. PDF visual fidelity remains covered by the dedicated Chromium/PDF acceptance and approved-form comparison; this cross-browser job does not claim pixel-identical printing in Firefox/WebKit.
 - These automated browser checks are not an independent security audit and do not authorize production deployment or real-data migration.
