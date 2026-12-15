@@ -85,7 +85,7 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     OOW: { pages: 3, footer: "Form 001 OOW _ Rev.1 / 09-2026" }
   };
   const mstAssets = await page.evaluate(async () => Promise.all([1, 2, 3].map(async pageNo => {
-    const url = new URL(`./assets/mst-form-${pageNo}.png`, location.href);
+    const url = new URL(`./assets/form-${pageNo}.jpg`, location.href);
     const response = await fetch(url, { cache: "no-store" });
     const blob = await response.blob();
     let decoded = null;
