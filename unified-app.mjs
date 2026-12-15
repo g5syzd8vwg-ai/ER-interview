@@ -72,6 +72,7 @@ const state = {
   initialized: false,
   privateGuidance: {},
   privateGuidanceStatuses: null,
+  mstSignatureDataUrl: null,
   legacySourceObjects: null,
   legacyPreview: null,
   legacySourceDigest: "",
@@ -169,6 +170,60 @@ async function refreshPrivateGuidanceStatuses() {
     }
   }
 }
+async function signatureFileToDataUrl(file) {
+  if (!file || !["image/png", "image/jpeg"].includes(file.type)) {
+    throw new Error("Use a PNG or JPG image for the interviewer signature.");
+  }
+  if (file.size > 3 * 1024 * 1024) throw new Error("Signature image must be 3 MB or smaller.");
+  if (typeof createImageBitmap !== "function") throw new Error("This browser cannot process the signature image.");
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1200 / bitmap.width, 360 / bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Unable to process the signature image.");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/png");
+    if (dataUrl.length > 4_000_000) throw new Error("Processed signature exceeds the encrypted asset size limit.");
+    return dataUrl;
+  } finally {
+    bitmap.close?.();
+  }
+}
+
+function renderMSTSignaturePreview() {
+  const preview = $("#mst-signature-preview");
+  if (!preview) return;
+  preview.replaceChildren();
+  if (!state.mstSignatureDataUrl) {
+    preview.textContent = "No signature saved in this Vault.";
+    return;
+  }
+  const image = document.createElement("img");
+  image.src = state.mstSignatureDataUrl;
+  image.alt = "Saved interviewer signature";
+  preview.append(image);
+}
+
+async function refreshMSTSignatureProfile() {
+  try {
+    const saved = await state.workspace.getMSTInterviewerSignature();
+    state.mstSignatureDataUrl = saved?.dataUrl || null;
+    $("#mst-signature-status").textContent = saved
+      ? "Signature is encrypted in this Vault. Last saved: " + new Date(saved.updatedAt).toLocaleString()
+      : "No signature saved. Reports will use the original form's unsigned state.";
+    $("#mst-signature-status").style.color = "";
+    renderMSTSignaturePreview();
+  } catch (error) {
+    state.mstSignatureDataUrl = null;
+    renderMSTSignaturePreview();
+    $("#mst-signature-status").textContent = "Stored signature could not be loaded: " + (error.message || String(error));
+    $("#mst-signature-status").style.color = "#a33d3d";
+  }
+}
+
 async function importPrivateGuidanceFile(moduleId, source) {
   const result = await state.workspace.importPrivateGuidance(moduleId, source);
   state.privateGuidance[moduleId] = await state.workspace.getPrivateGuidance(moduleId);
@@ -295,6 +350,7 @@ async function showUnlockedWorkspace() {
   $("#app-screen").hidden = false;
   $("#lock-button").hidden = false;
   $("#vault-state").textContent = "Vault unlocked";
+  await refreshMSTSignatureProfile();
   await renderDashboard();
 }
 async function unlockWorkspace(passphrase) {
@@ -957,6 +1013,7 @@ async function generateReport() {
   const options = {};
   if (record.module === "MST") {
     options.includeAnnex = $("#mst-annex")?.checked === true;
+    options.signatureDataUrl = state.mstSignatureDataUrl;
   } else {
     targetWindow = window.open("about:blank", "_blank");
     if (!targetWindow) throw new Error("Allow pop-ups to generate the Form 001 report.");
@@ -1062,6 +1119,26 @@ function bindUI() {
       $("#restore-vault-message").style.color = "#a33d3d";
     } finally {
       button.disabled = false;
+    }
+  });
+  $("#mst-signature-file").addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const status = $("#mst-signature-status");
+    status.textContent = "Processing and encrypting MST signature…";
+    status.style.color = "";
+    try {
+      const dataUrl = await signatureFileToDataUrl(file);
+      const result = await state.workspace.setMSTInterviewerSignature(dataUrl);
+      state.mstSignatureDataUrl = dataUrl;
+      renderMSTSignaturePreview();
+      status.textContent = "Signature encrypted in this Vault. Last saved: " + new Date(result.updatedAt).toLocaleString();
+      showToast("MST interviewer signature saved in the encrypted Vault.");
+    } catch (error) {
+      status.textContent = "Signature save failed: " + (error.message || String(error));
+      status.style.color = "#a33d3d";
+    } finally {
+      event.target.value = "";
     }
   });
   $("#backup-form").addEventListener("submit", async event => {
@@ -1182,6 +1259,7 @@ function bindUI() {
     clearLegacyMigrationMemory();
     state.privateGuidance = {};
     state.privateGuidanceStatuses = null;
+    state.mstSignatureDataUrl = null;
     state.workspace.lock();
     state.activeRecord = null;
     state.activeAdapter = null;
