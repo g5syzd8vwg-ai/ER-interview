@@ -456,7 +456,7 @@ export function createCEAdapter({
       return validateRecord(record);
     },
 
-    async renderReport(record, targetWindow = null) {
+    async renderReport(record, { targetWindow = null } = {}) {
       await validateRecord(record);
       if (typeof reportRenderer === "function") return reportRenderer(record, targetWindow);
       const { openCeReport } = await import("../../ce-report.js");
