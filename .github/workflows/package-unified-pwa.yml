@@ -1,0 +1,85 @@
+name: Package Unified Seafarer Interview PWA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['unified-seafarer-integration-audit']
+    paths:
+      - 'unified.html'
+      - 'unified-app.mjs'
+      - 'unified.css'
+      - 'data/**'
+      - 'modules/**'
+      - 'platform/**'
+      - 'assets/**'
+      - 'ce-report.js'
+      - 'eow-report.js'
+      - 'oow-report.js'
+      - 'mst-report.mjs'
+      - 'print-common.js'
+      - 'storage.js'
+      - 'vault-backup.js'
+      - 'docs/UNIFIED_PWA_USER_GUIDE_RU.md'
+      - 'UNIFIED_PWA_README_RU.md'
+      - '.github/workflows/package-unified-pwa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Unified PWA source
+        run: |
+          node --check unified-app.mjs
+          node --check ce-report.js
+          node --check eow-report.js
+          node --check oow-report.js
+          node --check mst-report.mjs
+          node --check print-common.js
+          node --check storage.js
+          node --check vault-backup.js
+          find modules platform -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
+          python - <<'PY'
+          import json, pathlib
+          for p in [
+              pathlib.Path('platform/module-manifest.json'),
+              pathlib.Path('data/ce-question-bank.json'),
+              pathlib.Path('data/eow-question-bank.json'),
+              pathlib.Path('data/oow-question-bank.json'),
+              pathlib.Path('data/mst-question-bank.json'),
+          ]:
+              json.loads(p.read_text(encoding='utf-8'))
+              print('JSON OK:', p)
+          PY
+      - name: Assemble isolated Unified PWA source package
+        run: |
+          set -euo pipefail
+          mkdir -p dist/Unified-Seafarer-Interview
+          cp unified.html dist/Unified-Seafarer-Interview/index.html
+          cp unified-app.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
+          cp -R data modules platform assets dist/Unified-Seafarer-Interview/
+          cp ce-report.js eow-report.js oow-report.js mst-report.mjs print-common.js storage.js vault-backup.js dist/Unified-Seafarer-Interview/
+          mkdir -p dist/Unified-Seafarer-Interview/docs
+          cp docs/UNIFIED_PWA_USER_GUIDE_RU.md dist/Unified-Seafarer-Interview/docs/
+          test -f dist/Unified-Seafarer-Interview/index.html
+          test -f dist/Unified-Seafarer-Interview/modules/ce/adapter.mjs
+          test -f dist/Unified-Seafarer-Interview/modules/eow/adapter.mjs
+          test -f dist/Unified-Seafarer-Interview/modules/oow/adapter.mjs
+          test -f dist/Unified-Seafarer-Interview/modules/mst/adapter.mjs
+          test -f dist/Unified-Seafarer-Interview/platform/unified-vault.mjs
+          test -f dist/Unified-Seafarer-Interview/assets/mst-pdf-core.mjs.gz
+          cd dist
+          zip -qr Unified-Seafarer-Interview-PWA.zip Unified-Seafarer-Interview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Unified-Seafarer-Interview-PWA
+          path: dist/Unified-Seafarer-Interview-PWA.zip
+          if-no-files-found: error
+          retention-days: 30
