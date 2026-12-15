@@ -205,6 +205,19 @@ try {
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
 
+  // The legacy MST reader must not create the old database when none exists.
+  await page.locator("#legacy-mst-pin").fill("2468");
+  await page.locator("#preview-mst-migration").click();
+  await page.waitForFunction(() =>
+    (document.querySelector("#legacy-mst-preview-message")?.textContent || "")
+      .includes("No existing Master Interview RC20 Vault database")
+  );
+  const legacyMSTDatabaseCreated = await page.evaluate(async () =>
+    (await indexedDB.databases()).some(database => database.name === "master-interview-v1")
+  );
+  assert.equal(legacyMSTDatabaseCreated, false,
+    "Read-only MST migration preview must not create a legacy source database.");
+
   const pngDataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 64;
