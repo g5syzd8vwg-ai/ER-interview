@@ -305,24 +305,32 @@ async function renderRegister() {
     ? `${snapshot.unavailableCount} unavailable record(s) require review`
     : "";
   $("#vault-record-count").textContent = plural(snapshot.totalStoredEntries, "interview");
-  if (!result.entries.length) {
-    $("#register-list").innerHTML = '<div class="empty-state">No interviews match the selected filters.</div>';
-  } else {
-    $("#register-list").innerHTML = result.entries.map(entry => {
-      const archived = Boolean(entry.archivedAt);
-      return `<article class="register-row">
-        <div><div class="candidate-name">${esc(entry.candidateDisplayName)}</div><small>${esc(entry.moduleId)} · ${esc(entry.purposeLabel)}</small></div>
-        <div class="row-rank"><span class="module-tag">${esc(entry.rankLabel)}</span><small>${esc(entry.interviewerLabel || "Interviewer not entered")}</small></div>
-        <div class="row-purpose">${esc(profileLabel(entry.moduleId, entry.profileId))}<small>Rank / profile</small></div>
-        <div class="row-date">${esc(formatDate(entry.interviewDate))}<small>Interview date</small></div>
-        <div class="row-actions">
-          <span class="status-pill ${entry.status === "Completed" ? "completed" : ""} ${archived ? "archived" : ""}">${archived ? "Archived" : esc(entry.status)}</span>
-          <button class="button button-secondary" type="button" data-open-record="${esc(entry.id)}">Open</button>
-          <button class="button button-quiet" type="button" data-archive-record="${esc(entry.id)}" data-archived="${archived}">${archived ? "Restore" : "Archive"}</button>
-        </div>
-      </article>`;
-    }).join("");
-  }
+  const availableMarkup = result.entries.map(entry => {
+    const archived = Boolean(entry.archivedAt);
+    return `<article class="register-row">
+      <div><div class="candidate-name">${esc(entry.candidateDisplayName)}</div><small>${esc(entry.moduleId)} · ${esc(entry.purposeLabel)}</small></div>
+      <div class="row-rank"><span class="module-tag">${esc(entry.rankLabel)}</span><small>${esc(entry.interviewerLabel || "Interviewer not entered")}</small></div>
+      <div class="row-purpose">${esc(profileLabel(entry.moduleId, entry.profileId))}<small>Rank / profile</small></div>
+      <div class="row-date">${esc(formatDate(entry.interviewDate))}<small>Interview date</small></div>
+      <div class="row-actions">
+        <span class="status-pill ${entry.status === "Completed" ? "completed" : ""} ${archived ? "archived" : ""}">${archived ? "Archived" : esc(entry.status)}</span>
+        <button class="button button-secondary" type="button" data-open-record="${esc(entry.id)}">Open</button>
+        <button class="button button-quiet" type="button" data-archive-record="${esc(entry.id)}" data-archived="${archived}">${archived ? "Restore" : "Archive"}</button>
+      </div>
+    </article>`;
+  }).join("");
+  const unavailableMarkup = (snapshot.unavailableEntries || []).map(entry =>
+    `<article class="register-row unavailable-row">
+      <div><div class="candidate-name">Unavailable record</div><small>${esc(entry.moduleId)} · validation required</small></div>
+      <div class="row-rank"><span class="module-tag">Payload not displayed</span></div>
+      <div class="row-purpose">${esc(entry.id)}<small>Record ID</small></div>
+      <div class="row-date">—<small>Date unavailable</small></div>
+      <div class="row-actions"><span class="status-pill archived">Review required</span></div>
+    </article>`
+  ).join("");
+  $("#register-list").innerHTML =
+    (availableMarkup || (!unavailableMarkup ? '<div class="empty-state">No interviews match the selected filters.</div>' : "")) +
+    unavailableMarkup;
   let pager = $("#register-pagination");
   if (!pager) {
     pager = document.createElement("div");
