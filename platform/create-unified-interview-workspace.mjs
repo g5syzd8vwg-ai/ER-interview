@@ -1,0 +1,119 @@
+/**
+ * Composition root for the unified Seafarer Interview workspace.
+ *
+ * This connects the four audited module adapters to the isolated encrypted
+ * Vault, shared lifecycle and session-scoped Interview Register. It does not
+ * touch legacy ER/MST stores or attach itself to the legacy production UI.
+ */
+
+import { createSeafarerModuleRegistry } from "./create-seafarer-module-registry.mjs";
+import { createUnifiedVaultRepository } from "./unified-vault.mjs";
+import { createInterviewLifecycle } from "./interview-lifecycle.mjs";
+import { createInterviewRegisterController } from "./interview-register-controller.mjs";
+
+export function createUnifiedInterviewWorkspace({
+  questionBanks,
+  reportRenderers = {},
+  random = Math.random,
+  idFactory,
+  clock = () => new Date(),
+  dbName,
+  indexedDBProvider,
+  cryptoProvider
+} = {}) {
+  const registry = createSeafarerModuleRegistry({
+    questionBanks,
+    reportRenderers,
+    random,
+    idFactory
+  });
+  const repositoryOptions = {
+    registry,
+    clock
+  };
+  if (dbName !== undefined) repositoryOptions.dbName = dbName;
+  if (indexedDBProvider !== undefined) repositoryOptions.indexedDBProvider = indexedDBProvider;
+  if (cryptoProvider !== undefined) repositoryOptions.cryptoProvider = cryptoProvider;
+
+  const repository = createUnifiedVaultRepository(repositoryOptions);
+  const lifecycle = createInterviewLifecycle({ registry, repository, clock });
+  const register = createInterviewRegisterController({ registry, repository, lifecycle });
+  let closed = false;
+
+  function assertOpen() {
+    if (closed) throw new Error("Unified interview workspace is closed.");
+  }
+
+  return Object.freeze({
+    registry,
+    repository,
+    lifecycle,
+    register,
+
+    get isUnlocked() {
+      return repository.isUnlocked;
+    },
+
+    async createVault(passphrase) {
+      assertOpen();
+      return repository.createVault(passphrase);
+    },
+
+    async unlockVault(passphrase) {
+      assertOpen();
+      await repository.unlockVault(passphrase);
+      try {
+        return await register.unlock();
+      } catch (error) {
+        repository.lock();
+        throw error;
+      }
+    },
+
+    lock() {
+      register.lock();
+      repository.lock();
+    },
+
+    async createInterview(options) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Vault must be unlocked before creating an interview.");
+      const record = await lifecycle.create(options);
+      await register.refresh();
+      return record;
+    },
+
+    async updateInterview(id, patch) {
+      assertOpen();
+      const record = await lifecycle.update(id, patch);
+      await register.refresh();
+      return record;
+    },
+
+    async completeInterview(id) {
+      assertOpen();
+      const record = await lifecycle.complete(id);
+      await register.refresh();
+      return record;
+    },
+
+    async openInterview(id) {
+      assertOpen();
+      return register.open(id);
+    },
+
+    async renderReport(id, options = {}) {
+      assertOpen();
+      const opened = await register.open(id);
+      if (!opened) throw new Error("Interview not found: " + id);
+      return opened.adapter.renderReport(opened.record, options);
+    },
+
+    async close() {
+      if (closed) return;
+      register.lock();
+      await repository.close();
+      closed = true;
+    }
+  });
+}
