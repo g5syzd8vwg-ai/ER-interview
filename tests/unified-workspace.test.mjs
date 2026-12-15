@@ -73,7 +73,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     workspace.lock();
     assert.equal(workspace.isUnlocked, false);
     assert.throws(() => workspace.register.snapshot(), /Vault must be unlocked/);
-    await assert.rejects(() => workspace.openInterview(ce.id), /Vault is locked/);
+    await assert.rejects(() => workspace.openInterview(ce.id), /Vault must be unlocked/);
 
     await workspace.unlockVault("synthetic-unified-vault-passphrase");
     assert.equal((await workspace.register.snapshot()).indexedCount, 4);
