@@ -44,6 +44,13 @@ export async function prepareLegacyMigrationBatch({
       !["ER", "MST"].includes(preview.source) || !Array.isArray(preview.items)) {
     throw new Error("A valid read-only ER or MST migration preview is required.");
   }
+  if (preview.source === "MST" && Array.isArray(preview.auxiliaryKeys) && preview.auxiliaryKeys.length > 0) {
+    throw new Error(
+      "MST migration is blocked while legacy auxiliary data exists (" +
+      preview.auxiliaryKeys.join(", ") +
+      "). Bank, revisions, private Guidance and settings require a separate encrypted retention path."
+    );
+  }
   if (!isObject(resolutions)) throw new TypeError("Explicit per-record migration resolutions are required.");
   if (!registry || typeof registry.get !== "function") throw new TypeError("A target module registry is required.");
   requireNonEmpty(migrationId, "Migration ID");
