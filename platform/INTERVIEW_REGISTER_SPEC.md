@@ -1,6 +1,6 @@
 # Interview Register — Functional and Security Specification
 
-**Status:** A3 design specification; not wired to application UI or persistence.
+**Status:** Implemented on the integration branch. The session-scoped register projection/controller is connected to the isolated Vault and the branch-only Unified dashboard; it remains subject to browser/mobile and security acceptance.
 **Scope:** One cross-module register for CE, EOW, OOW and MST.
 **Compatibility:** Module-owned interview payloads and report renderers remain independent.
 **Language:** All application-facing labels, identifiers and documentation are English. CO is displayed as **CO — Chief Officer**.
@@ -112,3 +112,11 @@ Archive is a reversible visibility state, not deletion and not a replacement for
 - Generating a common PDF or changing module-specific report renderers.
 - Reading or modifying legacy Vaults.
 - Production UI integration, persistence implementation or release approval.
+
+## Implementation checkpoint — 15 December 2026
+
+- `platform/interview-register.mjs` builds allow-listed in-memory projections only from decrypted records supplied by the unlocked Vault repository.
+- `platform/interview-register-controller.mjs` provides session-scoped unlock, refresh, query, snapshot, module-routed open, archive and restore operations. It clears projections and search state on Vault lock.
+- The unified dashboard connects the register to all four module adapters and displays search, module/profile/purpose/status/archive/date filters, pagination, archive/restore and module-specific open actions.
+- Candidate identifiers, interview answers, comments, grades and private Guidance are not copied into the register projection. Unavailable records appear only as sanitized placeholders.
+- The original ER and MST source Vaults remain outside the register; they are accessed only through their dedicated read-only migration adapters.
