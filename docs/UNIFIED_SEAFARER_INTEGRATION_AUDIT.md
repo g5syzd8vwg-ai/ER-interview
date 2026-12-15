@@ -228,3 +228,41 @@ These are menu/profile architecture decisions only. They do not authorize change
 - Added controller tests for lock-time clearing, owner-module dispatch, and archive visibility refresh.
 - No CE/EOW/OOW/MST production adapter implementations currently exist in this A2 foundation, so the registry contract is enforced but module-specific projection logic remains an A3/A4 integration task.
 - The register is not connected to the production dashboard, storage, migration or report pipeline. No legacy store is read or changed.
+
+## Current implementation checkpoint — 15 December 2026
+
+### Implemented in the working branch
+
+The branch now contains four independently validated module adapters and one composition factory:
+
+- **CE** — `modules/ce/adapter.mjs`: four approved profiles, 14 competencies, 700 approved/active source questions, one selected question per competency, section-local replacement, assessment reset on replacement, Form 001 CE Rev.2 / Dec.2026, existing CE report renderer.
+- **EOW** — `modules/eow/adapter.mjs`: three watchkeeping rank profiles, nine sections, 662 source questions, one selected question per section, rank eligibility restricted to sections 8–9 only (2E 01–50; 3E 51–100; 4E 101–150), Form 001 EOW Rev.2 / 12-2026 and existing EOW report renderer.
+- **OOW** — `modules/oow/adapter.mjs`: two rank profiles (Second Officer / Third Officer), separate Initial / Promotion purpose, 14 sections / 700 approved active questions, 25 Knowledge Check and 25 Scenario-Based questions per section, ten Form 001 interview-point rows, Form 001 OOW Rev.1 / 09-2026.
+- **MST** — `modules/mst/adapter.mjs`: one module/profile with separate Master / Chief Officer rank choice and Newcomer / Promotion purpose; 15 Form 001 items with the audited section mapping; 658 approved questions (609 active / 49 inactive); 25 IMSBC supplement questions remain approved/inactive; manual selection can select an approved inactive question but random selection remains active-only.
+
+The common composition factory `platform/create-seafarer-module-registry.mjs` instantiates the four adapters using explicitly injected public Question Banks. It does not initialize persistence or connect the production UI.
+
+### Question Bank and private Guidance boundaries
+
+- Public CE, EOW, OOW and MST Question Bank files are kept separate.
+- OOW public bank is derived from the owner-approved 700-question source with all 700 inline Auditor Guidance objects removed. The six-field private Guidance contract is in `modules/oow/guidance.mjs` and validates separate private records against exact IDs and wording.
+- MST private Guidance remains separate from the public bank. `modules/mst/guidance.mjs` validates coverage and wording/revision against all 658 questions and labels all guidance as draft / not approved for operational reliance pending professional review. It is not a source for automatic grading.
+- No private CE/EOW/OOW/MST Guidance data has been added to public repository files.
+- The OOW report file and MST report wrapper are separate module report entry points. The MST wrapper loads the original RC20 PDF engine and the original three Form 001 page scans from repository assets; detailed annex generation remains an explicit opt-in.
+
+### Validation checkpoint
+
+CI run: [49579083504](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49579083504) — **74 tests passed, 0 failed**. The workflow runs syntax checks and tests for the shared lifecycle, dashboard manifest, register, all four module adapters, private OOW/MST Guidance validators, MST report contract and four-module composition factory.
+
+### Not yet implemented / not yet authorized for production use
+
+- The new Dashboard and module registry are not connected to the published production entry point.
+- The new lifecycle is not yet backed by a persistent unified Vault repository.
+- The proposed isolated IndexedDB schema is still an architecture decision, not production storage code.
+- CE/EOW legacy stores, MST RC20 local storage and encrypted backups have not been migrated or modified.
+- No migration has run against candidate records. No existing user data has been imported, deleted, rewritten or upgraded.
+- The MST report contract is covered by unit tests, but an actual browser-generated PDF and page-by-page visual comparison still require runtime/browser verification.
+- OOW report output requires visual comparison against the owner-approved DOCX Form 001 before treating it as a visually certified match.
+- No deployment or publication was made. GitHub Pages and `main` remain unchanged.
+
+The next safe implementation boundary is the common encrypted repository contract and read-only legacy migration adapters, followed by preview/validation and acceptance tests. Production UI activation must remain blocked until storage security, key management, backup/restore and migration rollback are verified.
