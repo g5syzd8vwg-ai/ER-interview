@@ -386,3 +386,16 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - **Hosting limitation:** the CSP meta policy cannot enforce `frame-ancestors` or all response headers. Production hosting must provide HTTP security headers (including CSP frame restrictions, `X-Content-Type-Options`, `Referrer-Policy`, HTTPS and HSTS) or use a host/proxy that supports them.
 - Automated syntax CI passed after the CSP/workflow changes. Browser, cross-browser and packaged-runtime acceptance are running against the hardened source; their final results must be checked before accepting this revision.
 - No production merge, deployment, or real-data migration was performed.
+
+
+## Final security-hardening acceptance — 15 December 2026
+
+- Latest syntax/storage/module test workflow: [Run #49635125257](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49635125257) — passed.
+- Latest Chromium + WebKit browser/PDF workflow: [Run #49635125546](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49635125546) — passed. The CSP regression check passed, and the approved PDF pagination was retained after permitting inline CSS for the existing print-document renderer while continuing to prohibit inline JavaScript.
+- Latest Firefox + WebKit cross-browser workflow: [Run #49635125207](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49635125207) — both browser jobs passed.
+- Latest packaged runtime workflow: [Run #49635125777](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49635125777) — passed against the assembled standalone `index.html`; artifact ID `16922894459`.
+- Downloaded the final package artifact, verified the outer and inner ZIP integrity, extracted the package and confirmed: manifest start URL `./index.html`; CSP present; all four public Question Bank JSON files parse; 51 packaged files; no private Guidance data files.
+- Downloaded and visually inspected the synthetic PDF artifact from Browser Run #49635125546. CE: 3 A4 pages; EOW: 2 A4 pages; OOW: 3 A4 pages; MST: 3 A4 pages both signed and unsigned. No blank pages were detected. The report layouts retain their expected page counts.
+- CI Actions are pinned to full commit SHAs and Unified workflows use Ubuntu 24.04. Weekly GitHub Actions Dependabot monitoring is enabled.
+- SEC-02 is mitigated for the current workflows. SEC-01 remains partially mitigated until production HTTP response headers are configured; SEC-03/04 require operational controls and independent review; SEC-05 remains a documented passphrase-policy limitation.
+- The final package is a pre-release handoff for local HTTP testing, not a production deployment. No real candidate records or legacy production Vaults were migrated. `main` and GitHub Pages remain unchanged.
