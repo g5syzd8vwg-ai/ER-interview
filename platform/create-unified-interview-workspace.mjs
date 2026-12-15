@@ -10,6 +10,7 @@ import { createSeafarerModuleRegistry } from "./create-seafarer-module-registry.
 import { createUnifiedVaultRepository } from "./unified-vault.mjs";
 import { createInterviewLifecycle } from "./interview-lifecycle.mjs";
 import { createInterviewRegisterController } from "./interview-register-controller.mjs";
+import { prepareLegacyMigrationBatch } from "./legacy-migration-apply.mjs";
 import {
   createUnifiedVaultBackup,
   inspectUnifiedVaultBackup,
@@ -80,6 +81,29 @@ export function createUnifiedInterviewWorkspace({
         repository.lock();
         throw error;
       }
+      return Object.freeze({ ...result, backupCreatedAt: verified.createdAt });
+    },
+
+    async prepareLegacyMigration({ preview, resolutions, migrationId, sourceDigest, idFactory }) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before preparing a migration.");
+      const targetRecords = await repository.listAll();
+      return prepareLegacyMigrationBatch({
+        preview: { ...preview, targetSnapshot: undefined },
+        resolutions,
+        registry,
+        migrationId,
+        sourceDigest,
+        idFactory
+      });
+    },
+
+    async applyLegacyMigrationBatch(batch, preMigrationBackup, backupPassphrase) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before applying a migration.");
+      const verified = await inspectUnifiedVaultBackup(preMigrationBackup, backupPassphrase);
+      const result = await repository.applyMigrationBatch(batch, verified.snapshot);
+      await register.refresh();
       return Object.freeze({ ...result, backupCreatedAt: verified.createdAt });
     },
 
