@@ -1,4 +1,4 @@
-import {PRINT_BASE_CSS,openPrintDocument} from './print-common.js';
+import {PRINT_LOGO_DATA_URL,PRINT_BASE_CSS,openPrintDocument} from './print-common.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const br=v=>esc(v).replace(/\r?\n/g,'<br>'),dt=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'.'+m[2]+'.'+m[1]:esc(v||'');};
 const rows=(a,n)=>Array.from({length:Math.max(n,a?.length||0)},(_,i)=>a?.[i]||{});
