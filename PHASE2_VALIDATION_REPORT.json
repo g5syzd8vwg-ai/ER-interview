@@ -1,0 +1,77 @@
+{
+  "build": "Engine Department Interview PWA — Phase 2 private guidance integration",
+  "build_version": "phase2-guidance-import-fix-2026-12-10",
+  "form_revisions": {
+    "CE": "Rev.2 / Dec.2026",
+    "EOW": "Rev.2 / 12-2026"
+  },
+  "question_banks": {
+    "CE": {
+      "sections": 14,
+      "questions": 700
+    },
+    "EOW": {
+      "sections": 9,
+      "questions": 662
+    }
+  },
+  "private_guidance_validation": {
+    "CE": {
+      "records": 700,
+      "unique_ids": 700,
+      "id_coverage": "PASS",
+      "question_text_alignment": "PASS",
+      "required_fields": "PASS",
+      "source_revision_as_supplied": "Rev.2 / Dec.2027",
+      "effective_revision": "Rev.2 / Dec.2026"
+    },
+    "EOW": {
+      "records": 662,
+      "unique_ids": 662,
+      "id_coverage": "PASS",
+      "required_fields_including_three_rank_evaluations": "PASS",
+      "effective_revision": "Rev.2 / 12-2026"
+    }
+  },
+  "application_checks": {
+    "javascript_syntax": {
+      "app.js": "PASS",
+      "storage.js": "PASS",
+      "service-worker.js": "PASS"
+    },
+    "ui_wiring": {
+      "CE_file_input": true,
+      "EOW_file_input": true,
+      "CE_status": true,
+      "EOW_status": true,
+      "separate_storage_keys": true,
+      "old_single_guidance_input_removed": true,
+      "service_worker_cache_bumped": true,
+      "private_source_files_not_in_app_tree": true
+    },
+    "same_validator_runtime_test": "PASS — CE 700/700 and EOW 662/662",
+    "large_payload_base64_encoding": {
+      "status": "PASS",
+      "change": "Base64 conversion now processes Uint8Array in 32 KiB chunks instead of spreading the entire encrypted buffer into String.fromCharCode.",
+      "purpose": "Prevent Maximum call stack size exceeded during encryption of large private guidance JSON payloads."
+    },
+    "service_worker_cache_bumped": true
+  },
+  "security_scope": {
+    "private_guidance_sources_in_public_deployment": false,
+    "separate_encrypted_records": [
+      "private-guidance-CE",
+      "private-guidance-EOW"
+    ],
+    "encryption": "AES-256-GCM in existing local vault"
+  },
+  "limitations": [
+    "Interview creation/editing lifecycle, rank-specific question selection, final assessment forms, PDF renderers and legacy backup migration remain for subsequent implementation phases.",
+    "The private guidance JSON must be imported separately after creating/unlocking the local vault; source JSON files are intentionally excluded from the public ZIP."
+  ],
+  "known_issue_resolution": {
+    "issue": "CE private guidance import failed with Maximum call stack size exceeded.",
+    "root_cause": "The Base64 helper spread the entire encrypted byte array into String.fromCharCode, exceeding the JavaScript argument/stack limit for large payloads.",
+    "resolution": "Chunked Base64 conversion; AES-GCM encryption format and stored record schema unchanged."
+  }
+}

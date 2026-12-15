@@ -1,0 +1,51 @@
+name: Package complete PWA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'app.js'
+      - 'eow-report.js'
+      - 'ce-report.js'
+      - 'print-common.js'
+      - 'storage.js'
+      - 'styles.css'
+      - 'vault-bootstrap.js'
+      - 'manifest.webmanifest'
+      - 'service-worker.js'
+      - 'data/**'
+      - 'README_RU.md'
+      - '.github/workflows/package-pwa.yml'
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JavaScript and JSON
+        run: |
+          node --check app.js
+          node --check eow-report.js
+          node --check ce-report.js
+          node --check print-common.js
+          node --check storage.js
+          node --check vault-bootstrap.js
+          python - <<'PY'
+          import json, pathlib
+          for p in pathlib.Path('.').rglob('*.json'):
+              json.loads(p.read_text(encoding='utf-8'))
+              print('JSON OK:', p)
+          json.loads(pathlib.Path('manifest.webmanifest').read_text(encoding='utf-8'))
+          PY
+      - name: Build source package
+        run: |
+          mkdir -p dist/ER-interview-PWA
+          cp -R index.html app.js eow-report.js ce-report.js print-common.js storage.js styles.css vault-bootstrap.js manifest.webmanifest service-worker.js data README_RU.md PHASE1_VALIDATION_REPORT.json PHASE2_VALIDATION_REPORT.json PHASE3_VALIDATION_REPORT.json dist/ER-interview-PWA/
+          cd dist
+          zip -r ER-interview-PWA-GitHub.zip ER-interview-PWA
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ER-interview-PWA-GitHub
+          path: dist/ER-interview-PWA-GitHub.zip
+          if-no-files-found: error
+          retention-days: 30

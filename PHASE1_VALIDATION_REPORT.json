@@ -1,0 +1,26 @@
+{
+  "build": "Engine Department Interview PWA Phase 1",
+  "checks": [
+    {
+      "bank": "ce-question-bank.json",
+      "sections": 14,
+      "questions": 700,
+      "unique_ids": 700,
+      "duplicate_ids": 0
+    },
+    {
+      "bank": "eow-question-bank.json",
+      "sections": 9,
+      "questions": 662,
+      "unique_ids": 662,
+      "duplicate_ids": 0
+    }
+  ],
+  "private_guidance_records": 662,
+  "deployment_archive_excludes_private_guidance": true,
+  "javascript_syntax": "app.js, storage.js, service-worker.js passed node --check",
+  "known_blockers": [
+    "CE private Auditor Guidance source was not present in the supplied CE ZIP; separate owner source is required.",
+    "No interview CRUD, selection, evaluation, official PDF, legacy import/export or production authentication in Phase 1."
+  ]
+}
