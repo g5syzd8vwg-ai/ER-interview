@@ -3,7 +3,7 @@
 **Review type:** Internal source-level review; not an independent security audit or penetration test.  
 **Review date:** 15 December 2026.  
 **Reviewed branch:** `unified-seafarer-integration-audit`.  
-**Reviewed commit before this report:** `ff884b7e58eec5fc47c88f29f1e901130465857c`.  
+**Reviewed commit before remediation:** `ff884b7e58eec5fc47c88f29f1e901130465857c`. Remediation commits follow on the same branch.  
 **Release state:** Draft / pre-release. No production merge, Pages deployment, or real-data migration is authorized.
 
 ## 1. Scope
@@ -33,23 +33,23 @@ This was a targeted manual review of source files, not a complete line-by-line a
 
 ## 3. Findings and release actions
 
-### SEC-01 — Security headers / Content Security Policy not evidenced
+### SEC-01 — Security headers / Content Security Policy
 
 **Severity:** Medium  
-**Status:** Open — hosting configuration required.
+**Status:** Partially mitigated — application CSP added; hosting headers remain open.
 
-The reviewed static application does not demonstrate an enforced Content Security Policy or a complete set of production response security headers. DOM escaping is a useful control, but it is not a substitute for CSP. Static hosting may limit response-header configuration.
+A restrictive same-origin baseline CSP meta policy is now included in `unified.html`; inline JavaScript was removed and Service Worker registration moved into the same-origin ES module. Browser acceptance asserts the CSP and absence of inline scripts. A meta policy cannot enforce `frame-ancestors` and does not replace HTTP response headers.
 
-**Required before production:** define and verify a restrictive CSP compatible with the final app (prefer response headers), plus appropriate `X-Content-Type-Options`, `Referrer-Policy`, and framing restrictions. If the hosting platform cannot set headers, document the limitation and evaluate a host that can. Do not add broad `unsafe-eval` allowances.
+**Remaining before production:** enforce CSP via HTTP response headers, including `frame-ancestors 'none'` (or owner-approved framing policy), and set `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, HTTPS and HSTS. The meta CSP is defense in depth only. Do not add broad `unsafe-eval` allowances.
 
 ### SEC-02 — GitHub Actions dependencies use mutable major-version tags
 
 **Severity:** Medium  
-**Status:** Open — CI supply-chain hardening.
+**Status:** Mitigated in current workflows; periodic maintenance required.
 
-The inspected workflows reference actions such as `actions/checkout@v4` and `actions/setup-node@v4`. Major-version tags are mutable references and do not provide the same reproducibility as full commit-SHA pinning.
+The active Unified workflows now pin `actions/checkout`, `actions/setup-node` and `actions/upload-artifact` to full commit SHAs and use the fixed `ubuntu-24.04` runner image.
 
-**Required before production release:** pin third-party Actions to reviewed full commit SHAs, retain readable version comments, and enable dependency update monitoring. Review the npm package lock strategy and pin all CI tool versions.
+**Remaining:** maintain these pins through reviewed Dependabot/Renovate updates, and review npm package lock strategy and exact CI tool versions on a recurring basis.
 
 ### SEC-03 — Browser-side Vault threat-model boundary
 
@@ -72,11 +72,11 @@ The legacy RC20 source uses a four-digit PIN. The Unified Vault does not inherit
 ### SEC-05 — Passphrase quality is not measured beyond minimum length
 
 **Severity:** Low  
-**Status:** Open — user guidance.
+**Status:** Partially mitigated — operator guidance added; no entropy estimator.
 
-The Vault and backup enforce a minimum passphrase length of 12 characters. A length check does not establish entropy or protect against a predictable phrase.
+The Vault and backup continue to enforce a minimum passphrase length of 12 characters for compatibility. The login/backup guidance and Russian operator guide now recommend a unique randomly generated passphrase of at least 16 characters, stored in a password manager, and explicitly prohibit reuse of the legacy MST PIN. A length check does not establish entropy.
 
-**Required before production:** provide clear guidance to use a unique, randomly generated passphrase (preferably from a password manager), never reuse the legacy PIN, and store backup credentials separately from backup files.
+**Remaining:** owner/security reviewer must decide whether to retain the 12-character compatibility floor or introduce a stricter policy in a separately versioned release. Store backup credentials separately from backup files.
 
 ## 4. Release decision
 
@@ -87,5 +87,5 @@ This review is not an independent security sign-off. It does not include penetra
 Production merge, deployment, and migration of real candidate data remain blocked pending:
 
 1. independent security/threat-model review and owner acceptance of residual risks;
-2. resolution or formal acceptance of SEC-01 through SEC-05;
+2. production HTTP security headers for SEC-01; formal operational controls for SEC-03/04; and explicit acceptance of remaining SEC-05 limitations;
 3. explicit owner authorization for production release and real-data migration.
