@@ -22,7 +22,14 @@ function adapter(moduleId = "TEST") {
       if (!record.profileId) throw new Error("missing profile");
       return true;
     },
-    renderReport: async () => "module-owned report"
+    renderReport: async () => "module-owned report",
+    projectRegisterEntry: async record => ({
+      id: record.id, moduleId: record.module, profileId: record.profileId,
+      rankLabel: "Rank A", purposeLabel: record.purpose,
+      candidateDisplayName: record.candidateLabel ?? "Synthetic candidate",
+      interviewDate: "2026-12-15", updatedAt: record.updatedAt,
+      status: record.status, interviewerLabel: ""
+    })
   };
 }
 
@@ -79,4 +86,20 @@ test("lifecycle protects immutable identity and only completes Draft records", a
   assert.equal(completed.status, "Completed");
   await assert.rejects(() => lifecycle.update(created.id, { notes: "blocked" }), /Only Draft/);
   await assert.rejects(() => lifecycle.complete(created.id), /Only Draft/);
+});
+
+test("lifecycle archives and restores records without changing business status", async () => {
+  const registry = createModuleRegistry().register(adapter());
+  const repository = memoryRepository();
+  const lifecycle = createInterviewLifecycle({
+    registry, repository, clock: () => new Date("2026-12-15T12:00:00.000Z")
+  });
+  const created = await lifecycle.create({ moduleId: "TEST", profileId: "RANK_A", purpose: "Initial" });
+  const completed = await lifecycle.complete(created.id);
+  const archived = await lifecycle.archive(created.id);
+  assert.equal(archived.status, "Completed");
+  assert.equal(archived.archivedAt, "2026-12-15T12:00:00.000Z");
+  const restored = await lifecycle.unarchive(created.id);
+  assert.equal(restored.status, "Completed");
+  assert.equal(restored.archivedAt, null);
 });
