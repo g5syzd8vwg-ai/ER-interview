@@ -7,6 +7,7 @@ on:
       - 'eow-report.js'
       - 'storage.js'
       - 'vault-backup.js'
+      - 'tests/**'
       - '.github/workflows/syntax-check.yml'
 jobs:
   syntax:
@@ -22,3 +23,5 @@ jobs:
           node --check eow-report.js
           node --check storage.js
           node --check vault-backup.js
+      - name: Test encrypted backup format
+        run: node --test tests/vault-backup.test.mjs
