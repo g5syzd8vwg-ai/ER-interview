@@ -227,7 +227,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 - Added `platform/interview-register-controller.mjs` to coordinate Vault-session unlock/lock, repository list loading, ephemeral projection refresh, module-owned record opening and archive/unarchive refresh.
 - Added controller tests for lock-time clearing, owner-module dispatch, and archive visibility refresh.
 - All four CE/EOW/OOW/MST adapters implement `projectRegisterEntry(record)` and are covered by module-specific tests. The register controller is implemented but had not yet been connected to a user-facing production dashboard at this checkpoint.
-- The register controller is now connected to the isolated Vault through the unified workspace composition root described below. It is still not connected to a user-facing production dashboard. No legacy store is read or changed.
+- The register controller is connected to the isolated Vault and the branch-only `unified.html` dashboard through the workspace composition root. The root production entry point remains unchanged. The ER migration UI reads the legacy ER store only after database detection and original Vault unlock; it performs no source writes.
 
 ## Current implementation checkpoint — 15 December 2026
 
@@ -252,7 +252,7 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 ### Validation checkpoint
 
-Latest verified CI run at this checkpoint: [49603274104](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49603274104) — **86 tests passed, 0 failed**. Tests include all four module adapters, register/lifecycle, isolated Vault, encrypted backup/restore, legacy migration preview, ER source metadata discovery, explicit resolution preparation, MST auxiliary-data gating and atomic migration commit against synthetic records.
+Latest verified CI run at this checkpoint: [49603676437](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49603676437) — **86 tests passed, 0 failed**. Tests include all four module adapters, register/lifecycle, isolated Vault, encrypted backup/restore, legacy migration preview, ER source metadata discovery, explicit resolution preparation, MST auxiliary-data gating and atomic migration commit against synthetic records.
 
 ### Not yet implemented / not yet authorized for production use
 
