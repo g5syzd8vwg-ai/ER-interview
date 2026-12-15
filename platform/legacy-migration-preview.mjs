@@ -50,12 +50,64 @@ function normalizeERRecord(record, moduleId) {
   return next;
 }
 
-function normalizeMSTRecord(record) {
+function normalizeMSTRecord(record, legacyBank, adapter) {
   const next = clone(record);
   if (next.module && next.module !== "MST") throw new Error("Legacy MST interview has an unexpected module ID.");
   if (next.profileId && next.profileId !== "MST_RANK_SELECTION") {
     throw new Error("Legacy MST interview has an unexpected rank-selection profile.");
   }
+  const originalRank = cleanString(next.candidate?.rank);
+  const purpose = cleanString(next.purpose).toLowerCase();
+  if (originalRank === "Chief officer" && purpose === "promotion") {
+    next.candidate.rank = "Chief Officer";
+  } else if (originalRank === "promotion for Chief officer" && purpose === "promotion") {
+    next.candidate.rank = "Chief Officer";
+    next.legacySourceRank = originalRank;
+  } else if (originalRank === "Master" && purpose === "newcomer") {
+    next.candidate.rank = "Master";
+  } else {
+    throw new Error("Legacy MST rank/purpose combination requires manual review; no rank or purpose was inferred.");
+  }
+  if (!isObject(next.candidate)) throw new Error("Legacy MST candidate details are missing.");
+  const legacySnapshots = {};
+  if (isObject(next.sections)) {
+    for (let formNo = 1; formNo <= 15; formNo += 1) {
+      const selected = next.sections[String(formNo)];
+      if (!isObject(selected) || typeof selected.questionId !== "string" ||
+          typeof selected.questionText !== "string" || !selected.questionText.trim()) {
+        throw new Error("Legacy MST Form 001 item " + formNo + " has no complete question snapshot.");
+      }
+      const current = typeof adapter?.approvedQuestionsForForm === "function"
+        ? adapter.approvedQuestionsForForm(formNo).find(question =>
+            question.id === selected.questionId &&
+            question.text === selected.questionText &&
+            question.revision === selected.questionRevision)
+        : null;
+      if (current) continue;
+      const candidates = [
+        ...(Array.isArray(legacyBank?.questions) ? legacyBank.questions : []),
+        ...(Array.isArray(legacyBank?.revisions?.[selected.questionId]) ? legacyBank.revisions[selected.questionId] : [])
+      ];
+      const historical = candidates.find(question =>
+        question?.id === selected.questionId &&
+        question?.approved === true &&
+        question?.text === selected.questionText &&
+        Number(question?.revision || 1) === Number(selected.questionRevision || 1)
+      );
+      if (!historical) {
+        throw new Error("Legacy MST Form 001 item " + formNo +
+          " cannot be matched to the current approved bank or the retained legacy Bank. The interview requires manual review.");
+      }
+      legacySnapshots[String(formNo)] = Object.freeze({
+        source: "legacy-bank",
+        approved: true,
+        id: historical.id,
+        text: historical.text,
+        revision: Number(historical.revision || 1)
+      });
+    }
+  }
+  if (Object.keys(legacySnapshots).length) next.legacyQuestionSnapshots = legacySnapshots;
   next.module = "MST";
   next.profileId = "MST_RANK_SELECTION";
   next.formRevision = "Rev.2 / 11-2026";
@@ -63,7 +115,7 @@ function normalizeMSTRecord(record) {
   return next;
 }
 
-async function previewItems(records, { registry, targetRecords = [], source }) {
+async function previewItems(records, { registry, targetRecords = [], source, legacyMSTBank = null }) {
   if (!Array.isArray(records)) throw new TypeError("Migration records must be an array.");
   const targetIds = new Set(targetRecords.map(record => record?.id).filter(Boolean));
   const seenSourceIds = new Set();
@@ -120,7 +172,7 @@ async function previewItems(records, { registry, targetRecords = [], source }) {
     try {
       const normalized = source === "ER"
         ? normalizeERRecord(record, moduleId)
-        : normalizeMSTRecord(record);
+        : normalizeMSTRecord(record, legacyMSTBank, getAdapter(registry, moduleId));
       const adapter = getAdapter(registry, moduleId);
       await adapter.validateRecord(normalized);
       item.preparedRecord = normalized;
@@ -191,7 +243,12 @@ export async function previewMSTMigration({ snapshot, registry, targetRecords = 
       throw new Error("MST snapshot contains an unsupported top-level key: " + key + ".");
     }
   }
-  const items = await previewItems(records, { registry, targetRecords, source: "MST" });
+  const items = await previewItems(records, {
+    registry,
+    targetRecords,
+    source: "MST",
+    legacyMSTBank: auxiliary.bank || null
+  });
   return summarize("MST", items, Object.keys(auxiliary), auxiliary);
 }
 
