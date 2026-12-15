@@ -297,18 +297,43 @@ export function createMSTAdapter({
     if (!isObject(record.sections) || Object.keys(record.sections).length !== 15) {
       throw new Error("MST interview must retain exactly 15 Form 001 questionnaire items.");
     }
+    if (record.legacyQuestionSnapshots !== undefined && !isObject(record.legacyQuestionSnapshots)) {
+      throw new Error("MST legacy question snapshot metadata must be an object.");
+    }
     for (const formSection of MST_FORM_SECTIONS) {
-      const selected = record.sections[String(formSection.formNo)];
+      const formNo = String(formSection.formNo);
+      const selected = record.sections[formNo];
       if (!isObject(selected)) throw new Error(`MST Form 001 item ${formSection.formNo} is missing.`);
       const question = questionsById.get(selected.questionId);
-      if (!question || question.approved !== true || question.section !== formSection.bankSection ||
-          question.text !== selected.questionText || question.revision !== selected.questionRevision) {
-        throw new Error(`MST question snapshot does not match an approved source record for item ${formSection.formNo}.`);
+      const currentMatch = question && question.approved === true &&
+        question.section === formSection.bankSection &&
+        question.text === selected.questionText &&
+        question.revision === selected.questionRevision;
+      const legacySnapshot = record.legacyQuestionSnapshots?.[formNo];
+      const legacyMatch = isObject(legacySnapshot) &&
+        legacySnapshot.source === "legacy-bank" &&
+        legacySnapshot.approved === true &&
+        legacySnapshot.id === selected.questionId &&
+        legacySnapshot.text === selected.questionText &&
+        legacySnapshot.revision === selected.questionRevision;
+      if (!currentMatch && !legacyMatch) {
+        throw new Error(`MST question snapshot does not match the current approved bank or a verified retained legacy bank entry for item ${formSection.formNo}.`);
       }
       requireString(selected.comment, `sections[${formSection.formNo}].comment`);
       requireString(selected.grade, `sections[${formSection.formNo}].grade`);
       if (!MST_GRADES.includes(selected.grade)) {
         throw new Error(`MST question ${selected.questionId} contains an unsupported grade.`);
+      }
+    }
+    if (record.legacyQuestionSnapshots) {
+      for (const [formNo, snapshot] of Object.entries(record.legacyQuestionSnapshots)) {
+        if (!MST_FORM_SECTIONS.some(section => String(section.formNo) === formNo) ||
+            !isObject(snapshot) || snapshot.source !== "legacy-bank" ||
+            snapshot.approved !== true || typeof snapshot.id !== "string" ||
+            typeof snapshot.text !== "string" || !snapshot.text.trim() ||
+            !Number.isInteger(snapshot.revision) || snapshot.revision < 1) {
+          throw new Error("MST legacy question snapshot metadata is invalid for item " + formNo + ".");
+        }
       }
     }
     if (!["", "yes", "no"].includes(record.acceptable)) {
@@ -429,6 +454,10 @@ export function createMSTAdapter({
       if (question.id === current.questionId) return clone(record);
       const next = clone(record);
       next.sections[key] = makeQuestionSnapshot(question);
+      if (next.legacyQuestionSnapshots) {
+        delete next.legacyQuestionSnapshots[key];
+        if (Object.keys(next.legacyQuestionSnapshots).length === 0) delete next.legacyQuestionSnapshots;
+      }
       await validateRecord(next);
       return next;
     },
