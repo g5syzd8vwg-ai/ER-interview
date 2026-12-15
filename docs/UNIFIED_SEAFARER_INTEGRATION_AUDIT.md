@@ -314,4 +314,13 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - Latest full syntax/storage/migration/module test run #219: **104 passed, 0 failed**.
 - Browser-generated synthetic report artifact contains CE (3 A4 pages), EOW (2 A4 pages), OOW (3 A4 pages), and MST Chief Officer (3 original A4 Form 001 pages, signed and unsigned). Visual review confirms pagination and section placement align with the corresponding approved report families. The CE third page is intentional: it carries Interview Details and the telephone-interview note.
 - The standalone package artifact was downloaded, its nested package archive extracted and ZIP integrity verified. It contains the four question banks, four module adapters, private Guidance validators, encrypted Vault/migration services, original MST report engine and JPEG form scans, Russian user guides, manifest, service worker and icon.
-- Remaining pre-release gates: independent separate-browser-profile backup/restore rehearsal; independent security/threat-model review; owner authorization for real-data migration and production release. No real candidate records have been migrated.
+- Remaining pre-release gates: cross-browser acceptance beyond Chromium; independent security/threat-model review; owner authorization for real-data migration and production release. No real candidate records have been migrated.
+
+
+## Final browser recovery acceptance — 15 December 2026
+
+- Browser Run #63: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290334) — **passed**. Chromium created a synthetic four-module encrypted Vault backup, downloaded it, opened a separate browser context with a clean IndexedDB profile, restored the backup using separate backup and Vault passphrases, and verified all four records by register search.
+- Browser Run #62: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629217701) — **passed**. Verified PWA manifest, standalone display mode and active service worker.
+- Full CI Run #225: **104 tests passed, 0 failed**.
+- Package Run #46: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629217739) — **passed**. Standalone package includes manifest, icon, online-only service worker and the corrected `index.html` start URL.
+- The ZIP was downloaded from the build artifact, extracted, verified with `unzip -t`, and the inner standalone ZIP was independently verified. No real candidate data was used.
