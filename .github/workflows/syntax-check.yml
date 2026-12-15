@@ -31,6 +31,8 @@ jobs:
           node --check platform/dashboard-preview.mjs
           node --check platform/interview-register.mjs
           node --check platform/interview-register-controller.mjs
+          node --check platform/create-seafarer-module-registry.mjs
+          node --check tests/seafarer-module-registry.test.mjs
           node --check modules/ce/adapter.mjs
           node --check modules/eow/adapter.mjs
           node --check modules/oow/adapter.mjs
@@ -40,7 +42,7 @@ jobs:
           node --check tests/mst-adapter.test.mjs
           node --check tests/mst-guidance.test.mjs
           node --check mst-report.mjs
-          node --check tests/mst-report.test.mjs
+          node --check tests/mst-report.test.mjs tests/seafarer-module-registry.test.mjs
           node --check oow-report.js
           node --check tests/ce-adapter.test.mjs
           node --check tests/eow-adapter.test.mjs
