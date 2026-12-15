@@ -16,7 +16,7 @@ function isString(value) {
 }
 
 function normalizeText(value) {
-  return String(value ?? "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  return String(value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 function validIsoDate(value) {
@@ -124,8 +124,8 @@ export function queryInterviewRegister(entries, options = {}) {
   if (!VALID_ARCHIVE_FILTERS.has(archive)) throw new Error("Invalid archive filter.");
   if (!Number.isInteger(page) || page < 1) throw new RangeError("Page must be a positive integer.");
   if (![25, 50, 100].includes(pageSize)) throw new RangeError("Page size must be 25, 50 or 100.");
-  if (dateFrom && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateFrom)) throw new TypeError("dateFrom must be YYYY-MM-DD.");
-  if (dateTo && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateTo)) throw new TypeError("dateTo must be YYYY-MM-DD.");
+  if (dateFrom && !/^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) throw new TypeError("dateFrom must be YYYY-MM-DD.");
+  if (dateTo && !/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) throw new TypeError("dateTo must be YYYY-MM-DD.");
   if (dateFrom && dateTo && dateFrom > dateTo) throw new RangeError("dateFrom must not be after dateTo.");
 
   const term = normalizeText(search);
