@@ -132,6 +132,17 @@ test("reads and decrypts only known RC20 keys without changing the legacy databa
   await reset();
 });
 
+test("retains unknown legacy bank and settings schemas as opaque JSON without applying defaults", async () => {
+  await reset();
+  const bank = { legacyFormat: "pre-RC20", customPayload: [{ id: "opaque-1", privateText: "Synthetic only" }] };
+  const settings = { theme: "legacy-dark", customPreference: { key: "synthetic", enabled: true } };
+  await createLegacyVault({ bank, settings });
+  const snapshot = await readLegacyMSTSnapshot("2468");
+  assert.deepEqual(snapshot.entries.bank, bank);
+  assert.deepEqual(snapshot.entries.settings, settings);
+  await reset();
+});
+
 test("rejects an incorrect original MST PIN without writing to the source", async () => {
   await reset();
   await createLegacyVault({ "interview:legacy-mst-1": interview });
