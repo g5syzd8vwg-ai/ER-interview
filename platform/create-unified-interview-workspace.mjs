@@ -11,6 +11,7 @@ import { createUnifiedVaultRepository } from "./unified-vault.mjs";
 import { createInterviewLifecycle } from "./interview-lifecycle.mjs";
 import { createInterviewRegisterController } from "./interview-register-controller.mjs";
 import { prepareLegacyMigrationBatch } from "./legacy-migration-apply.mjs";
+import { previewERMigration, previewMSTMigration } from "./legacy-migration-preview.mjs";
 import {
   createUnifiedVaultBackup,
   inspectUnifiedVaultBackup,
@@ -84,17 +85,36 @@ export function createUnifiedInterviewWorkspace({
       return Object.freeze({ ...result, backupCreatedAt: verified.createdAt });
     },
 
-    async prepareLegacyMigration({ preview, resolutions, migrationId, sourceDigest, idFactory }) {
+    async previewERMigration(legacyObjects) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before previewing an ER migration.");
+      const targetRecords = await repository.listAll();
+      return previewERMigration({ legacyObjects, registry, targetRecords });
+    },
+
+    async previewMSTMigration(snapshot) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before previewing an MST migration.");
+      const targetRecords = await repository.listAll();
+      return previewMSTMigration({ snapshot, registry, targetRecords });
+    },
+
+    async prepareLegacyMigration({ preview, resolutions, migrationId, sourceDigest, idFactory = null }) {
       assertOpen();
       if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before preparing a migration.");
-      const targetRecords = await repository.listAll();
+      const secureIdFactory = idFactory || (() => {
+        if (typeof globalThis.crypto?.randomUUID !== "function") {
+          throw new Error("A secure UUID generator is required for Import as Copy.");
+        }
+        return "copy-" + globalThis.crypto.randomUUID();
+      });
       return prepareLegacyMigrationBatch({
-        preview: { ...preview, targetSnapshot: undefined },
+        preview,
         resolutions,
         registry,
         migrationId,
         sourceDigest,
-        idFactory
+        idFactory: secureIdFactory
       });
     },
 
