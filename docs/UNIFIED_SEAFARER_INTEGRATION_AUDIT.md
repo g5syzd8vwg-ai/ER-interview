@@ -4,7 +4,7 @@
 **ER baseline:** `main` at `c791b98006100232fe3a0ae7176cb03e9fcaf12e` (15 Dec 2026).
 **Working branch:** `unified-seafarer-integration-audit`.
 **A1 decision update:** owner-confirmed profile decisions recorded in commit to follow.
-**A2 status:** started — repository shell and lifecycle source inspection; no module behavior changed.
+**A2 status:** shell/lifecycle foundation scaffold committed; integration into the legacy UI remains in progress and awaits CI plus browser acceptance.
 **Rule:** preserve all source applications and approved data packages unchanged. Do not use real candidate data.
 
 ## 1. ER baseline inventory
