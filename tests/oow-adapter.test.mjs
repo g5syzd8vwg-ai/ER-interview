@@ -173,10 +173,10 @@ test("OOW Initial is recorded as Newcomer; Promotion remains Promotion", async (
   await assert.rejects(
     () => adapter.createDraft({
       profile: profile("OOW_SECOND_OFFICER"),
-      purpose: "Newcomer",
+      purpose: "Invalid purpose",
       now: "2026-12-15T10:00:00.000Z"
     }),
-    /Initial or Promotion/
+    /Initial\/Newcomer or Promotion/
   );
 });
 
