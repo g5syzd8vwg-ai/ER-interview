@@ -1,3 +1,4 @@
+// Cross-browser acceptance for Firefox and WebKit: synthetic four-module lifecycle only.
 import assert from "node:assert/strict";
 import { firefox, webkit } from "playwright";
 
