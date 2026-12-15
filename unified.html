@@ -136,8 +136,38 @@
           <div class="register-summary"><span id="register-count">0 interviews</span><span id="register-unavailable"></span></div>
           <div id="register-list" class="register-list"><p class="muted">No interviews in this Vault.</p></div>
         </section>
-        <section class="panel guidance-notice">
-          <div><p class="eyebrow">PRIVATE INTERVIEWER MATERIAL</p><h2>Auditor Guidance</h2><p class="muted">Private Guidance is intentionally not exposed in this workspace yet. It will be connected only through a separate encrypted interviewer-only store. No Guidance is loaded from public Question Banks or shown to candidates.</p></div>
+        <section class="panel guidance-manager">
+          <div class="section-heading">
+            <div><p class="eyebrow">PRIVATE INTERVIEWER MATERIAL</p><h2>Auditor Guidance</h2>
+              <p class="muted">Import the owner-held Guidance package for each module. Files are validated against the exact public bank wording and encrypted in a separate Vault asset store. Guidance is not copied into candidate records, public banks or official PDF reports.</p>
+            </div>
+          </div>
+          <div class="guidance-import-grid">
+            <article class="guidance-module-card">
+              <strong>CE — Chief Engineer</strong><small>700 records · Form 001 Rev.2 / Dec.2026</small>
+              <label>CE private Guidance JSON<input id="guidance-file-ce" type="file" accept="application/json,.json"></label>
+              <p id="guidance-status-ce" class="muted">Not imported in this Vault.</p>
+            </article>
+            <article class="guidance-module-card">
+              <strong>EOW — Engine Watchkeeping</strong><small>662 records · six fields including 4E/3E/2E evaluation guidance</small>
+              <label>EOW private Guidance JSON<input id="guidance-file-eow" type="file" accept="application/json,.json"></label>
+              <p id="guidance-status-eow" class="muted">Not imported in this Vault.</p>
+            </article>
+            <article class="guidance-module-card">
+              <strong>OOW — Officer of the Watch</strong><small>700 records · six approved Guidance fields</small>
+              <label>OOW private Guidance JSON<input id="guidance-file-oow" type="file" accept="application/json,.json"></label>
+              <p id="guidance-status-oow" class="muted">Not imported in this Vault.</p>
+            </article>
+            <article class="guidance-module-card">
+              <strong>MST — Master / Chief Officer</strong><small>658 records · four fields · review required</small>
+              <label>MST private Guidance JSON<input id="guidance-file-mst" type="file" accept="application/json,.json"></label>
+              <label>MST Guidance review index JSON<input id="guidance-review-mst" type="file" accept="application/json,.json"></label>
+              <button id="guidance-import-mst" class="button button-secondary" type="button">Validate and Import MST Guidance</button>
+              <p id="guidance-status-mst" class="muted">Not imported in this Vault.</p>
+            </article>
+          </div>
+          <p class="guidance-boundary">MST Guidance remains <strong>DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE</strong>. It must not be used to assign grades or conclusions. No module Guidance is used for automatic assessment.</p>
+          <p id="guidance-import-message" class="form-message" role="status" aria-live="polite"></p>
         </section>
         <section class="panel backup-panel">
           <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Keep the backup passphrase and original Vault passphrase separately.</p></div>
