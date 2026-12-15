@@ -17,7 +17,7 @@ Each stored interview remains owned by exactly one module and retains its immuta
 
 Required adapter contract addition:
 
-- **projectRegisterEntry(record)** — accepts a validated, decrypted module record and returns a minimal register projection.
+- **projectRegisterEntry(record)** — required adapter method; accepts a validated, decrypted module record and returns a minimal register projection.
 - The projection must include id, moduleId, profileId, rankLabel, purposeLabel, candidateDisplayName, interviewDate, updatedAt, status, and optional interviewerLabel.
 - The adapter must not expose question text, comments, grades, Guidance, candidate contact details, passport/ID data, or full interview payload in the projection.
 - The platform verifies that projected id and moduleId match the source record. A projection failure is isolated to that record and reported as an unavailable entry; it must not silently relabel the record or block other modules.
