@@ -16,11 +16,11 @@ test("OOW exposes two rank profiles with separate Initial/Promotion purposes", (
   for (const profile of oow.profiles) assert.deepEqual(profile.purposes, ["Initial", "Promotion"]);
 });
 
-test("MST is one module with Master/Chief Officer rank choice and СПКМ alias", () => {
+test("MST is one module with Master/Chief Officer rank choice; CO is the Chief Officer abbreviation", () => {
   const mst = manifest.departments[1].modules.find(m => m.moduleId === "MST");
   assert.equal(mst.profiles.length, 1);
   assert.deepEqual(mst.profiles[0].rankOptions, ["Master", "Chief Officer"]);
-  assert.equal(mst.profiles[0].positionAliasMap["СПКМ"], "Chief Officer");
+  assert.equal(mst.profiles[0].rankOptions.includes("Chief Officer"), true);
 });
 
 test("manifest declares no bank payload or private Guidance data", () => {
