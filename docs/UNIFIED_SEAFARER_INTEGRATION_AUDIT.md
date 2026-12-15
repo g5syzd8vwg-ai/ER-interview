@@ -224,5 +224,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 - `projectRegisterEntry(record)` is now a required module-adapter method, enforced by the registry. It must return a minimal projection from a validated, decrypted record.
 - The lifecycle coordinator now provides reversible `archive(id)` and `unarchive(id)` operations. Archive metadata is independent of Draft / Completed business status; archived records cannot be edited or completed until restored.
 - Register and lifecycle tests use synthetic data only. The pure query/projection test suite passed in CI Run #43; the combined adapter-contract and archive lifecycle suite is being checked in Run #46.
+- Added `platform/interview-register-controller.mjs` to coordinate Vault-session unlock/lock, repository list loading, ephemeral projection refresh, module-owned record opening and archive/unarchive refresh.
+- Added controller tests for lock-time clearing, owner-module dispatch, and archive visibility refresh.
 - No CE/EOW/OOW/MST production adapter implementations currently exist in this A2 foundation, so the registry contract is enforced but module-specific projection logic remains an A3/A4 integration task.
 - The register is not connected to the production dashboard, storage, migration or report pipeline. No legacy store is read or changed.
