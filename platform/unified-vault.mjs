@@ -387,6 +387,122 @@ export function createUnifiedVaultRepository({
       return records;
     },
 
+    async exportBackupSnapshot() {
+      requireUnlocked();
+      const meta = await readValue("meta", META_KEY);
+      if (!meta || meta.format !== "UNIFIED-SEAFARER-VAULT" ||
+          meta.version !== UNIFIED_VAULT_DB_VERSION) {
+        throw new Error("Unified Vault metadata is missing or unsupported.");
+      }
+      const sealedRecords = await readAll("sealedRecords");
+      // Authenticate and validate every record before a backup can be exported.
+      for (const sealed of sealedRecords) await decryptRecord(sealed);
+      return {
+        format: "UNIFIED-SEAFARER-VAULT-SNAPSHOT",
+        version: 1,
+        exportedAt: nowIso(),
+        vaultMeta: structuredClone(meta),
+        sealedRecords: structuredClone(sealedRecords)
+      };
+    },
+
+    async restoreBackupSnapshot(snapshot, vaultPassphrase) {
+      if (!isObject(snapshot) ||
+          snapshot.format !== "UNIFIED-SEAFARER-VAULT-SNAPSHOT" ||
+          snapshot.version !== 1 ||
+          !isObject(snapshot.vaultMeta) ||
+          !Array.isArray(snapshot.sealedRecords)) {
+        throw new Error("Unsupported Unified Vault backup snapshot.");
+      }
+      const meta = snapshot.vaultMeta;
+      if (meta.key !== META_KEY ||
+          meta.format !== "UNIFIED-SEAFARER-VAULT" ||
+          meta.version !== UNIFIED_VAULT_DB_VERSION ||
+          meta.kdf !== "PBKDF2-HMAC-SHA-256" ||
+          meta.iterations !== UNIFIED_VAULT_KDF_ITERATIONS ||
+          meta.cipher !== "AES-256-GCM" ||
+          typeof meta.createdAt !== "string" ||
+          Number.isNaN(Date.parse(meta.createdAt))) {
+        throw new Error("Backup contains unsupported Vault key metadata.");
+      }
+
+      // Authenticate the original Vault key and every sealed payload before
+      // writing anything to the destination database.
+      let restoredDataKey;
+      try {
+        const salt = decodeBase64(meta.salt);
+        if (salt.length !== 16 || decodeBase64(meta.wrapIv).length !== 12) {
+          throw new Error("Invalid Vault key metadata lengths.");
+        }
+        const wrappingKey = await deriveWrappingKey(vaultPassphrase, salt);
+        const masterRaw = await decryptWithKey(
+          wrappingKey,
+          { iv: meta.wrapIv, cipher: meta.wrappedKey },
+          VAULT_AAD
+        );
+        if (masterRaw.length !== 32) throw new Error("Invalid Vault master-key length.");
+        restoredDataKey = await cryptoProvider.subtle.importKey(
+          "raw",
+          masterRaw,
+          { name: "AES-GCM" },
+          false,
+          ["encrypt", "decrypt"]
+        );
+        masterRaw.fill(0);
+      } catch {
+        throw new Error("Vault restore verification failed: invalid Vault passphrase or damaged key metadata.");
+      }
+
+      const seenIds = new Set();
+      for (const sealed of snapshot.sealedRecords) {
+        if (!isObject(sealed) || typeof sealed.id !== "string" || !sealed.id.trim() ||
+            typeof sealed.module !== "string" ||
+            sealed.schemaVersion !== UNIFIED_VAULT_SCHEMA_VERSION ||
+            typeof sealed.updatedAt !== "string" || Number.isNaN(Date.parse(sealed.updatedAt)) ||
+            seenIds.has(sealed.id)) {
+          throw new Error("Backup contains invalid, duplicate or unsupported encrypted record metadata.");
+        }
+        seenIds.add(sealed.id);
+        let record;
+        try {
+          const plain = await decryptWithKey(
+            restoredDataKey,
+            sealed,
+            recordAad(sealed.id, sealed.module, sealed.schemaVersion)
+          );
+          record = JSON.parse(new TextDecoder().decode(plain));
+        } catch {
+          throw new Error("Backup record authentication failed for " + sealed.id + ".");
+        }
+        if (record.id !== sealed.id || record.module !== sealed.module ||
+            record.updatedAt !== sealed.updatedAt) {
+          throw new Error("Backup record identity or timestamp mismatch for " + sealed.id + ".");
+        }
+        const adapter = validateModuleRecord(record, registry);
+        await adapter.validateRecord(record);
+      }
+
+      const db = await openDatabase();
+      const existingMeta = await readValue("meta", META_KEY);
+      const existingRecords = await readAll("sealedRecords");
+      const existingLedger = await readAll("migrationLedger");
+      if (existingMeta || existingRecords.length || existingLedger.length) {
+        throw new Error("Unified Vault restore target is not empty. No data was overwritten.");
+      }
+
+      const tx = db.transaction(["meta", "sealedRecords"], "readwrite");
+      const done = transactionResult(tx);
+      const requests = [
+        requestResult(tx.objectStore("meta").add(structuredClone(meta))),
+        ...snapshot.sealedRecords.map(item =>
+          requestResult(tx.objectStore("sealedRecords").add(structuredClone(item)))
+        )
+      ];
+      await Promise.all([...requests, done]);
+      dataKey = restoredDataKey;
+      return Object.freeze({ recordCount: snapshot.sealedRecords.length, restored: true });
+    },
+
     async count() {
       const db = await openDatabase();
       const tx = db.transaction("sealedRecords", "readonly");
