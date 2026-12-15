@@ -27,6 +27,7 @@ jobs:
           node --check vault-backup.js
           node --check platform/module-registry.mjs
           node --check platform/interview-lifecycle.mjs
+          node --check platform/dashboard-preview.mjs
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
       - name: Test encrypted backup and Vault lifecycle
