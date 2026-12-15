@@ -50,8 +50,8 @@ th{background:#fff;text-align:left}
 .candidate th{width:19%}.candidate td{width:31%}
 .contracts th:nth-child(1){width:24%}.contracts th:nth-child(2){width:36%}.contracts th:nth-child(3){width:40%}.contracts td{height:6mm}
 .experience th:first-child,.experience td:first-child{width:36%}.experience td{height:5mm}
-.engine-notes{color:#a33;font-size:7pt;line-height:1.1;margin:-1.5mm 0 2mm}
-.red-note{color:#a33;font-size:7pt;margin:1.5mm 0 0}
+.engine-notes{color:#a33;font-size:5pt;line-height:1.1;margin:-1.5mm 0 2mm}
+.red-note{color:#a33;font-size:5pt;margin:1.5mm 0 0}
 .questions{font-size:8.2pt;margin-top:1.5mm}
 .questions th:nth-child(1){width:7%}.questions th:nth-child(2){width:58%}.questions th:nth-child(3){width:35%}
 .questions td{font-size:8pt;line-height:1.12}
