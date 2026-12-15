@@ -69,7 +69,11 @@ const state = {
   saving: false,
   dirty: false,
   toastTimer: null,
-  initialized: false
+  initialized: false,
+  legacySourceObjects: null,
+  legacyPreview: null,
+  legacySourceDigest: "",
+  legacyUnsupportedCount: 0
 };
 
 function esc(value) {
@@ -208,6 +212,163 @@ async function restoreWorkspaceBackup() {
   $("#vault-passphrase").value = "";
   showToast(`Vault restored and verified: ${result.recordCount} interview record(s).`);
   await showUnlockedWorkspace();
+}
+
+async function inspectLegacyERVault() {
+  $("#legacy-preview-message").textContent = "Checking for the existing Engine Department Vault…";
+  $("#legacy-preview-message").style.color = "";
+  $("#legacy-preview-results").hidden = true;
+  clearLegacyMigrationMemory();
+  const storage = await import("./storage.js");
+  const exists = await storage.legacyVaultDatabaseExists();
+  if (exists === null) {
+    throw new Error("This browser does not support safe IndexedDB database discovery. The legacy database was not opened.");
+  }
+  if (!exists) throw new Error("No existing Engine Department Vault database was found in this browser.");
+  const mode = await storage.vaultMode();
+  let legacyKey;
+  if (mode === "development") {
+    legacyKey = await storage.unlockDevelopmentVault();
+  } else if (mode === "production" || mode === "legacy") {
+    const passphrase = $("#legacy-er-passphrase").value;
+    if (!passphrase) throw new Error("Enter the original ER Vault passphrase.");
+    legacyKey = await storage.unlockVault(passphrase);
+  } else {
+    throw new Error("The existing ER database has no recognized unlockable Vault metadata.");
+  }
+  const metadata = await storage.listSealedRecordMetadata();
+  const interviewMetadata = metadata.filter(item => typeof item.id === "string" && item.id.startsWith("interview:"));
+  const supported = interviewMetadata.filter(item => item.schemaVersion === 1);
+  state.legacyUnsupportedCount = interviewMetadata.length - supported.length;
+  const legacyObjects = [];
+  for (const item of supported) {
+    const record = await storage.openObject(legacyKey, item.id);
+    if (!record) throw new Error("Legacy interview disappeared while being read: " + item.id);
+    legacyObjects.push({
+      id: item.id,
+      module: item.module,
+      schemaVersion: item.schemaVersion,
+      record
+    });
+  }
+  legacyKey = null;
+
+  const digestInput = JSON.stringify({
+    source: "ER",
+    metadata: supported.map(({ id, module, schemaVersion, updatedAt }) => ({ id, module, schemaVersion, updatedAt })),
+    records: legacyObjects
+  });
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(digestInput)));
+  state.legacySourceDigest = "sha256:" + [...digest].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  state.legacySourceObjects = legacyObjects;
+  state.legacyPreview = await state.workspace.previewERMigration(legacyObjects);
+  renderLegacyERPreview();
+  $("#legacy-er-passphrase").value = "";
+  $("#legacy-preview-message").textContent =
+    `Legacy ER Vault read-only preview complete. ${legacyObjects.length} interview record(s) decrypted in memory; no legacy data was changed.`;
+}
+
+function clearLegacyMigrationMemory() {
+  state.legacySourceObjects = null;
+  state.legacyPreview = null;
+  state.legacySourceDigest = "";
+  state.legacyUnsupportedCount = 0;
+  $("#legacy-preview-results").hidden = true;
+  $("#legacy-preview-items").innerHTML = "";
+  $("#legacy-apply-message").textContent = "";
+  $("#legacy-backup-file").value = "";
+  $("#legacy-backup-passphrase").value = "";
+}
+function migrationActionLabel(value) {
+  return ({
+    import: "Import",
+    replace_existing: "Replace Existing",
+    import_as_copy: "Import as Copy",
+    cancel: "Cancel / Skip"
+  })[value] || value;
+}
+function renderLegacyERPreview() {
+  const preview = state.legacyPreview;
+  if (!preview) return;
+  $("#legacy-preview-results").hidden = false;
+  $("#legacy-preview-summary").innerHTML = [
+    `Total source interviews: <strong>${preview.counts.total}</strong>`,
+    `Ready: <strong>${preview.counts.ready}</strong>`,
+    `Conflicts: <strong>${preview.counts.conflicts}</strong>`,
+    `Needs review: <strong>${preview.counts.needsReview}</strong>`,
+    `Unsupported legacy schema: <strong>${state.legacyUnsupportedCount}</strong>`
+  ].map(item => `<span>${item}</span>`).join("");
+  const unsupported = state.legacyUnsupportedCount > 0;
+  $("#legacy-preview-warning").hidden = !unsupported;
+  $("#legacy-preview-warning").textContent = unsupported
+    ? `${state.legacyUnsupportedCount} legacy interview entry/entries use an unsupported schema version. Migration is blocked until these source records are separately reviewed; they have not been opened or modified.`
+    : "";
+  $("#legacy-preview-items").innerHTML = preview.items.map(item => `
+    <article class="migration-item">
+      <div>
+        <strong>${esc(item.candidateDisplayName)}</strong>
+        <small>${esc(item.moduleId || "Unknown module")} · ${esc(item.sourceId || "Missing interview ID")} · ${esc(formatDate(item.interviewDate))}</small>
+      </div>
+      <div>
+        <span class="status-pill ${item.status === "ready" ? "completed" : item.status === "conflict" ? "archived" : ""}">${esc(item.status.replaceAll("_", " "))}</span>
+        <small>${esc(item.questionCount)} question/form item snapshot(s)</small>
+      </div>
+      <label>Resolution
+        <select data-legacy-resolution="${esc(item.sourceId)}">
+          <option value="">Choose action…</option>
+          ${item.availableResolutions.map(value => `<option value="${esc(value)}">${esc(migrationActionLabel(value))}</option>`).join("")}
+        </select>
+      </label>
+      ${item.reasons.length ? `<div class="migration-reasons">${esc(item.reasons.join(" "))}</div>` : ""}
+    </article>`
+  ).join("");
+  $("#legacy-migration-apply-form").hidden = preview.items.length === 0;
+  updateMigrationApplyAvailability();
+}
+function updateMigrationApplyAvailability() {
+  const preview = state.legacyPreview;
+  if (!preview) {
+    $("#apply-legacy-migration").disabled = true;
+    return;
+  }
+  const selects = $("[data-legacy-resolution]");
+  const allResolved = selects.length === preview.items.length && selects.every(select => Boolean(select.value));
+  const file = $("#legacy-backup-file").files?.[0];
+  const passphrase = $("#legacy-backup-passphrase").value;
+  $("#apply-legacy-migration").disabled =
+    !allResolved || !file || file.size > 100 * 1024 * 1024 || passphrase.length < 12 ||
+    state.legacyUnsupportedCount > 0;
+}
+async function commitLegacyERMigration() {
+  if (!state.legacyPreview || !state.legacySourceObjects) {
+    throw new Error("Read and preview the legacy ER Vault before committing a migration.");
+  }
+  if (state.legacyUnsupportedCount > 0) {
+    throw new Error("Unsupported legacy schema entries block this migration.");
+  }
+  const backupFile = $("#legacy-backup-file").files?.[0];
+  if (!backupFile) throw new Error("Select the encrypted pre-migration Unified Vault backup.");
+  if (backupFile.size > 100 * 1024 * 1024) throw new Error("Backup file exceeds the 100 MB safety limit.");
+  const resolutions = {};
+  for (const select of $("[data-legacy-resolution]")) {
+    if (!select.value) throw new Error("Choose an explicit resolution for every source interview.");
+    resolutions[select.dataset.legacyResolution] = select.value;
+  }
+  const batch = await state.workspace.prepareLegacyMigration({
+    preview: state.legacyPreview,
+    resolutions,
+    migrationId: "ER-" + crypto.randomUUID(),
+    sourceDigest: state.legacySourceDigest
+  });
+  const backupSource = await backupFile.text();
+  const result = await state.workspace.applyLegacyMigrationBatch(
+    batch,
+    backupSource,
+    $("#legacy-backup-passphrase").value
+  );
+  clearLegacyMigrationMemory();
+  await renderRegister();
+  return result;
 }
 
 function selectedManifestModule(moduleId) {
