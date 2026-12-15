@@ -90,6 +90,20 @@ try {
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
 
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+    "base64"
+  );
+  await page.locator("#mst-signature-file").setInputFiles({
+    name: "synthetic-signature.png",
+    mimeType: "image/png",
+    buffer: png
+  });
+  await page.waitForFunction(() =>
+    (document.querySelector("#mst-signature-status")?.textContent || "").startsWith("Signature encrypted in this Vault.")
+  );
+  assert.equal(await page.locator("#mst-signature-preview img").isVisible(), true);
+
   const names = [];
   names.push(await createAndEdit({
     moduleId: "CE",
@@ -132,15 +146,21 @@ try {
     db.close();
     return values;
   });
-  assert.equal(sealedRecords.length, 4);
+  assert.equal(sealedRecords.records.length, 4);
+  assert.equal(sealedRecords.assets.length, 1);
   const serializedEnvelopes = JSON.stringify(sealedRecords);
   for (const name of names) assert.equal(serializedEnvelopes.includes(name), false);
+  assert.equal(serializedEnvelopes.includes("data:image/png"), false);
 
   await page.locator("#lock-button").click();
   await visible("#vault-form");
   await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
+  await page.waitForFunction(() =>
+    (document.querySelector("#mst-signature-status")?.textContent || "").startsWith("Signature is encrypted in this Vault.")
+  );
+  assert.equal(await page.locator("#mst-signature-preview img").isVisible(), true);
   for (const name of names) {
     await page.locator("#register-search").fill(name);
     await page.waitForFunction(() => document.querySelectorAll("#register-list .register-row").length === 1);
@@ -148,7 +168,7 @@ try {
   }
 
   assert.deepEqual(pageErrors, [], "Browser runtime should not emit uncaught page errors.");
-  process.stdout.write("Unified PWA browser smoke test passed: CE, EOW, OOW, MST, autosave, replacement, completion, register, encrypted persistence and lock/unlock.\n");
+  process.stdout.write("Unified PWA browser smoke test passed: CE, EOW, OOW, MST, autosave, replacement, editable completion, register, encrypted signature asset, encrypted persistence and lock/unlock.\n");
 } finally {
   await context.close();
   await browser.close();
