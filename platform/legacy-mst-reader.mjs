@@ -66,7 +66,15 @@ function validateAuxiliaryPayload(value, label) {
 }
 async function openExistingDatabase(indexedDBProvider, dbName) {
   if (typeof indexedDBProvider.databases !== "function") return { supported: false, database: null };
-  const databases = await indexedDBProvider.databases();
+  let databases;
+  try {
+    databases = await indexedDBProvider.databases();
+  } catch {
+    throw new Error("This browser cannot safely discover existing IndexedDB databases. Legacy MST source was not opened.");
+  }
+  if (!Array.isArray(databases)) {
+    throw new Error("This browser cannot safely discover existing IndexedDB databases. Legacy MST source was not opened.");
+  }
   const info = databases.find(item => item.name === dbName);
   if (!info) return { supported: true, database: null };
   if (info.version !== LEGACY_MST_DB_VERSION) {
