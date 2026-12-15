@@ -240,7 +240,7 @@ The branch now contains four independently validated module adapters and one com
 - **OOW** — `modules/oow/adapter.mjs`: two rank profiles (Second Officer / Third Officer), separate Initial / Promotion purpose, 14 sections / 700 approved active questions, 25 Knowledge Check and 25 Scenario-Based questions per section, ten Form 001 interview-point rows, Form 001 OOW Rev.1 / 09-2026.
 - **MST** — `modules/mst/adapter.mjs`: one module/profile with separate Master / Chief Officer rank choice and Newcomer / Promotion purpose; 15 Form 001 items with the audited section mapping; 658 approved questions (609 active / 49 inactive); 25 IMSBC supplement questions remain approved/inactive; manual selection can select an approved inactive question but random selection remains active-only.
 
-The common composition factory `platform/create-seafarer-module-registry.mjs` instantiates the four adapters using explicitly injected public Question Banks. `platform/create-unified-interview-workspace.mjs` now connects that registry to the isolated Vault repository, lifecycle coordinator and session-scoped Interview Register. It provides Vault create/unlock/lock, interview create/update/complete/open and module-owned report dispatch. It does not connect to the legacy production UI.
+The common composition factory `platform/create-seafarer-module-registry.mjs` instantiates the four adapters using explicitly injected public Question Banks. `platform/create-unified-interview-workspace.mjs` connects that registry to the isolated Vault repository, lifecycle coordinator and session-scoped Interview Register. It provides Vault create/unlock/lock, interview create/update/complete/open, module-owned report dispatch, question replacement, archive/unarchive, encrypted backup/restore and preview-first ER migration preparation/commit. The new user interface is a separate branch-only entry point at `unified.html`; the legacy production entry point is unchanged.
 
 ### Question Bank and private Guidance boundaries
 
@@ -252,26 +252,32 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 ### Validation checkpoint
 
-Latest verified CI run: [49592668107](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49592668107) — **81 tests passed, 0 failed**. This includes the unified workspace integration test against synthetic IndexedDB data: create Vault, create all four module records, update, query register, dispatch report rendering, complete, lock, unlock and reload register.
+Latest verified CI run at this checkpoint: [49603274104](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49603274104) — **86 tests passed, 0 failed**. Tests include all four module adapters, register/lifecycle, isolated Vault, encrypted backup/restore, legacy migration preview, ER source metadata discovery, explicit resolution preparation, MST auxiliary-data gating and atomic migration commit against synthetic records.
 
 ### Not yet implemented / not yet authorized for production use
 
-- The new Dashboard and module registry are not connected to the published production entry point.
-- The isolated Vault repository and lifecycle are connected by the workspace composition root, but a user-facing application/editor has not yet been connected.
-- The isolated IndexedDB Vault v2 is implemented and tested with synthetic data, but has not passed security review or production acceptance.
-- CE/EOW legacy stores, MST RC20 local storage and encrypted backups have not been migrated or modified.
-- No migration has run against candidate records. No existing user data has been imported, deleted, rewritten or upgraded.
-- The MST report contract is covered by unit tests, but an actual browser-generated PDF and page-by-page visual comparison still require runtime/browser verification.
-- OOW report output requires visual comparison against the owner-approved DOCX Form 001 before treating it as a visually certified match.
+- A working Dashboard and four module-specific editors now exist at `unified.html`, `unified-app.mjs` and `unified.css` on this branch. They are not wired into the published root entry point.
+- The new UI includes profile/purpose selection, Interview Register search/filter/pagination, archive/restore, module-specific question replacement, manual assessments, autosave, completion and module-specific report dispatch.
+- Encrypted Unified Vault backup/restore is implemented. Restore requires the backup passphrase and original Vault passphrase and writes only to an empty target.
+- ER migration preview and guarded commit UI are implemented. The old ER source is checked for existence before opening; only `interview:*` records are read after the original Vault unlock. The old source is not modified.
+- ER migration requires explicit per-record resolution, a saved pre-migration Unified Vault backup, and an exact-current-state backup check. The target import/replacement and migration ledger are written in one transaction. Unsupported schema entries block commit.
+- MST preview remains read-only. MST commit is intentionally blocked while legacy `bank` or `settings` auxiliary payloads exist, until those data have a separate encrypted retention/import route.
+- No migration has been run against the user's actual legacy Vaults or candidate records. Existing data has not been deleted or altered.
+- Private Guidance is not yet connected to the new UI or an independent encrypted asset store. It remains separate from public banks.
+- The MST renderer contract and OOW report integration are covered by tests, but actual browser-generated PDFs and page-by-page visual comparisons still require runtime verification.
+- The new page has not passed real-browser visual/mobile acceptance. Separate browser-profile restore rehearsal, threat model and independent security review remain outstanding.
 - No deployment or publication was made. GitHub Pages and `main` remain unchanged.
 
-The next safe implementation boundary is the user-facing unified application shell and module-owned interview editors, followed by a versioned encrypted backup/restore path and a preview-first migration commit protocol. Production UI activation and use with real candidate data must remain blocked until storage security, key management, backup/restore and migration rollback are independently reviewed and accepted.
+The next implementation boundary is completing the MST legacy auxiliary-data retention path and secure private Guidance store, then browser/PDF and security acceptance. Production UI activation and real candidate data remain blocked until all independent acceptance gates pass.
 
-### Read-only legacy migration preview
+### Legacy migration — ER commit path and MST gate
 
-- `platform/legacy-migration-preview.mjs` accepts only payloads that the old Vault has already decrypted after a successful unlock.
-- ER preview accepts schema-version-1 CE/EOW sealed records, validates the metadata/payload identity, maps the legacy CE purpose label to the approved Newcomer/Promotion value, and applies current Form 001 revision metadata without rewriting the source payload.
-- MST preview accepts the decrypted RC20 Vault snapshot, validates each `interview:<id>` key against its payload ID and validates prepared records against the MST adapter.
-- MST `bank` and `settings` entries are retained in a separate auxiliary preview payload. That preserves archived question IDs, custom bank entries, revision history, active overrides, private Guidance and user settings for a later dedicated import path.
-- The preview reports ready records, ID conflicts (Replace Existing / Import as Copy / Cancel) and records requiring manual review. It has no storage dependency and performs no database writes, source mutations or deletions.
-- Migration itself is not enabled. The isolated Vault v2 design in `platform/STORAGE_ARCHITECTURE_DECISION.md` remains a proposal pending explicit review. Legacy databases, backup files and actual records remain untouched.
+- `platform/legacy-migration-preview.mjs` accepts only payloads already decrypted after successful unlock of the original source Vault.
+- The legacy ER adapter adds `legacyVaultDatabaseExists()` and `listSealedRecordMetadata()` to `storage.js`. It detects the existing database before opening it, returns only non-sensitive encrypted-envelope metadata and does not add a write or upgrade path to the legacy store.
+- The new UI reads only ER keys beginning `interview:`; private Guidance keys and other legacy payloads are not copied.
+- ER preview validates source-key/payload identity, CE/EOW module mapping, purpose/revision normalization, bank snapshots and adapter schema. Each source record requires explicit Import / Replace Existing / Import as Copy / Cancel selection.
+- `platform/legacy-migration-apply.mjs` prepares an immutable batch. Import as Copy assigns a secure new ID without mutating the source payload. Replace Existing preserves module, profile and creation identity.
+- Before commit, the operator must select a saved, password-encrypted Unified Vault backup. The commit verifies the archive password, checks that the backup's Vault metadata and sealed envelopes match the current destination and aborts if the destination has changed.
+- `platform/unified-vault.mjs` encrypts imported records and writes the batch plus a privacy-minimized migration ledger in one IndexedDB transaction. Duplicate migration IDs, duplicate target IDs, incompatible module identities, stale backups and unapproved resolutions are rejected.
+- MST preview validates each `interview:<id>` key and preserves `bank` and `settings` as separate auxiliary preview payloads. The commit preparer refuses to proceed while those auxiliary keys exist because their custom bank, archived IDs, revisions, private Guidance, overrides and settings do not yet have a dedicated encrypted retention path.
+- Automated migration tests use synthetic records only. No actual legacy database has been migrated. The ER source remains untouched, and MST commit remains gated.
