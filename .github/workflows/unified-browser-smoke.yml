@@ -60,7 +60,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unified-pwa-synthetic-report-pdfs
-          path: artifacts/*.pdf
+          path: artifacts/**/*.pdf
           if-no-files-found: warn
       - name: Stop local static server
         if: always()
