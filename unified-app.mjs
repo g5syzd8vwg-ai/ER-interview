@@ -994,7 +994,9 @@ function bindUI() {
   $("#legacy-migration-apply-form").addEventListener("submit", async event => {
     event.preventDefault();
     const button = $("#apply-legacy-migration");
+    const lockButton = $("#lock-button");
     button.disabled = true;
+    lockButton.disabled = true;
     $("#legacy-apply-message").textContent = "Verifying the pre-migration backup and committing the selected records atomically…";
     $("#legacy-apply-message").style.color = "";
     try {
@@ -1007,6 +1009,7 @@ function bindUI() {
       $("#legacy-apply-message").textContent = error.message || String(error);
       $("#legacy-apply-message").style.color = "#a33d3d";
     } finally {
+      lockButton.disabled = false;
       updateMigrationApplyAvailability();
     }
   });
