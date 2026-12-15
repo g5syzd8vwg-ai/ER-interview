@@ -1263,6 +1263,18 @@ function bindUI() {
     state.workspace.lock();
     state.activeRecord = null;
     state.activeAdapter = null;
+    // Remove candidate/interviewer values from the hidden document as well as application state.
+    $("#register-list").replaceChildren();
+    $("#register-search").value = "";
+    $("#register-count").textContent = "0 interviews";
+    $("#register-unavailable").textContent = "";
+    $("#editor-content").replaceChildren();
+    $("#editor-title").textContent = "Interview";
+    $("#editor-meta").textContent = "";
+    $("#editor-status").textContent = "";
+    $("#guidance-import-message").textContent = "";
+    renderMSTSignaturePreview();
+    $("#mst-signature-status").textContent = "Vault locked. Signature remains encrypted and will be reloaded after unlock.";
     $("#app-screen").hidden = true;
     $("#vault-screen").hidden = false;
     $("#lock-button").hidden = true;
