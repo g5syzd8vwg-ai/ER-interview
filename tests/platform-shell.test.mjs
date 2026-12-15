@@ -84,7 +84,9 @@ test("lifecycle protects immutable identity and only completes Draft records", a
   await assert.rejects(() => lifecycle.update(created.id, { module: "OTHER" }), /lifecycle-controlled/);
   const completed = await lifecycle.complete(created.id);
   assert.equal(completed.status, "Completed");
-  await assert.rejects(() => lifecycle.update(created.id, { notes: "blocked" }), /Only Draft/);
+  const edited = await lifecycle.update(created.id, { notes: "Updated after completion" });
+  assert.equal(edited.status, "Completed");
+  assert.equal(edited.notes, "Updated after completion");
   await assert.rejects(() => lifecycle.complete(created.id), /Only Draft/);
 });
 
@@ -102,4 +104,12 @@ test("lifecycle archives and restores records without changing business status",
   const restored = await lifecycle.unarchive(created.id);
   assert.equal(restored.status, "Completed");
   assert.equal(restored.archivedAt, null);
+  const edited = await lifecycle.update(created.id, { notes: "Updated after restore" });
+  assert.equal(edited.notes, "Updated after restore");
+  const archivedAgain = await lifecycle.archive(created.id);
+  await assert.rejects(
+    () => lifecycle.update(created.id, { notes: "must stay unchanged" }),
+    /Archived interviews must be unarchived/
+  );
+  assert.equal(archivedAgain.status, "Completed");
 });
