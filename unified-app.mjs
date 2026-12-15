@@ -74,6 +74,7 @@ const state = {
   privateGuidanceStatuses: null,
   mstSignatureDataUrl: null,
   legacySourceObjects: null,
+  legacyMSTSnapshot: null,
   legacyPreview: null,
   legacySourceDigest: "",
   legacyUnsupportedCount: 0
@@ -379,6 +380,7 @@ async function restoreWorkspaceBackup() {
 }
 
 async function inspectLegacyERVault() {
+  const originalPassphrase = $("#legacy-er-passphrase").value;
   $("#legacy-preview-message").textContent = "Checking for the existing Engine Department Vault…";
   $("#legacy-preview-message").style.color = "";
   $("#legacy-preview-results").hidden = true;
@@ -394,9 +396,8 @@ async function inspectLegacyERVault() {
   if (mode === "development") {
     legacyKey = await storage.unlockDevelopmentVault();
   } else if (mode === "production" || mode === "legacy") {
-    const passphrase = $("#legacy-er-passphrase").value;
-    if (!passphrase) throw new Error("Enter the original ER Vault passphrase.");
-    legacyKey = await storage.unlockVault(passphrase);
+    if (!originalPassphrase) throw new Error("Enter the original ER Vault passphrase.");
+    legacyKey = await storage.unlockVault(originalPassphrase);
   } else {
     throw new Error("The existing ER database has no recognized unlockable Vault metadata.");
   }
@@ -432,8 +433,36 @@ async function inspectLegacyERVault() {
     `Legacy ER Vault read-only preview complete. ${legacyObjects.length} interview record(s) decrypted in memory; no legacy data was changed.`;
 }
 
+async function inspectLegacyMSTVault() {
+  const originalPin = $("#legacy-mst-pin").value;
+  $("#legacy-mst-preview-message").textContent = "Checking for the existing Master Interview RC20 Vault…";
+  $("#legacy-mst-preview-message").style.color = "";
+  $("#legacy-preview-results").hidden = true;
+  clearLegacyMigrationMemory();
+  const reader = await import("./platform/legacy-mst-reader.mjs");
+  const snapshot = await reader.readLegacyMSTSnapshot(originalPin);
+  if (!snapshot) {
+    throw new Error("No existing Master Interview RC20 Vault database was found in this browser.");
+  }
+  const digestInput = JSON.stringify({
+    source: "MST",
+    sourceMetadata: snapshot.sourceMetadata,
+    entries: snapshot.entries
+  });
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(digestInput)));
+  state.legacySourceDigest = "sha256:" + [...digest].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  state.legacyMSTSnapshot = snapshot;
+  state.legacyPreview = await state.workspace.previewMSTMigration(snapshot);
+  state.legacyUnsupportedCount = 0;
+  renderLegacyERPreview();
+  $("#legacy-mst-pin").value = "";
+  $("#legacy-mst-preview-message").textContent =
+    `Legacy MST RC20 read-only preview complete. ${snapshot.sourceMetadata.interviewCount} interview record(s) and ${snapshot.sourceMetadata.entryCount - snapshot.sourceMetadata.interviewCount} auxiliary asset(s) decrypted in memory; no legacy data was changed.`;
+}
+
 function clearLegacyMigrationMemory() {
   state.legacySourceObjects = null;
+  state.legacyMSTSnapshot = null;
   state.legacyPreview = null;
   state.legacySourceDigest = "";
   state.legacyUnsupportedCount = 0;
@@ -443,6 +472,8 @@ function clearLegacyMigrationMemory() {
   $("#legacy-backup-file").value = "";
   $("#legacy-backup-passphrase").value = "";
   $("#legacy-er-passphrase").value = "";
+  $("#legacy-mst-pin").value = "";
+  $("#legacy-mst-preview-message").textContent = "";
 }
 function migrationActionLabel(value) {
   return ({
@@ -461,7 +492,11 @@ function renderLegacyERPreview() {
     `Ready: <strong>${preview.counts.ready}</strong>`,
     `Conflicts: <strong>${preview.counts.conflicts}</strong>`,
     `Needs review: <strong>${preview.counts.needsReview}</strong>`,
-    `Unsupported legacy schema: <strong>${state.legacyUnsupportedCount}</strong>`
+    `Unsupported legacy schema: <strong>${state.legacyUnsupportedCount}</strong>`,
+    ...(preview.source === "MST" ? [
+      `Legacy auxiliary assets to retain encrypted: <strong>${(preview.auxiliaryKeys || []).length}</strong>`,
+      `Source module: <strong>Master / Chief Officer</strong>`
+    ] : [])
   ].map(item => `<span>${item}</span>`).join("");
   const unsupported = state.legacyUnsupportedCount > 0;
   $("#legacy-preview-warning").hidden = !unsupported;
@@ -487,7 +522,7 @@ function renderLegacyERPreview() {
       ${item.reasons.length ? `<div class="migration-reasons">${esc(item.reasons.join(" "))}</div>` : ""}
     </article>`
   ).join("");
-  $("#legacy-migration-apply-form").hidden = preview.items.length === 0;
+  $("#legacy-migration-apply-form").hidden = preview.items.length === 0 && !(preview.auxiliaryKeys || []).length;
   updateMigrationApplyAvailability();
 }
 function updateMigrationApplyAvailability() {
@@ -505,8 +540,13 @@ function updateMigrationApplyAvailability() {
     state.legacyUnsupportedCount > 0;
 }
 async function commitLegacyERMigration() {
-  if (!state.legacyPreview || !state.legacySourceObjects) {
-    throw new Error("Read and preview the legacy ER Vault before committing a migration.");
+  const sourceReady = state.legacyPreview?.source === "ER"
+    ? Boolean(state.legacySourceObjects)
+    : state.legacyPreview?.source === "MST"
+      ? Boolean(state.legacyMSTSnapshot)
+      : false;
+  if (!state.legacyPreview || !sourceReady) {
+    throw new Error("Read and preview the selected legacy Vault before committing a migration.");
   }
   if (state.legacyUnsupportedCount > 0) {
     throw new Error("Unsupported legacy schema entries block this migration.");
@@ -522,7 +562,7 @@ async function commitLegacyERMigration() {
   const batch = await state.workspace.prepareLegacyMigration({
     preview: state.legacyPreview,
     resolutions,
-    migrationId: "ER-" + crypto.randomUUID(),
+    migrationId: state.legacyPreview.source + "-" + crypto.randomUUID(),
     sourceDigest: state.legacySourceDigest
   });
   const backupSource = await backupFile.text();
@@ -1223,6 +1263,16 @@ function bindUI() {
       $("#legacy-preview-message").style.color = "#a33d3d";
     } finally { button.disabled = false; }
   });
+  $("#preview-mst-migration").addEventListener("click", async () => {
+    const button = $("#preview-mst-migration");
+    button.disabled = true;
+    try {
+      await inspectLegacyMSTVault();
+    } catch (error) {
+      $("#legacy-mst-preview-message").textContent = error.message || String(error);
+      $("#legacy-mst-preview-message").style.color = "#a33d3d";
+    } finally { button.disabled = false; }
+  });
   $("#clear-legacy-preview").addEventListener("click", () => {
     clearLegacyMigrationMemory();
     $("#legacy-preview-message").textContent = "In-memory legacy preview cleared. The source ER Vault remains unchanged.";
@@ -1241,11 +1291,12 @@ function bindUI() {
     $("#legacy-apply-message").textContent = "Verifying the pre-migration backup and committing the selected records atomically…";
     $("#legacy-apply-message").style.color = "";
     try {
+      const source = state.legacyPreview?.source || "Legacy";
       const result = await commitLegacyERMigration();
       const summary =
-        `Migration committed: ${result.importedCount} imported, ${result.replacedCount} replaced, ${result.copiedCount} copied, ${result.skippedCount} skipped. Legacy ER source was not changed.`;
+        `${source} migration committed: ${result.importedCount} imported, ${result.replacedCount} replaced, ${result.copiedCount} copied, ${result.skippedCount} skipped; ${result.retainedAuxiliaryAssetCount} auxiliary asset(s) retained encrypted. Legacy ${source} source was not changed.`;
       $("#legacy-preview-message").textContent = summary;
-      showToast("Legacy ER migration committed and verified.");
+      showToast(source + " migration committed and verified.");
     } catch (error) {
       $("#legacy-apply-message").textContent = error.message || String(error);
       $("#legacy-apply-message").style.color = "#a33d3d";
