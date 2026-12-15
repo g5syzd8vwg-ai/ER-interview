@@ -70,6 +70,7 @@ const state = {
   dirty: false,
   toastTimer: null,
   initialized: false,
+  privateGuidance: {},
   legacySourceObjects: null,
   legacyPreview: null,
   legacySourceDigest: "",
@@ -145,6 +146,109 @@ function getPath(target, path) {
 }
 function readOnlyRecord(record) {
   return record.status === "Completed" || Boolean(record.archivedAt);
+}
+
+async function refreshPrivateGuidanceStatuses() {
+  const statuses = await state.workspace.listPrivateGuidanceStatus();
+  for (const status of statuses) {
+    const element = $("#guidance-status-" + status.moduleId.toLowerCase());
+    if (!element) continue;
+    if (status.imported) {
+      element.textContent =
+        `Encrypted in Vault: ${status.count} records · ${status.reviewStatus}`;
+      element.style.color = status.moduleId === "MST" ? "#8a6030" : "#3e6952";
+    } else if (status.invalid) {
+      element.textContent = "Stored private asset failed validation. Re-import the owner-held source package.";
+      element.style.color = "#a33d3d";
+    } else {
+      element.textContent = "Not imported in this Vault.";
+      element.style.color = "";
+    }
+  }
+}
+async function importPrivateGuidanceFile(moduleId, source) {
+  const result = await state.workspace.importPrivateGuidance(moduleId, source);
+  state.privateGuidance[moduleId] = await state.workspace.getPrivateGuidance(moduleId);
+  const element = $("#guidance-status-" + moduleId.toLowerCase());
+  element.textContent = `Encrypted in Vault: ${result.count} records · ${result.reviewStatus}`;
+  element.style.color = moduleId === "MST" ? "#8a6030" : "#3e6952";
+  $("#guidance-import-message").textContent =
+    moduleId === "MST"
+      ? "MST Guidance imported as an unapproved draft. It is not available for automatic assessment."
+      : moduleId + " private Guidance validated and encrypted in the separate Vault asset store.";
+  $("#guidance-import-message").style.color = "";
+  if (state.activeRecord?.module === moduleId) {
+    renderEditor(state.activeRecord, state.activeAdapter);
+  }
+  showToast(moduleId + " private Guidance encrypted in Vault.");
+}
+function guidanceValueMarkup(label, value) {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return `<div class="guidance-field"><strong>${esc(label)}</strong>${Object.entries(value).map(([key, item]) =>
+      `<p><b>${esc(key.replaceAll("_", " "))}:</b> ${esc(item)}</p>`
+    ).join("")}</div>`;
+  }
+  return `<div class="guidance-field"><strong>${esc(label)}</strong><p>${esc(value)}</p></div>`;
+}
+function privateGuidanceMarkup(record, questionId) {
+  const index = state.privateGuidance[record.module];
+  const entry = index?.get?.(questionId);
+  if (!entry) return "";
+  const fields = {
+    CE: [
+      ["Expected answer", entry.expected_answer],
+      ["Acceptable alternatives", entry.acceptable_alternatives],
+      ["Suggested follow-up", entry.suggested_follow_up],
+      ["Critical red flags", entry.critical_red_flags],
+      ["Key technical points", entry.key_technical_points],
+      ["Evaluation guidance", entry.evaluation_guidance]
+    ],
+    EOW: [
+      ["Expected answer", entry.expected_answer],
+      ["Acceptable alternatives", entry.acceptable_alternatives],
+      ["Suggested follow-up", entry.suggested_follow_up],
+      ["Critical red flags", entry.critical_red_flags],
+      ["Key technical points", entry.key_technical_points],
+      ["Evaluation guidance", entry.evaluation_guidance]
+    ],
+    OOW: [
+      ["Expected answer", entry.expected_answer],
+      ["Key points to verify", entry.key_points_to_verify],
+      ["Auditor hint", entry.auditor_hint],
+      ["Follow-up question", entry.follow_up_question],
+      ["Critical error / red flag", entry.critical_error_red_flag],
+      ["Reference", entry.reference]
+    ],
+    MST: [
+      ["Expected answer", entry.expectedAnswer],
+      ["Acceptable alternatives", entry.acceptableAlternatives],
+      ["Suggested follow-up", entry.suggestedFollowUp],
+      ["Critical red flags", entry.criticalRedFlags]
+    ]
+  }[record.module] || [];
+  const rankKey = String(record.candidate?.rank || "").toLowerCase().includes("fourth")
+    ? "fourth_engineer"
+    : String(record.candidate?.rank || "").toLowerCase().includes("third")
+      ? "third_engineer"
+      : String(record.candidate?.rank || "").toLowerCase().includes("second")
+        ? "second_engineer"
+        : "";
+  const resolvedFields = fields.map(([label, value]) => {
+    if (record.module === "EOW" && label === "Evaluation guidance" && rankKey && value?.[rankKey]) {
+      return [label + " — " + rankKey.replaceAll("_", " "), value[rankKey]];
+    }
+    return [label, value];
+  }).filter(([, value]) => value !== undefined && value !== null && value !== "");
+  if (!resolvedFields.length) return "";
+  const warning = record.module === "MST"
+    ? '<div class="guidance-review-warning">DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE. Professional review and current-Code applicability checks are required. Do not use this content to assign grades or conclusions.</div>'
+    : "";
+  return `<details class="guidance-detail">
+    <summary>Private Auditor Guidance — interviewer only</summary>
+    ${warning}
+    <div class="guidance-fields">${resolvedFields.map(([label, value]) => guidanceValueMarkup(label, value)).join("")}</div>
+    <p class="small-help">Private Guidance is stored separately from this interview and is excluded from candidate records and official PDF reports.</p>
+  </details>`;
 }
 
 async function loadSources() {
@@ -526,6 +630,7 @@ async function renderRegister() {
 
 async function renderDashboard() {
   populateRegisterProfileFilters();
+  await refreshPrivateGuidanceStatuses();
   $("#dashboard-view").hidden = false;
   $("#editor-view").hidden = true;
   await renderRegister();
@@ -672,6 +777,7 @@ function renderQuestionCard(record, adapter, snapshot, index, formNo = null) {
   const type = isMST ? "Question Bank snapshot" : questionTypeLabel(snapshot);
   const questionIdLabel = currentId + (isMST ? ` · ${snapshot.questionRevision || ""}` : "");
   const readOnly = readOnlyRecord(record);
+  const guidance = privateGuidanceMarkup(record, currentId);
   return `<details class="question-card" ${index < 2 ? "open" : ""}>
     <summary>
       <div class="question-top">
@@ -680,6 +786,7 @@ function renderQuestionCard(record, adapter, snapshot, index, formNo = null) {
       </div>
     </summary>
     <p class="question-text">${esc(currentText)}</p>
+    ${guidance}
     <div class="question-controls">
       <select data-question-replacement="${isMST ? formNo : snapshot.section_number}" ${readOnly ? "disabled" : ""}>
         <option value="">Select an approved replacement question…</option>
@@ -738,6 +845,7 @@ async function openEditor(id) {
   clearTimeout(state.saveTimer);
   const opened = await state.workspace.openInterview(id);
   if (!opened) throw new Error("Interview not found: " + id);
+  state.privateGuidance[opened.record.module] = await state.workspace.getPrivateGuidance(opened.record.module);
   renderEditor(opened.record, opened.adapter);
   $("#editor-view").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -1016,6 +1124,7 @@ function bindUI() {
   $("#lock-button").addEventListener("click", () => {
     clearTimeout(state.saveTimer);
     clearLegacyMigrationMemory();
+    state.privateGuidance = {};
     state.workspace.lock();
     state.activeRecord = null;
     state.activeAdapter = null;
