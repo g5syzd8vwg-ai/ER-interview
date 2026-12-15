@@ -54,6 +54,13 @@ jobs:
         run: |
           node --check tests/browser/unified-pwa-smoke.mjs
           node tests/browser/unified-pwa-smoke.mjs
+      - name: Upload synthetic report PDFs for visual QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-pwa-synthetic-report-pdfs
+          path: artifacts/*.pdf
+          if-no-files-found: warn
       - name: Stop local static server
         if: always()
         run: |
