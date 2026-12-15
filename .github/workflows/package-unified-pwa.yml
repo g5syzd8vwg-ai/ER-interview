@@ -69,6 +69,15 @@ jobs:
           mkdir -p dist/Unified-Seafarer-Interview
           cp unified.html dist/Unified-Seafarer-Interview/index.html
           cp manifest.webmanifest service-worker.js dist/Unified-Seafarer-Interview/
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('dist/Unified-Seafarer-Interview/manifest.webmanifest')
+          manifest = json.loads(p.read_text(encoding='utf-8'))
+          manifest['id'] = './index.html'
+          manifest['start_url'] = './index.html'
+          p.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')
+          PY
           cp unified-app.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
           cp -R data modules platform assets dist/Unified-Seafarer-Interview/
           cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js dist/Unified-Seafarer-Interview/
