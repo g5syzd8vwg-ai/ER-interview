@@ -113,10 +113,13 @@
           <div class="register-filters">
             <label class="search-field">Search<input id="register-search" type="search" placeholder="Candidate, interviewer, module or rank"></label>
             <label>Module<select id="filter-module"><option>All</option><option>CE</option><option>EOW</option><option>OOW</option><option>MST</option></select></label>
+            <label>Rank / profile<select id="filter-profile"><option value="All">All</option></select></label>
+            <label>Purpose<select id="filter-purpose"><option value="All">All</option></select></label>
             <label>Status<select id="filter-status"><option>All</option><option>Draft</option><option>Completed</option></select></label>
             <label>Archive<select id="filter-archive"><option>Active</option><option>Archived</option><option>All</option></select></label>
             <label>Interview date from<input id="filter-from" type="date"></label>
             <label>Interview date to<input id="filter-to" type="date"></label>
+            <label>Rows per page<select id="filter-page-size"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
           </div>
           <div class="register-summary"><span id="register-count">0 interviews</span><span id="register-unavailable"></span></div>
           <div id="register-list" class="register-list"><p class="muted">No interviews in this Vault.</p></div>
