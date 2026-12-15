@@ -31,7 +31,11 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     clock: () => new Date("2026-12-15T16:00:00.000Z"),
     reportRenderers: Object.fromEntries(["CE", "EOW", "OOW", "MST"].map(moduleId => [
       moduleId,
-      async record => ({ renderedFor: record.module, recordId: record.id })
+      async (record, options = {}) => ({
+        renderedFor: record.module,
+        recordId: record.id,
+        signatureIncluded: record.module === "MST" && Boolean(options.signatureDataUrl)
+      })
     ]))
   });
 
@@ -39,6 +43,13 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
   try {
     await workspace.createVault("synthetic-unified-vault-passphrase");
     assert.equal(workspace.isUnlocked, true);
+    const syntheticSignature = "data:image/png;base64,aGVsbG8=";
+    await workspace.setMSTInterviewerSignature(syntheticSignature);
+    assert.equal((await workspace.getMSTInterviewerSignature()).dataUrl, syntheticSignature);
+    await assert.rejects(
+      () => workspace.setMSTInterviewerSignature("data:image/jpeg;base64,aGVsbG8="),
+      /PNG data URL/
+    );
     assert.deepEqual(
       { initialized: (await workspace.getStatus()).initialized, unlocked: (await workspace.getStatus()).unlocked },
       { initialized: true, unlocked: true }
@@ -94,8 +105,14 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.equal(result.total, 1);
     assert.equal(result.entries[0].moduleId, "CE");
 
-    const report = await workspace.renderReport(records[3].id);
-    assert.deepEqual(report, { renderedFor: "MST", recordId: records[3].id });
+    const report = await workspace.renderReport(records[3].id, {
+      signatureDataUrl: (await workspace.getMSTInterviewerSignature()).dataUrl
+    });
+    assert.deepEqual(report, {
+      renderedFor: "MST",
+      recordId: records[3].id,
+      signatureIncluded: true
+    });
 
     await workspace.completeInterview(ce.id);
     assert.equal((await workspace.openInterview(ce.id)).record.status, "Completed");
@@ -107,8 +124,13 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
 
     await workspace.unlockVault("synthetic-unified-vault-passphrase");
     assert.equal((await workspace.register.snapshot()).indexedCount, 4);
+    assert.equal((await workspace.getMSTInterviewerSignature()).dataUrl, syntheticSignature);
     assert.equal(workspace.register.setQuery("synthetic candidate").total, 1);
 
+    const assetSnapshot = await workspace.repository.exportBackupSnapshot();
+    assert.equal(assetSnapshot.sealedPrivateAssets.length, 1);
+    assert.equal(JSON.stringify(assetSnapshot.sealedPrivateAssets).includes(syntheticSignature), false);
+    assert.equal(JSON.stringify(assetSnapshot.sealedPrivateAssets).includes("aGVsbG8="), false);
     const archive = await workspace.createBackup("synthetic-backup-passphrase");
     assert.equal(archive.includes("Synthetic Candidate"), false);
     const verified = await inspectUnifiedVaultBackup(archive, "synthetic-backup-passphrase");
