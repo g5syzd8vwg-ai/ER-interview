@@ -148,6 +148,41 @@
             <p id="backup-message" class="form-message" role="status" aria-live="polite"></p>
           </form>
         </section>
+        <section class="panel legacy-migration-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">LEGACY DATA TRANSFER</p><h2>Engine Department Vault Migration</h2>
+              <p class="muted">Reads the existing ER Vault after its original unlock. Source records are never changed or deleted. A current encrypted backup of this Unified Vault is required before commit.</p>
+            </div>
+          </div>
+          <div class="legacy-migration-controls">
+            <label for="legacy-er-passphrase">Existing ER Vault passphrase <span class="muted">(not required for Development Vault)</span>
+              <input id="legacy-er-passphrase" type="password" autocomplete="current-password" placeholder="Original ER Vault passphrase">
+            </label>
+            <button id="preview-er-migration" class="button button-secondary" type="button">Read Legacy ER Vault and Preview</button>
+            <p id="legacy-preview-message" class="form-message" role="status" aria-live="polite"></p>
+          </div>
+          <div id="legacy-preview-results" hidden>
+            <div id="legacy-preview-summary" class="migration-summary"></div>
+            <div id="legacy-preview-warning" class="readonly-note" hidden></div>
+            <div id="legacy-preview-items" class="migration-items"></div>
+            <form id="legacy-migration-apply-form" class="migration-apply-form">
+              <h3>Commit the selected migration</h3>
+              <p class="small-help">Create an encrypted Unified Vault backup using the Backup panel above. Save it outside this browser, then select that exact file here. The commit is refused if the Unified Vault has changed since that backup.</p>
+              <label for="legacy-backup-file">Verified pre-migration Unified Vault backup (.json)
+                <input id="legacy-backup-file" type="file" accept="application/json,.json" required>
+              </label>
+              <label for="legacy-backup-passphrase">Backup passphrase
+                <input id="legacy-backup-passphrase" type="password" minlength="12" required autocomplete="off">
+              </label>
+              <button id="apply-legacy-migration" class="button button-primary" type="submit" disabled>Validate Choices and Import Selected Records</button>
+              <p id="legacy-apply-message" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+          <div class="mst-migration-note">
+            <strong>MST RC20 migration remains gated.</strong>
+            <span>Its legacy Bank, revisions, private Guidance and Settings must first have a dedicated encrypted retention/import path. Interview records will not be transferred while those auxiliary assets would otherwise be left behind.</span>
+          </div>
+        </section>
       </section>
 
       <section id="editor-view" class="editor-view" hidden>
