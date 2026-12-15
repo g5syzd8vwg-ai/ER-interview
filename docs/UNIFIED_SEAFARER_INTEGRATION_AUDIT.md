@@ -266,3 +266,12 @@ CI run: [49579083504](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/run
 - No deployment or publication was made. GitHub Pages and `main` remain unchanged.
 
 The next safe implementation boundary is the common encrypted repository contract and read-only legacy migration adapters, followed by preview/validation and acceptance tests. Production UI activation must remain blocked until storage security, key management, backup/restore and migration rollback are verified.
+
+### Read-only legacy migration preview
+
+- `platform/legacy-migration-preview.mjs` accepts only payloads that the old Vault has already decrypted after a successful unlock.
+- ER preview accepts schema-version-1 CE/EOW sealed records, validates the metadata/payload identity, maps the legacy CE purpose label to the approved Newcomer/Promotion value, and applies current Form 001 revision metadata without rewriting the source payload.
+- MST preview accepts the decrypted RC20 Vault snapshot, validates each `interview:<id>` key against its payload ID and validates prepared records against the MST adapter.
+- MST `bank` and `settings` entries are retained in a separate auxiliary preview payload. That preserves archived question IDs, custom bank entries, revision history, active overrides, private Guidance and user settings for a later dedicated import path.
+- The preview reports ready records, ID conflicts (Replace Existing / Import as Copy / Cancel) and records requiring manual review. It has no storage dependency and performs no database writes, source mutations or deletions.
+- Migration itself is not enabled. The isolated Vault v2 design in `platform/STORAGE_ARCHITECTURE_DECISION.md` remains a proposal pending explicit review. Legacy databases, backup files and actual records remain untouched.
