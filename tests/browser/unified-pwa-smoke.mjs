@@ -392,6 +392,36 @@ try {
     assert.ok((await page.locator("#register-list").textContent()).includes(name));
   }
 
+  await page.locator("#backup-passphrase").fill("synthetic-backup-passphrase-2026");
+  await page.locator("#backup-passphrase-confirm").fill("synthetic-backup-passphrase-2026");
+  const [backupDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#create-backup").click()
+  ]);
+  const backupPath = "artifacts/synthetic-separate-profile-backup.json";
+  await backupDownload.saveAs(backupPath);
+  assert.ok((await fs.stat(backupPath)).size > 1000, "Encrypted browser backup must be generated.");
+
+  const restoreContext = await browser.newContext();
+  const restorePage = await restoreContext.newPage();
+  restorePage.on("pageerror", error => pageErrors.push(error.message));
+  await restorePage.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await restorePage.locator("#vault-restore-form").waitFor({ state: "visible" });
+  await restorePage.locator("#restore-file").setInputFiles(backupPath);
+  await restorePage.locator("#restore-backup-passphrase").fill("synthetic-backup-passphrase-2026");
+  await restorePage.locator("#restore-vault-passphrase").fill("synthetic-browser-vault-passphrase");
+  await restorePage.locator("#restore-vault-submit").click();
+  await restorePage.locator("#app-screen").waitFor({ state: "visible" });
+  await restorePage.locator("#register-list .register-row").first().waitFor({ state: "visible" });
+  assert.equal(await restorePage.locator("#register-list .register-row").count(), 4,
+    "Independent browser profile must restore all four synthetic module records.");
+  for (const name of names) {
+    await restorePage.locator("#register-search").fill(name);
+    await restorePage.waitForFunction(() => document.querySelectorAll("#register-list .register-row").length === 1);
+    assert.ok((await restorePage.locator("#register-list").textContent()).includes(name));
+  }
+  await restoreContext.close();
+
   const mobilePage = await context.newPage();
   await mobilePage.setViewportSize({ width: 390, height: 844 });
   mobilePage.on("pageerror", error => pageErrors.push(error.message));
@@ -425,7 +455,7 @@ try {
   await mobilePage.close();
 
   assert.deepEqual(pageErrors, [], "Browser runtime should not emit uncaught page errors.");
-  process.stdout.write("Unified PWA browser smoke test passed: CE, EOW, OOW, MST, mobile layout, autosave, replacement, editable completion, register, encrypted signature asset, encrypted persistence and lock/unlock.\n");
+  process.stdout.write("Unified PWA browser smoke test passed: CE, EOW, OOW, MST, mobile layout, autosave, replacement, editable completion, register, encrypted signature asset, encrypted persistence, lock/unlock and independent-profile encrypted backup/restore.\n");
 } finally {
   await context.close();
   await browser.close();
