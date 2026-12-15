@@ -22,3 +22,5 @@ jobs:
           node --check eow-report.js
           node --check storage.js
           node --check vault-backup.js
+      - name: Test encrypted backup format
+        run: node --test tests/vault-backup.test.mjs
