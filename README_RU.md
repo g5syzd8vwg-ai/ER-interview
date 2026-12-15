@@ -1,73 +1,115 @@
-# Engine Department Interview PWA — Phase 1
+# Engine Department Interview PWA
 
-## Статус
-Фаза 1 — интеграционный каркас и единое ядро. Это не финальная версия для проведения интервью и не замена CE/EOW исходных приложений.
+## Current release candidate
 
-## Что реализовано
-- Единая стартовая оболочка и явный выбор модуля CE или EOW до выбора должности/профиля.
-- Раздельные профили CE и EOW; Second Engineer не смешивается между модулями.
-- Раздельные публичные question bank JSON.
-- Исправлена метаинформация ревизий: CE Rev.2 / Dec.2026; EOW Rev.2 / 12-2026.
-- Из публичного EOW question bank удалены все `auditor_guidance`.
-- Локальный IndexedDB vault с AES-256-GCM, PBKDF2-HMAC-SHA-256 (650,000 итераций), случайной солью и IV.
-- Приватное руководство импортируется отдельным JSON и шифруется в vault; исходный JSON не включён в публикуемую папку.
-- Базовый PWA manifest и service worker.
+- Branch: `feature/production-vault-backup-restore`
+- Release candidate commit: `e40534781255fcada640b067b91d3db0a51a4d12` (Stage 3 acceptance work continues on this branch).
+- Unified interview workspace for Chief Engineer (CE) and Engine Watchkeeping Officer (EOW).
+- Local browser storage only. No server-side account or synchronization is configured.
+- Do not use real candidate data until browser acceptance, security review, backup/restore acceptance, and release approval are complete.
 
-## Важно: приватный источник EOW guidance
-Из исходного EOW question bank извлечён отдельный файл `EOW_Auditor_Guidance_PRIVATE_IMPORT_SOURCE.json` в каталоге `private-source` рядом с этой папкой сборки в рабочей среде. Он намеренно НЕ включён в ZIP для публикации. После создания vault импортируйте этот файл через блок **Auditor Guidance**. В production workflow этот исходник должен храниться отдельно с ограниченным доступом.
+## Modules and question banks
 
-## Запуск
-Разместить содержимое этой папки на HTTPS static hosting (например GitHub Pages). Для локальной проверки используйте локальный HTTP сервер; не открывайте `index.html` через `file://`, поскольку ES modules, IndexedDB и service worker требуют origin.
+| Module | Sections | Questions | Revision |
+|---|---:|---:|---|
+| CE | 14 | 700 | Form 001 CE - Rev.2 / Dec.2026 |
+| EOW | 9 | 662 | Form 001 EOW – Rev.2 / 12-2026 |
 
-## Ограничения Phase 1
-- Не реализованы создание/редактирование интервью, выбор вопросов, ранговая фильтрация, оценки, PDF и миграция записей.
-- Кнопка открытия модуля пока показывает проверенную сводку bank/profile; это каркас маршрутизации.
-- CE private Auditor Guidance отсутствует в исходном ZIP; необходим отдельный утверждённый приватный источник для импорта и тестирования.
-- Passphrase вводится локально; серверной аутентификации и синхронизации нет.
-- Это технический прототип. До использования с реальными кандидатскими данными необходимы security review, тестирование восстановления и проверка на целевых браузерах.
+CE interview profiles: Chief Engineer initial, Second Engineer initial, promotion to Second Engineer, promotion to Chief Engineer.
 
-## Сохранение исходников
-Оригинальные ZIP CE и EOW не изменялись. В этой сборке используются копии question bank с указанными метаисправлениями и удалением EOW guidance из публичного файла.
+EOW interview profiles: Second, Third, and Fourth Engineer watchkeeping.
 
+EOW sections 8–9 retain rank-specific eligibility:
+- Second Engineer: questions 01–50
+- Third Engineer: questions 51–100
+- Fourth Engineer: questions 101–150
 
-## Приватный Auditor Guidance — отдельное хранилище CE и EOW
+CE selection uses active approved questions. EOW selection uses the module bank and applies the rank ranges in sections 8–9.
 
-Реализованы два независимых импорта:
-- **CE**: `CE-PRIVATE-AUDITOR-GUIDANCE`, 700 записей, диапазон `CE-01.01`–`CE-14.50`.
-- **EOW**: `engine_interview_private_guidance_import_v1`, 662 записи.
+## Interview lifecycle
 
-После разблокировки Vault загрузите соответствующий JSON в карточку CE или EOW. Перед записью приложение проверяет структуру, дублирующиеся ID, принадлежность каждого ID соответствующему публичному Question Bank, точное совпадение текста вопросов для CE, наличие шести полей Guidance и полное покрытие банка без пропусков или лишних ID. Для EOW дополнительно проверяется наличие rank-specific Evaluation Guidance для Fourth, Third и Second Engineer.
+- Create an interview with one eligible question per section.
+- Replace a question only within its section and eligible rank range.
+- Replacing a question clears only that question's comment and evaluation.
+- Enter candidate details, previous contracts, experience, comments, evaluations, conclusion, and remarks.
+- Save Draft manually; autosave is enabled.
+- Mark Completed; completed interviews remain editable.
+- Interview register separates In progress and Completed / Past interviews.
+- Interview records are encrypted in the local IndexedDB Vault.
 
-Данные сохраняются отдельно под ключами `private-guidance-CE` и `private-guidance-EOW` и шифруются AES-256-GCM внутри локального Vault. Исходные приватные JSON не включаются в публичный ZIP и не копируются в `data/`.
+## Auditor Guidance
 
-**Ревизия CE:** приватный источник содержит метаданные `Rev.2 / Dec.2027` и `FORM-001-CE-REV2-2027-12`. Для интеграции применяется утверждённая ревизия `Rev.2 / Dec.2026`; исходные 700 Guidance-записей не переписываются. Исходная ревизия сохраняется в зашифрованных метаданных.
+Private CE and EOW Auditor Guidance are imported separately into the unlocked Vault. Guidance is not part of the public question-bank JSON files and is not included in the public PWA package.
 
-**Ревизия EOW:** `Form 001 EOW Rev.2 / 12-2026`.
+- CE guidance import expects the approved `CE-PRIVATE-AUDITOR-GUIDANCE` format and validates all 700 question IDs and question text.
+- EOW guidance import expects `engine_interview_private_guidance_import_v1`, validates all 662 IDs, required guidance fields, and rank-specific evaluation guidance.
+- Stored records use separate encrypted IDs: `private-guidance-CE` and `private-guidance-EOW`.
 
-## Phase 3 — жизненный цикл интервью
+Keep the original private guidance JSON files in an access-controlled location. Do not commit them to this public repository or include them in a distributable ZIP.
 
-Phase 3 добавляет создание и редактирование интервью CE/EOW, журнал сохранённых записей, ручное сохранение Draft, статус Completed (запись остаётся редактируемой), автосохранение и удаление записи.
+## Vault security and data preservation
 
-- CE: одна случайная активная утверждённая запись из каждого из 14 разделов; комментарий и оценка по каждому выбранному вопросу. Сохраняются поля кандидата, три предыдущих контракта, опыт, внутренний/внешний опыт, общая оценка, заключение, Remarks и данные интервьюера.
-- EOW: один вопрос из каждого из 9 разделов. Для разделов 8–9 применяются исходные диапазоны: Second Engineer 01–50, Third Engineer 51–100, Fourth Engineer 101–150. При смене должности пересматриваются только вопросы разделов 8–9, если текущий ID не входит в новый диапазон.
-- Замена вопроса доступна только внутри того же раздела и допустимого диапазона должности. При замене очищаются комментарий и оценка только заменённого вопроса.
-- Вопросы и Guidance остаются раздельными: публичные банки не содержат Guidance; Guidance показывается из зашифрованного Vault только в интерфейсе интервьюера.
-- Интервью шифруются в том же IndexedDB Vault. Структура и идентификатор существующего Vault не меняются.
+### Development Vault
 
-Phase 3 не включает официальные PDF, зашифрованный JSON Backup/Restore и перенос записей из старых CE/EOW приложений. До завершения последующих фаз использовать тестовые записи, не заменяя рабочие исходные приложения.
+Development mode stores the random AES-256-GCM master key locally in IndexedDB under `development-key`. This is a development convenience, not production-grade protection. Do not store real candidate data in Development mode.
 
-Отчёт проверок: `PHASE3_VALIDATION_REPORT.json`.
+### Production Vault
 
+Production migration wraps the existing random master key using a passphrase-derived AES-256-GCM key (PBKDF2-HMAC-SHA-256, 650,000 iterations). The existing encrypted interview and guidance records are verified before migration and are not re-encrypted. The metadata update and deletion of the development key occur in one IndexedDB transaction.
 
-## Phase 3.1 — прокручиваемый журнал интервью
+Use a strong, unique passphrase of at least 12 characters. If the passphrase is lost and no valid backup is available, local encrypted records may become unrecoverable.
 
-Журнал разделён на две независимые области: **In progress** (Draft и другие незавершённые записи) и **Completed / Past interviews**. Каждая область имеет собственную вертикальную прокрутку и ограниченную высоту (340 px на широком экране, 280 px на узком). Заголовки и счётчики остаются вне прокручиваемой области. Это не ограничивает число сохраняемых интервью и не меняет структуру/шифрование записей. Обе группы сохраняют действия Open / Edit и Delete.
+### Encrypted JSON backup and restore
 
+- Backup uses PBKDF2-HMAC-SHA-256 (650,000 iterations) and AES-256-GCM.
+- The archive contains encrypted Vault records and the master key only inside authenticated ciphertext.
+- Store the backup file and its passphrase separately.
+- Restore verifies the archive password, authentication tag, master key, and every encrypted record before writing.
+- Restore is permitted only into an empty browser Vault. The target metadata and records are written in one transaction; existing data is not overwritten.
+- The current import safety limit is 100 MB.
 
-## Development mode — пароль Vault временно отключён
+A successful automated test is not a substitute for a user-controlled backup and restore rehearsal in separate browser profiles.
 
-В этой сборке для разработки убран обычный экран ввода passphrase. Кнопка **Open development workspace** открывает локальное рабочее пространство без повторного ввода пароля. Для нового development Vault генерируется случайный AES-256-GCM ключ; ключ сохраняется в IndexedDB в открытом виде под `development-key`, поэтому это НЕ production-защита. Данные остаются локальными в браузере и не синхронизируются с сервером. Не используйте эту сборку для реальных персональных данных кандидатов.
+## PDF reports
 
-Если в IndexedDB обнаружен прежний password-protected Vault без development key, приложение предложит один раз ввести старый passphrase. После успешной проверки ключ сохраняется локально для дальнейшего входа без пароля; зашифрованные записи и Guidance не перешифровываются и не удаляются. Если старый Vault не обнаружен, приложение создаёт новый development Vault. Отсутствие старой записи `meta/vault` может означать, что приложение открыто на другом origin/профиле браузера; эта сборка не может восстановить данные из другого origin.
+The application has separate CE and EOW report generators using the shared print engine.
 
-Для возврата к production-режиму потребуется отдельная миграция ключа: нельзя просто удалить `development-key`, иначе доступ к данным, созданным в development mode, будет потерян.
+- CE report footer: `Form 001 CE - Rev.2 / Dec.2026`; 3-page A4 portrait layout.
+- EOW report footer: `Form 001 EOW – Rev.2 / 12-2026`; 2-page A4 portrait layout.
+- Reports use the embedded Intercrewing logo and Times New Roman print styling.
+- PDF generation opens a print window; allow pop-ups for the application origin.
+
+Final visual acceptance of the generated PDFs in target browsers/printers remains a release gate. Automated syntax and Vault tests do not validate pagination or print rendering.
+
+## Installation, network, and offline limitations
+
+Serve the application from an HTTPS origin or a local HTTP development server. Do not open `index.html` through `file://`; ES modules and IndexedDB require an origin.
+
+**Offline support is currently disabled.** The current development build removes existing Service Worker registrations and caches to prevent stale code. The current manifest has no application icons. The stylesheet also imports web fonts from Google Fonts. Therefore:
+- do not claim offline operation or installability acceptance;
+- do not rely on cached assets for operational use;
+- restore and validate a production Service Worker, icons, and local font strategy before declaring PWA/offline readiness.
+
+## Automated checks and release status
+
+The CI workflows currently perform JavaScript syntax checks, JSON validation, Vault cryptography/lifecycle tests, and source-package creation.
+
+The latest Vault test run passed all 6 tests:
+- encrypted backup round-trip, including synthetic private Guidance;
+- wrong backup passphrase rejected;
+- tampered ciphertext rejected;
+- unsupported archive version rejected;
+- malformed JSON rejected;
+- Development → Production → encrypted backup → restore lifecycle, including refusal to overwrite a non-empty target.
+
+The PWA source ZIP was built and uploaded as a GitHub Actions artifact.
+
+**Not yet accepted:** real-browser UI regression, restore in a separate browser profile, CE/EOW end-to-end interview workflows, visual PDF pagination, mobile layout, and production Service Worker/offline behavior.
+
+Do not merge to `main`, deploy, or enter production candidate data until the Stage 3 acceptance report records the required browser checks as PASS and the release is explicitly approved.
+
+## Development and test notes
+
+- The automated lifecycle test uses synthetic CE/EOW interviews, synthetic Guidance, and a synthetic interviewer profile.
+- The tests use `fake-indexeddb` under Node.js; they do not simulate browser UI, print rendering, service-worker lifecycle, or actual browser download behavior.
+- The current Vault database name and version remain `engine-dept-interview-phase1`, version 1. Existing Vault data must not be reset or deleted as part of acceptance.
