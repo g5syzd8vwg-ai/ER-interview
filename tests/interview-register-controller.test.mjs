@@ -62,3 +62,28 @@ test("controller refreshes register after archive and unarchive", async () => {
   controller.setQuery("", {archive:"Active"});
   assert.equal(controller.query().total,1);
 });
+
+test("controller exposes only sanitized unavailable placeholders for recovery review", async () => {
+  const valid = fixture();
+  const controller = createInterviewRegisterController({
+    registry: { get: () => null },
+    repository: {
+      async listAll() {
+        return [{
+          id: "broken-record",
+          module: "UNKNOWN",
+          candidate: { name: "Sensitive Candidate Name", passport: "DO-NOT-EXPOSE" },
+          payloadSecret: "private-payload"
+        }];
+      }
+    },
+    lifecycle: valid.controller
+  });
+  const snapshot = await controller.unlock();
+  assert.equal(snapshot.unavailableCount, 1);
+  assert.equal(snapshot.unavailableEntries.length, 1);
+  assert.equal(snapshot.unavailableEntries[0].id, "broken-record");
+  assert.equal(snapshot.unavailableEntries[0].candidateDisplayName, "Unavailable record");
+  assert.equal("payloadSecret" in snapshot.unavailableEntries[0], false);
+  assert.equal("candidate" in snapshot.unavailableEntries[0], false);
+});
