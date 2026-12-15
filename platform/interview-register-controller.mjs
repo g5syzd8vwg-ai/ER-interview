@@ -60,6 +60,7 @@ export function createInterviewRegisterController({ registry, repository, lifecy
       assertUnlocked();
       return Object.freeze({
         indexedCount, unavailableCount, totalStoredEntries: entries.length,
+        unavailableEntries: Object.freeze(entries.filter(entry => entry.unavailable)),
         searchText, filters,
         result: queryInterviewRegister(entries, { ...filters, search: searchText })
       });
