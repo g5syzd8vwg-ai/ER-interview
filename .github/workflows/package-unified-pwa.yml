@@ -6,6 +6,8 @@ on:
     branches: ['unified-seafarer-integration-audit']
     paths:
       - 'unified.html'
+      - 'manifest.webmanifest'
+      - 'service-worker.js'
       - 'unified-app.mjs'
       - 'unified.css'
       - 'data/**'
@@ -66,12 +68,16 @@ jobs:
           set -euo pipefail
           mkdir -p dist/Unified-Seafarer-Interview
           cp unified.html dist/Unified-Seafarer-Interview/index.html
+          cp manifest.webmanifest service-worker.js dist/Unified-Seafarer-Interview/
           cp unified-app.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
           cp -R data modules platform assets dist/Unified-Seafarer-Interview/
           cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js dist/Unified-Seafarer-Interview/
           mkdir -p dist/Unified-Seafarer-Interview/docs
           cp docs/UNIFIED_PWA_USER_GUIDE_RU.md dist/Unified-Seafarer-Interview/docs/
           test -f dist/Unified-Seafarer-Interview/index.html
+          test -f dist/Unified-Seafarer-Interview/manifest.webmanifest
+          test -f dist/Unified-Seafarer-Interview/service-worker.js
+          test -f dist/Unified-Seafarer-Interview/assets/unified-app-icon.svg
           test -f dist/Unified-Seafarer-Interview/modules/ce/adapter.mjs
           test -f dist/Unified-Seafarer-Interview/modules/eow/adapter.mjs
           test -f dist/Unified-Seafarer-Interview/modules/oow/adapter.mjs
