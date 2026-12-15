@@ -1,0 +1,144 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const baseUrl = process.env.UNIFIED_PWA_BASE_URL || "http://127.0.0.1:4173/unified.html";
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+const page = await context.newPage();
+const pageErrors = [];
+page.on("pageerror", error => pageErrors.push(error.message));
+
+async function visible(selector) {
+  await page.locator(selector).waitFor({ state: "visible", timeout: 15000 });
+}
+async function waitSaved() {
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#save-status")?.textContent || "";
+    return status.startsWith("Saved ");
+  }, { timeout: 10000 });
+}
+async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
+  await page.locator(`.module-button[data-module="${moduleId}"]`).click();
+  await visible("#selection-panel");
+  await page.locator("#profile-select").selectOption(profileId);
+  if (moduleId === "MST" && rank) {
+    await page.locator("#rank-select").selectOption(rank);
+    const purpose = await page.locator("#purpose-select").inputValue();
+    assert.equal(purpose, rank === "Master" ? "Newcomer" : "Promotion");
+  }
+  await page.locator("#create-interview").click();
+  await visible("#editor-view");
+  const name = `Synthetic ${moduleId}${rank ? " " + rank : ""}`;
+  await page.locator('[data-path="candidate.name"]').fill(name);
+  if (fieldPath) await page.locator(`[data-path="${fieldPath}"]`).fill(`Synthetic field check — ${moduleId}`);
+  const comment = page.locator('textarea[data-path$=".comment"], textarea[data-path$="comment"]');
+  if (await comment.count()) await comment.first().fill(`Synthetic comment — ${moduleId}`);
+  const grade = page.locator('select[data-path$=".evaluation"], select[data-path$=".grade"]');
+  if (await grade.count()) await grade.first().selectOption("Good");
+  await waitSaved();
+
+  if (moduleId === "CE") {
+    const priorQuestion = await page.locator(".question-card").first().locator(".question-text").textContent();
+    await page.locator('[data-question-random="1"]').click();
+    await page.waitForFunction(() => {
+      const field = document.querySelector('textarea[data-path="questions[0].comment"]');
+      const gradeField = document.querySelector('select[data-path="questions[0].evaluation"]');
+      return field?.value === "" && gradeField?.value === "";
+    }, { timeout: 10000 });
+    const newQuestion = await page.locator(".question-card").first().locator(".question-text").textContent();
+    assert.notEqual(newQuestion, priorQuestion, "CE random replacement should select a different question.");
+  }
+
+  if (moduleId === "CE") {
+    await page.locator("#complete-interview").click();
+    await visible("#editor-readonly-note");
+  }
+
+  await page.locator("#editor-back").click();
+  await visible("#dashboard-view");
+  const row = page.locator("#register-list .register-row").filter({ hasText: name });
+  await row.waitFor({ state: "visible", timeout: 15000 });
+  await row.locator('[data-open-record]').click();
+  await visible("#editor-view");
+  assert.equal(await page.locator('[data-path="candidate.name"]').inputValue(), name);
+  if (fieldPath) {
+    assert.equal(
+      await page.locator(`[data-path="${fieldPath}"]`).inputValue(),
+      `Synthetic field check — ${moduleId}`
+    );
+  }
+  await page.locator("#editor-back").click();
+  await visible("#dashboard-view");
+  return name;
+}
+
+try {
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await visible("#vault-form");
+  await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
+  await page.locator("#vault-submit").click();
+  await visible("#app-screen");
+
+  const names = [];
+  names.push(await createAndEdit({
+    moduleId: "CE",
+    profileId: "CE_INITIAL",
+    fieldPath: "experienceAssessment[0].remarks"
+  }));
+  names.push(await createAndEdit({
+    moduleId: "EOW",
+    profileId: "2E_WATCH",
+    fieldPath: "experience[0]"
+  }));
+  names.push(await createAndEdit({
+    moduleId: "OOW",
+    profileId: "OOW_SECOND_OFFICER",
+    fieldPath: "interviewPoints[0].comments"
+  }));
+  names.push(await createAndEdit({
+    moduleId: "MST",
+    profileId: "MST_RANK_SELECTION",
+    rank: "Chief Officer",
+    fieldPath: "initial.shipType"
+  }));
+
+  const rows = page.locator("#register-list .register-row");
+  assert.equal(await rows.count(), 4, "Register should contain all four synthetic module records.");
+
+  // Verify candidate names are not persisted in plaintext IndexedDB envelopes.
+  const sealedRecords = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("unified-seafarer-interview");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const values = await new Promise((resolve, reject) => {
+      const tx = db.transaction("sealedRecords", "readonly");
+      const request = tx.objectStore("sealedRecords").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return values;
+  });
+  assert.equal(sealedRecords.length, 4);
+  const serializedEnvelopes = JSON.stringify(sealedRecords);
+  for (const name of names) assert.equal(serializedEnvelopes.includes(name), false);
+
+  await page.locator("#lock-button").click();
+  await visible("#vault-form");
+  await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
+  await page.locator("#vault-submit").click();
+  await visible("#app-screen");
+  for (const name of names) {
+    await page.locator("#register-search").fill(name);
+    await page.waitForFunction(() => document.querySelectorAll("#register-list .register-row").length === 1);
+    assert.ok((await page.locator("#register-list").textContent()).includes(name));
+  }
+
+  assert.deepEqual(pageErrors, [], "Browser runtime should not emit uncaught page errors.");
+  process.stdout.write("Unified PWA browser smoke test passed: CE, EOW, OOW, MST, autosave, replacement, completion, register, encrypted persistence and lock/unlock.\n");
+} finally {
+  await context.close();
+  await browser.close();
+}
