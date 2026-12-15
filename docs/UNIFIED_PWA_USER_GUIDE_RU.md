@@ -47,7 +47,7 @@ Unified PWA не обновляет и не удаляет эти источни
 
 Draft автоматически сохраняется. Completed и Archived записи открываются только для чтения. Архивация обратима и не является удалением. Перед изменениями архивированную запись нужно восстановить.
 
-PDF формируется через renderer соответствующего модуля. Визуальная проверка PDF на реальном браузере и сравнение со всеми утверждёнными бумажными формами ещё не завершены.
+PDF формируется через renderer соответствующего модуля. Автоматизированный Chromium smoke-test на синтетических данных проверяет работу всех четырёх модулей, но не оценивает геометрию печатной страницы. Визуальная проверка PDF и сравнение со всеми утверждёнными бумажными формами ещё не завершены.
 
 ## 5. Interview Register
 
@@ -72,7 +72,7 @@ Backup содержит уже зашифрованные записи Unified V
 4. Введите исходный пароль Vault, который был использован для создания данного Vault.
 5. Дождитесь проверки и восстановления.
 
-Для восстановления нужны **оба пароля**. Restore отклоняется, если целевая база не пуста. Существующие записи не перезаписываются. Проверка отдельного браузерного профиля и отдельной установки браузера ещё должна быть выполнена в acceptance-тестах.
+Для восстановления нужны **оба пароля**. Restore отклоняется, если целевая база не пуста. Существующие записи не перезаписываются. Автоматические тесты проверяют restore в изолированном состоянии IndexedDB; отдельная ручная проверка в другом реальном профиле/установке браузера остаётся открытой.
 
 ## 7. Перенос старых интервью ER — Preview first
 
@@ -106,13 +106,19 @@ OOW legacy PWA storage в аудированном исходном пакете
 ## 9. Ограничения текущей сборки
 
 - `unified.html` доступен только в рабочей ветке; это не published Pages release.
-- Не подключены приватные Auditor Guidance хранилища CE/EOW/OOW/MST. Public Question Banks не используются как источник приватного Guidance.
+- Приватные Auditor Guidance CE/EOW/OOW/MST подключены через отдельный импорт, проверку покрытия/соответствия и зашифрованные Vault assets. Guidance не помещается в публичные Question Banks, записи кандидатов или Form 001 PDF. MST Guidance остаётся DRAFT / NOT APPROVED FOR OPERATIONAL RELIANCE.
 - ER preview/commit реализованы; MST import остаётся заблокирован при наличии auxiliary assets.
-- Не выполнены real-browser visual QA, проверки печати A4, PDF page-by-page comparison, мобильная приёмка и отдельный browser-profile restore rehearsal.
+- Chromium browser smoke-test прошёл: создание/повторное открытие интервью CE, EOW, OOW, MST; ввод и autosave; замена вопроса и сброс оценки; завершение CE; поиск в реестре; lock/unlock; проверка, что имена кандидатов не находятся в plaintext IndexedDB envelope. Это не заменяет cross-browser visual QA, проверки печати A4, PDF page-by-page comparison, мобильную приёмку и отдельный browser-profile restore rehearsal.
 - Threat model и независимый security review Vault, backup/restore и миграции не завершены.
-- Service Worker, offline cache и installability acceptance для новой точки входа не завершены.
+- Для локальной проверки собирается отдельный ZIP через `package-unified-pwa.yml`. Запуск — через локальный HTTP server, инструкции в `UNIFIED_PWA_README_RU.md`. Service Worker, offline cache и installability acceptance для новой точки входа не завершены.
 - Не использовать реальные конфиденциальные данные кандидатов до отдельного письменного допуска после security и operational acceptance.
 
-## 10. Основные правила сохранности
+## 10. Автоматизированная проверка и пакет
+
+- Unit/integration CI: [Run #157](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615618989) — 92 теста, 0 ошибок.
+- Browser CI: [Unified PWA browser smoke Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49616198006) — Chromium smoke-test SUCCESS.
+- Source package: [Unified PWA package Run #2](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615212567) — архив создан как GitHub Actions artifact; он не является Pages deployment.
+
+## 11. Основные правила сохранности
 
 Не удалять старые ER/MST базы. Не передавать публично backup-файлы или пароли. Не публиковать plaintext экспорт интервью, Guidance или candidate data. Не включать в production ни одну ветку только на основании успешного CI: требуется полная функциональная, визуальная и security-приёмка.
