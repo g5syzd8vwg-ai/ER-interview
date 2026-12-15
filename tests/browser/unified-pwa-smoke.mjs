@@ -247,6 +247,11 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
 
 try {
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  assert.ok(csp && csp.includes("default-src 'self'") && csp.includes("object-src 'none'") && csp.includes("script-src 'self'"),
+    "Unified PWA must ship the restrictive baseline Content Security Policy");
+  const inlineScripts = await page.locator("script:not([src])").count();
+  assert.equal(inlineScripts, 0, "Unified PWA must not rely on inline JavaScript under the CSP");
   await visible("#vault-form");
   await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await page.locator("#vault-submit").click();
