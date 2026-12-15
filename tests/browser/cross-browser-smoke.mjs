@@ -40,7 +40,7 @@ try {
     await page.locator("#profile-select").selectOption(item.profile);
     if (item.rank) {
       await page.locator("#rank-select").selectOption(item.rank);
-      assert.equal(await page.locator("#purpose-select").inputValue(), "promotion");
+      assert.equal(await page.locator("#purpose-select").inputValue(), "Promotion");
     }
     await page.locator("#create-interview").click();
     await visible("#editor-view");
