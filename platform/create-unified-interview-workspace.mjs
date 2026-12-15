@@ -10,6 +10,11 @@ import { createSeafarerModuleRegistry } from "./create-seafarer-module-registry.
 import { createUnifiedVaultRepository } from "./unified-vault.mjs";
 import { createInterviewLifecycle } from "./interview-lifecycle.mjs";
 import { createInterviewRegisterController } from "./interview-register-controller.mjs";
+import {
+  createUnifiedVaultBackup,
+  inspectUnifiedVaultBackup,
+  restoreUnifiedVaultBackup
+} from "./unified-vault-backup.mjs";
 
 export function createUnifiedInterviewWorkspace({
   questionBanks,
@@ -57,6 +62,25 @@ export function createUnifiedInterviewWorkspace({
     async getStatus() {
       assertOpen();
       return repository.getStatus();
+    },
+
+    async createBackup(passphrase) {
+      assertOpen();
+      return createUnifiedVaultBackup(repository, passphrase);
+    },
+
+    async restoreBackup(source, backupPassphrase, vaultPassphrase) {
+      assertOpen();
+      if (repository.isUnlocked) throw new Error("Lock the Vault before restoring a backup.");
+      const verified = await inspectUnifiedVaultBackup(source, backupPassphrase);
+      const result = await restoreUnifiedVaultBackup(repository, verified, vaultPassphrase);
+      try {
+        await register.unlock();
+      } catch (error) {
+        repository.lock();
+        throw error;
+      }
+      return Object.freeze({ ...result, backupCreatedAt: verified.createdAt });
     },
 
     async createVault(passphrase) {
