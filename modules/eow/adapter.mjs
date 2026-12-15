@@ -383,7 +383,8 @@ export function createEOWAdapter({
           name: "",
           idNumber: "",
           vessel: "",
-          ...(isObject(initialData.candidate) ? clone(initialData.candidate) : {})
+          ...(isObject(initialData.candidate) ? clone(initialData.candidate) : {}),
+          rank: profile.rank
         },
         contracts: Array.isArray(initialData.contracts)
           ? clone(initialData.contracts)
@@ -402,7 +403,8 @@ export function createEOWAdapter({
           completedByName: "",
           completedByPosition: "",
           completedByDate: todayFromTimestamp(now),
-          ...(isObject(initialData.interviewDetails) ? clone(initialData.interviewDetails) : {})
+          ...(isObject(initialData.interviewDetails) ? clone(initialData.interviewDetails) : {}),
+          purpose: resolvedPurpose
         }
       };
       await validateRecord(record);
