@@ -71,6 +71,7 @@ const state = {
   toastTimer: null,
   initialized: false,
   privateGuidance: {},
+  privateGuidanceStatuses: null,
   legacySourceObjects: null,
   legacyPreview: null,
   legacySourceDigest: "",
@@ -150,6 +151,7 @@ function readOnlyRecord(record) {
 
 async function refreshPrivateGuidanceStatuses() {
   const statuses = await state.workspace.listPrivateGuidanceStatus();
+  state.privateGuidanceStatuses = statuses;
   for (const status of statuses) {
     const element = $("#guidance-status-" + status.moduleId.toLowerCase());
     if (!element) continue;
@@ -169,6 +171,7 @@ async function refreshPrivateGuidanceStatuses() {
 async function importPrivateGuidanceFile(moduleId, source) {
   const result = await state.workspace.importPrivateGuidance(moduleId, source);
   state.privateGuidance[moduleId] = await state.workspace.getPrivateGuidance(moduleId);
+  state.privateGuidanceStatuses = null;
   const element = $("#guidance-status-" + moduleId.toLowerCase());
   element.textContent = `Encrypted in Vault: ${result.count} records · ${result.reviewStatus}`;
   element.style.color = moduleId === "MST" ? "#8a6030" : "#3e6952";
@@ -630,7 +633,7 @@ async function renderRegister() {
 
 async function renderDashboard() {
   populateRegisterProfileFilters();
-  await refreshPrivateGuidanceStatuses();
+  if (state.privateGuidanceStatuses === null) await refreshPrivateGuidanceStatuses();
   $("#dashboard-view").hidden = false;
   $("#editor-view").hidden = true;
   await renderRegister();
@@ -845,7 +848,12 @@ async function openEditor(id) {
   clearTimeout(state.saveTimer);
   const opened = await state.workspace.openInterview(id);
   if (!opened) throw new Error("Interview not found: " + id);
-  state.privateGuidance[opened.record.module] = await state.workspace.getPrivateGuidance(opened.record.module);
+  try {
+    state.privateGuidance[opened.record.module] = await state.workspace.getPrivateGuidance(opened.record.module);
+  } catch (error) {
+    state.privateGuidance[opened.record.module] = null;
+    showToast("Private Guidance is unavailable for this module: " + error.message, true);
+  }
   renderEditor(opened.record, opened.adapter);
   $("#editor-view").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -1170,6 +1178,7 @@ function bindUI() {
     clearTimeout(state.saveTimer);
     clearLegacyMigrationMemory();
     state.privateGuidance = {};
+    state.privateGuidanceStatuses = null;
     state.workspace.lock();
     state.activeRecord = null;
     state.activeAdapter = null;
