@@ -93,7 +93,7 @@ test("Import as Copy assigns a new ID without mutating the preview source record
   assert.deepEqual(record, before);
 });
 
-test("MST migration is blocked while legacy auxiliary assets lack a retention path", async () => {
+test("MST auxiliary bank and settings are retained as encrypted-only migration assets, never activated", async () => {
   const registry = makeRegistry();
   const profile = registry.resolveProfile("MST", "MST_RANK_SELECTION");
   const record = await registry.get("MST").createDraft({
@@ -102,10 +102,55 @@ test("MST migration is blocked while legacy auxiliary assets lack a retention pa
     initialData: { rank: "Master" },
     now: "2026-12-15T10:00:00.000Z"
   });
+  const bankPayload = {
+    revision: "legacy-r7",
+    customQuestions: [{ id: "custom-1", text: "Synthetic legacy question" }],
+    archivedIds: ["10.76"],
+    privateGuidance: { "10.1": { expectedAnswer: "Synthetic only" } }
+  };
+  const settingsPayload = { theme: "dark", randomSelection: false, interviewer: "Synthetic" };
   const preview = {
     source: "MST",
     readOnly: true,
     auxiliaryKeys: ["bank", "settings"],
+    auxiliary: { bank: bankPayload, settings: settingsPayload },
+    items: [{
+      ...item(record),
+      source: "MST",
+      sourceKey: "interview:" + record.id,
+      moduleId: "MST"
+    }]
+  };
+  const batch = await prepareLegacyMigrationBatch({
+    preview,
+    resolutions: { [record.id]: "import" },
+    registry,
+    migrationId: "mst-migration-test",
+    sourceDigest: "sha256:mst-test",
+    idFactory: () => "copy-mst"
+  });
+  assert.equal(batch.counts.retainedAuxiliaryAssetCount, 2);
+  assert.deepEqual(batch.auxiliaryAssets.map(asset => asset.id), [
+    "legacy-mst-retained:bank",
+    "legacy-mst-retained:settings"
+  ]);
+  assert.equal(batch.auxiliaryAssets[0].payload.activation, "retained_only_not_applied");
+  assert.deepEqual(batch.auxiliaryAssets[0].payload.retainedPayload, bankPayload);
+  assert.deepEqual(batch.auxiliaryAssets[1].payload.retainedPayload, settingsPayload);
+});
+
+test("MST migration refuses incomplete or unsupported auxiliary retention previews", async () => {
+  const registry = makeRegistry();
+  const profile = registry.resolveProfile("MST", "MST_RANK_SELECTION");
+  const record = await registry.get("MST").createDraft({
+    profile,
+    purpose: "Newcomer",
+    initialData: { rank: "Master" },
+    now: "2026-12-15T10:00:00.000Z"
+  });
+  const base = {
+    source: "MST",
+    readOnly: true,
     items: [{
       ...item(record),
       source: "MST",
@@ -114,11 +159,19 @@ test("MST migration is blocked while legacy auxiliary assets lack a retention pa
     }]
   };
   await assert.rejects(() => prepareLegacyMigrationBatch({
-    preview,
+    preview: { ...base, auxiliaryKeys: ["bank"], auxiliary: {} },
     resolutions: { [record.id]: "import" },
     registry,
-    migrationId: "mst-migration-test",
+    migrationId: "mst-migration-incomplete",
     sourceDigest: "sha256:mst-test",
     idFactory: () => "copy-mst"
-  }), /Bank, revisions, private Guidance and settings/);
+  }), /incomplete or contains unsupported/);
+  await assert.rejects(() => prepareLegacyMigrationBatch({
+    preview: { ...base, auxiliaryKeys: ["private-guidance"], auxiliary: { "private-guidance": {} } },
+    resolutions: { [record.id]: "import" },
+    registry,
+    migrationId: "mst-migration-unsupported",
+    sourceDigest: "sha256:mst-test",
+    idFactory: () => "copy-mst"
+  }), /incomplete or contains unsupported/);
 });
