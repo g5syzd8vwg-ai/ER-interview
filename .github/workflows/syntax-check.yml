@@ -49,6 +49,7 @@ jobs:
           node --check platform/create-unified-interview-workspace.mjs
           node --check platform/unified-vault-backup.mjs
           node --check platform/legacy-migration-preview.mjs
+          node --check platform/legacy-migration-apply.mjs
           node --check tests/legacy-migration-preview.test.mjs
           node --check modules/ce/adapter.mjs
           node --check modules/eow/adapter.mjs
