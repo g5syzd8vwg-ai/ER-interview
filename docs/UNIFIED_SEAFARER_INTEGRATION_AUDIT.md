@@ -252,7 +252,7 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 ### Validation checkpoint
 
-Latest verified unit/integration CI: [Run #225](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290576) — **104 tests passed, 0 failed**. Real-browser Chromium acceptance: [Browser Run #63](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290334) — desktop, 390px mobile viewport, PWA installability and independent-profile backup/restore.
+Latest verified unit/integration CI: [Run #228](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894203) — **104 tests passed, 0 failed**. Real-browser Chromium acceptance: [Browser Run #67](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894386) — desktop, 390px mobile viewport, PWA installability and independent-profile backup/restore.
 
 ### Not yet implemented / not yet authorized for production use
 
@@ -287,7 +287,7 @@ The original MST report engine source and original Form 001 JPEG page scans have
 
 - Added `tests/browser/unified-pwa-smoke.mjs` and `.github/workflows/unified-browser-smoke.yml`. The test serves the branch source over local HTTP and drives Chromium through the actual `unified.html` entry point using only synthetic candidate data.
 - Browser Run #51 completed successfully: [49626699130](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626699130). It exercises all four modules, autosave, replacement, editable completion, register search, encrypted signature asset, lock/unlock, original MST JPEG decoding and PDF generation, verifies no legacy MST database is created when absent, and checks dashboard/editor overflow at a 390px mobile viewport.
-- Unit/integration Run #225 passed all 104 tests: [49629290576](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290576).
+- Unit/integration Run #228 passed all 104 tests: [49629894203](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894203).
 - Added `.github/workflows/package-unified-pwa.yml` and `UNIFIED_PWA_README_RU.md`. Package Run #44 succeeded and produced the updated standalone source ZIP as a GitHub Actions artifact: [49629018007](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626954974). The package workflow validates the required Unified entry point, four public Question Banks, four adapters, private Guidance validators, Vault services, original MST PDF source/JPEG assets and Russian operating guide before creating the ZIP. Private Guidance data is not included.
 - This package is intended for local HTTP testing only. It is not a Pages deployment and does not change `main`.
 - The Unified workspace exposes `listRetainedMSTAuxiliary()` and `getRetainedMSTAuxiliary()` for future controlled review/import of the encrypted legacy assets. Retrieval is blocked while the Vault is locked. The assets remain inactive and are included in complete encrypted backups.
@@ -319,8 +319,17 @@ The original MST report engine source and original Form 001 JPEG page scans have
 
 ## Final browser recovery acceptance — 15 December 2026
 
-- Browser Run #63: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290334) — **passed**. Chromium created a synthetic four-module encrypted Vault backup, downloaded it, opened a separate browser context with a clean IndexedDB profile, restored the backup using separate backup and Vault passphrases, and verified all four records by register search.
+- Browser Run #63: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290334) — **passed**. Final post-documentation regression Run #67: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894386) — **passed**. Chromium created a synthetic four-module encrypted Vault backup, downloaded it, opened a separate browser context with a clean IndexedDB profile, restored the backup using separate backup and Vault passphrases, and verified all four records by register search.
 - Browser Run #62: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629217701) — **passed**. Verified PWA manifest, standalone display mode and active service worker.
-- Full CI Run #225: **104 tests passed, 0 failed**.
+- Full CI Run #228: **104 tests passed, 0 failed**.
 - Package Run #46: [GitHub Actions](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629217739) — **passed**. Standalone package includes manifest, icon, online-only service worker and the corrected `index.html` start URL.
 - The ZIP was downloaded from the build artifact, extracted, verified with `unzip -t`, and the inner standalone ZIP was independently verified. No real candidate data was used.
+
+
+## Final branch checkpoint — 15 December 2026
+
+- Branch head: `6edfa020ca118aab35be7108934236bc61f736d2`.
+- Latest syntax/storage/migration/module CI Run #228: **104/104 passed**.
+- Latest Chromium browser acceptance Run #67: **passed**, including the four modules, generated PDF reports, PWA registration, mobile layout and separate-profile encrypted backup/restore.
+- Latest standalone package Run #50: **passed**; its downloaded inner ZIP was integrity-tested and retained as the handoff package.
+- Production release is intentionally not authorized by this technical completion. Outstanding owner-dependent gates are independent security/threat-model review, cross-browser validation beyond Chromium and explicit approval before any real candidate or legacy production data migration.
