@@ -40,6 +40,18 @@
           <button id="vault-submit" class="button button-primary" type="submit">Unlock Vault</button>
           <p id="vault-message" class="form-message" role="status" aria-live="polite"></p>
         </form>
+        <form id="vault-restore-form" class="vault-form restore-vault-form" hidden>
+          <p class="eyebrow">RESTORE EXISTING VAULT</p>
+          <label for="restore-file">Encrypted Unified Vault backup (.json)</label>
+          <input id="restore-file" type="file" accept="application/json,.json" required>
+          <label for="restore-backup-passphrase">Backup passphrase</label>
+          <input id="restore-backup-passphrase" type="password" minlength="12" required autocomplete="off">
+          <label for="restore-vault-passphrase">Original Vault passphrase</label>
+          <input id="restore-vault-passphrase" type="password" minlength="12" required autocomplete="off">
+          <button id="restore-vault-submit" class="button button-secondary" type="submit">Verify and Restore Backup</button>
+          <p id="restore-vault-message" class="form-message" role="status" aria-live="polite"></p>
+          <p class="small-help">Restore is permitted only in a new, empty browser Vault. Both passphrases are required.</p>
+        </form>
         <div class="security-note">
           <strong>Important</strong>
           <span>This is an isolated development workspace. Do not enter real candidate data until the security review, backup/restore and migration acceptance are complete.</span>
@@ -126,6 +138,15 @@
         </section>
         <section class="panel guidance-notice">
           <div><p class="eyebrow">PRIVATE INTERVIEWER MATERIAL</p><h2>Auditor Guidance</h2><p class="muted">Private Guidance is intentionally not exposed in this workspace yet. It will be connected only through a separate encrypted interviewer-only store. No Guidance is loaded from public Question Banks or shown to candidates.</p></div>
+        </section>
+        <section class="panel backup-panel">
+          <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Keep the backup passphrase and original Vault passphrase separately.</p></div>
+          <form id="backup-form" class="backup-form">
+            <label for="backup-passphrase">New backup passphrase<input id="backup-passphrase" type="password" minlength="12" required autocomplete="new-password"></label>
+            <label for="backup-passphrase-confirm">Confirm backup passphrase<input id="backup-passphrase-confirm" type="password" minlength="12" required autocomplete="new-password"></label>
+            <button id="create-backup" class="button button-secondary" type="submit">Create Encrypted Backup</button>
+            <p id="backup-message" class="form-message" role="status" aria-live="polite"></p>
+          </form>
         </section>
       </section>
 
