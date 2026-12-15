@@ -312,6 +312,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.equal(retainedJson.includes("Synthetic retained question"), false);
     assert.equal(retainedJson.includes("Synthetic legacy interviewer"), false);
     assert.equal((await workspace.repository.listMigrationLedger()).length, 2);
+    const postMigrationArchive = await workspace.createBackup("synthetic-post-migration-backup-passphrase");
 
     await assert.rejects(
       () => inspectUnifiedVaultBackup(archive, "wrong-synthetic-backup-passphrase"),
@@ -334,14 +335,24 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
       /Vault restore verification failed/
     );
     const restored = await restoredWorkspace.restoreBackup(
-      archive,
-      "synthetic-backup-passphrase",
+      postMigrationArchive,
+      "synthetic-post-migration-backup-passphrase",
       "synthetic-unified-vault-passphrase"
     );
-    assert.equal(restored.recordCount, 4);
-    assert.equal((await restoredWorkspace.register.snapshot()).indexedCount, 4);
+    assert.equal(restored.recordCount, 7);
+    assert.equal((await restoredWorkspace.register.snapshot()).indexedCount, 7);
     assert.equal(restoredWorkspace.register.setQuery("synthetic candidate").total, 1);
+    const restoredAuxiliary = await restoredWorkspace.listRetainedMSTAuxiliary();
+    assert.deepEqual(restoredAuxiliary.map(asset => asset.sourceKey).sort(), ["bank", "settings"]);
+    assert.deepEqual(
+      (await restoredWorkspace.getRetainedMSTAuxiliary("bank")).payload.retainedPayload,
+      legacyBank
+    );
     restoredWorkspace.lock();
+    await assert.rejects(
+      () => restoredWorkspace.getRetainedMSTAuxiliary("bank"),
+      /Unlock the Unified Vault/
+    );
     await assert.rejects(
       () => restoredWorkspace.restoreBackup(
         archive,
