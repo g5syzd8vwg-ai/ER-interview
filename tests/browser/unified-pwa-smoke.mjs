@@ -152,8 +152,14 @@ try {
   for (const name of names) assert.equal(serializedEnvelopes.includes(name), false);
   assert.equal(serializedEnvelopes.includes("data:image/png"), false);
 
+  await page.locator("#register-search").fill("Synthetic");
   await page.locator("#lock-button").click();
   await visible("#vault-form");
+  const lockedMarkup = await page.locator("#register-list").textContent();
+  for (const name of names) assert.equal(lockedMarkup.includes(name), false);
+  assert.equal(await page.locator("#register-search").inputValue(), "");
+  assert.equal(await page.locator("#editor-content").textContent(), "");
+  assert.equal(await page.locator("#mst-signature-preview img").count(), 0);
   await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
