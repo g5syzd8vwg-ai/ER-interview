@@ -129,6 +129,9 @@ jobs:
         if: always()
         run: |
           if [ -f /tmp/unified-package-http.pid ]; then kill "$(cat /tmp/unified-package-http.pid)" || true; fi
+      - name: Package standalone PWA
+        run: |
+          cd dist
           zip -qr Unified-Seafarer-Interview-PWA.zip Unified-Seafarer-Interview
       - uses: actions/upload-artifact@v4
         with:
