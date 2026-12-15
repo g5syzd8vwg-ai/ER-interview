@@ -135,6 +135,35 @@ export function createUnifiedInterviewWorkspace({
       });
     },
 
+    async listRetainedMSTAuxiliary() {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before listing retained MST legacy assets.");
+      const metadata = await repository.listPrivateAssetMetadata();
+      return Object.freeze(metadata
+        .filter(asset => asset.id === "legacy-mst-retained:bank" || asset.id === "legacy-mst-retained:settings")
+        .map(asset => Object.freeze({
+          sourceKey: asset.id.slice("legacy-mst-retained:".length),
+          updatedAt: asset.updatedAt,
+          encrypted: true,
+          activation: "retained_only_not_applied"
+        })));
+    },
+
+    async getRetainedMSTAuxiliary(sourceKey) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before reading retained MST legacy assets.");
+      if (!["bank", "settings"].includes(sourceKey)) throw new Error("Unknown retained MST auxiliary source key.");
+      const asset = await repository.getPrivateAsset("legacy-mst-retained:" + sourceKey);
+      if (!asset) return null;
+      if (asset.module !== "MST" || asset.schemaVersion !== 1 ||
+          asset.payload?.format !== "UNIFIED-LEGACY-MST-AUXILIARY-RETENTION" ||
+          asset.payload?.sourceKey !== sourceKey ||
+          asset.payload?.activation !== "retained_only_not_applied") {
+        throw new Error("Retained MST auxiliary asset metadata is invalid.");
+      }
+      return asset;
+    },
+
     async getPrivateGuidance(moduleId) {
       assertOpen();
       if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before loading private Guidance.");
