@@ -193,7 +193,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 
 - Preview entry: `platform/dashboard-preview.html`; stylesheet and behavior are isolated in `platform/dashboard-preview.css` and `platform/dashboard-preview.mjs`.
 - The page loads `platform/module-manifest.json` and renders Department → Module → Rank/Profile → Purpose selections.
-- MST rank options are presented as Master and Chief Officer choices under one MST module; CO remains an alias for Chief Officer in manifest metadata.
+- MST rank options are presented as Master and Chief Officer choices under one MST module. The English display label is **CO — Chief Officer**; no Cyrillic alias is stored.
 - EOW and MST purpose labels use the audited source terminology Newcomer / Promotion. OOW uses Initial / Promotion as a separate selector for each of its two rank profiles. CE retains its four explicit source profiles.
 - This is a navigation prototype only. It does not read or modify IndexedDB/Vault, candidate records, question banks, private Guidance, interview history or PDF output. It does not alter `index.html`, `app.js` or the production entry point.
 - The preview has not yet passed real-browser visual and interaction acceptance. It must not be treated as a deployable production dashboard.
@@ -213,7 +213,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 - Added checks for EOW rank and Newcomer/Promotion purpose labels.
 - Added checks for the four CE source profiles.
 - Added checks for one MST module with two rank choices and Newcomer/Promotion purposes.
-- CI Run #37 exposed a stale MST test assertion that still expected the removed Cyrillic alias. The manifest and test source were subsequently aligned; the corrected test run is pending.
+- CI Run #37 exposed a stale MST test assertion that still expected the removed Cyrillic alias. The manifest and test source were aligned; Run #38 passed.
 
 ## 14. Interview Register foundation
 
@@ -221,4 +221,8 @@ These are menu/profile architecture decisions only. They do not authorize change
 - Added `platform/interview-register.mjs` as a pure in-memory projection/query service. It accepts only already-decrypted records supplied after Vault unlock; it does not access IndexedDB, localStorage, legacy stores or network services.
 - Candidate/interviewer metadata exists only in the ephemeral projection. Failed projections are isolated as unavailable entries without copying decrypted payload fields.
 - Added synthetic-data tests for cross-module projection, identity validation, privacy isolation, search, filters, archive visibility, sorting and pagination.
-- The register is not connected to the production dashboard, storage, migration or report pipeline. The module adapter contract and lifecycle archive methods still require integration and acceptance.
+- `projectRegisterEntry(record)` is now a required module-adapter method, enforced by the registry. It must return a minimal projection from a validated, decrypted record.
+- The lifecycle coordinator now provides reversible `archive(id)` and `unarchive(id)` operations. Archive metadata is independent of Draft / Completed business status; archived records cannot be edited or completed until restored.
+- Register and lifecycle tests use synthetic data only. The pure query/projection test suite passed in CI Run #43; the combined adapter-contract and archive lifecycle suite is being checked in Run #46.
+- No CE/EOW/OOW/MST production adapter implementations currently exist in this A2 foundation, so the registry contract is enforced but module-specific projection logic remains an A3/A4 integration task.
+- The register is not connected to the production dashboard, storage, migration or report pipeline. No legacy store is read or changed.
