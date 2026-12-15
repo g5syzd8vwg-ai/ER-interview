@@ -118,7 +118,7 @@
 | Master | Master Initial; Chief Officer Promotion | Form scope explicit; RC20 rank and purpose fields exist, but require exact profile mapping before menu implementation |
 | CO | Owner confirms mapping to Chief Officer | Treat CO as the Chief Officer position within the MST module; do not create a separate Question Bank or independent module solely for this label |
 
-## 4. Unified module interface (target contract; not yet implemented)
+## 4. Unified module interface (implemented contract)
 
 Each adapter must independently provide:
 - `moduleId`, department, display label, source/form revision, profile manifest;
@@ -133,7 +133,7 @@ Each adapter must independently provide:
 
 Shared platform services may provide navigation, register/search, common lifecycle orchestration, encrypted storage primitives, backup/restore framework and neutral print utilities. They must not own or override module question selection, eligibility, scoring, conclusion or form layout.
 
-## 5. Cross-cutting target architecture
+## 5. Cross-cutting implemented architecture
 
 1. **Unified shell:** dashboard, department/module/profile routing, interview register, search and common navigation.
 2. **Common lifecycle service:** create/open/edit, autosave, Draft/Completed, archive/register and deletion controls.
@@ -155,7 +155,7 @@ Shared platform services may provide navigation, register/search, common lifecyc
 - Treat `engine-dept-interview-phase1` and Master RC20 storage as separate legacy sources requiring separate migration adapters.
 - Master RC20's four-digit PIN security is insufficient as the target unified security design.
 
-## 7. ER release blockers inherited by any reuse
+## 7. ER release blockers inherited by any reuse — current disposition
 
 Historical ER Stage 3 findings were subsequently addressed by the Unified branch: Chromium browser tests now cover four module workflows, PDF generation, mobile layout, manifest/service-worker registration and independent browser-profile backup/restore. Offline use remains intentionally unsupported. Cross-browser functional acceptance in Firefox and WebKit has passed; pixel-level print comparison and independent security review remain open. The baseline remains **pre-release**, not production-accepted.
 
@@ -254,7 +254,7 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 Latest verified unit/integration CI: [Run #237](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929539) — **108 tests passed, 0 failed**. Real-browser report acceptance: [Browser Run #75](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929663) — Chromium and WebKit, desktop/mobile, PDF and independent-profile backup/restore. Firefox/WebKit module acceptance: [Cross-browser Run #4](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929520).
 
-### Not yet implemented / not yet authorized for production use
+### Implemented but not yet authorized for production use
 
 - A working Dashboard and four module-specific editors now exist at `unified.html`, `unified-app.mjs` and `unified.css` on this branch. They are not wired into the published root entry point.
 - The new UI includes profile/purpose selection, Interview Register search/filter/pagination, archive/restore, module-specific question replacement, manual assessments, autosave, completion and module-specific report dispatch. **Completed remains editable**, matching the source applications and Integration Specification v1.1; Archived remains read-only until restored.
