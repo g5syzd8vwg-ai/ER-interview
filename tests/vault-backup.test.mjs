@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { webcrypto } from 'node:crypto';
 
-globalThis.crypto = webcrypto;
+if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
 globalThis.btoa ??= value => Buffer.from(value, 'binary').toString('base64');
 globalThis.atob ??= value => Buffer.from(value, 'base64').toString('binary');
 
