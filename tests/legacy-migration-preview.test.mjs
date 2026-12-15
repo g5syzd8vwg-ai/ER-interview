@@ -160,6 +160,78 @@ test("MST migration preview preserves Bank and Settings as separate encrypted au
   assert.equal(preview.targetWritePerformed, false);
 });
 
+test("MST migration preserves custom approved legacy question snapshots without activating them", async () => {
+  const registry = makeRegistry();
+  const record = await makeLegacyMST(registry);
+  const legacyQuestion = {
+    id: "1.99",
+    section: 1,
+    text: "Synthetic approved legacy custom question retained exactly.",
+    revision: 2,
+    approved: true,
+    active: false
+  };
+  record.sections["1"] = {
+    questionId: legacyQuestion.id,
+    questionText: legacyQuestion.text,
+    questionRevision: legacyQuestion.revision,
+    comment: "Synthetic historical comment",
+    grade: "Good"
+  };
+  const legacyBank = {
+    questions: [legacyQuestion],
+    archivedIds: [],
+    revisions: {},
+    reservedIds: { "1": ["1.99"] },
+    activeOverrides: {},
+    guidance: {}
+  };
+  const snapshot = {
+    schemaVersion: 1,
+    entries: {
+      ["interview:" + record.id]: record,
+      bank: legacyBank
+    }
+  };
+  const preview = await previewMSTMigration({ snapshot, registry });
+  assert.equal(preview.counts.ready, 1);
+  const prepared = preview.items[0].preparedRecord;
+  assert.deepEqual(prepared.legacyQuestionSnapshots["1"], {
+    source: "legacy-bank",
+    approved: true,
+    id: "1.99",
+    text: legacyQuestion.text,
+    revision: 2
+  });
+  assert.equal(await registry.get("MST").validateRecord(prepared), true);
+  const replacement = registry.get("MST").eligibleQuestions(1)[0];
+  const updated = await registry.get("MST").replaceQuestion(prepared, 1, replacement.id);
+  assert.equal(updated.legacyQuestionSnapshots, undefined);
+  assert.equal(updated.sections["1"].questionId, replacement.id);
+});
+
+test("MST rank-purpose aliases are normalized only for approved pairs; unsupported legacy ranks require review", async () => {
+  const registry = makeRegistry();
+  const chiefOfficer = await makeLegacyMST(registry, "promotion");
+  chiefOfficer.candidate.rank = "Chief officer";
+  const promotionToMaster = await makeLegacyMST(registry, "promotion");
+  promotionToMaster.candidate.rank = "promotion to Master";
+  const preview = await previewMSTMigration({
+    snapshot: {
+      schemaVersion: 1,
+      entries: {
+        ["interview:" + chiefOfficer.id]: chiefOfficer,
+        ["interview:" + promotionToMaster.id]: promotionToMaster
+      }
+    },
+    registry
+  });
+  assert.equal(preview.items[0].status, "ready");
+  assert.equal(preview.items[0].preparedRecord.candidate.rank, "Chief Officer");
+  assert.equal(preview.items[1].status, "needs_review");
+  assert.match(preview.items[1].reasons.join(" "), /rank\/purpose combination/);
+});
+
 test("MST migration preview preserves conflicts and flags invalid/incomplete old interviews without inventing defaults", async () => {
   const registry = makeRegistry();
   const valid = await makeLegacyMST(registry, "promotion");
