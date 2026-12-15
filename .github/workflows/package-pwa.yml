@@ -16,7 +16,8 @@ on:
       - 'manifest.webmanifest'
       - 'service-worker.js'
       - 'data/**'
-      - 'README_RU.md'\n      - 'STAGE3_ACCEPTANCE_REPORT.md'
+      - 'README_RU.md'
+      - 'STAGE3_ACCEPTANCE_REPORT.md'
       - '.github/workflows/package-pwa.yml'
 jobs:
   package:
