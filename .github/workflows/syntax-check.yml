@@ -4,6 +4,9 @@ on:
     branches: [main, 'feature/production-vault-backup-restore', 'unified-seafarer-integration-audit']
     paths:
       - 'app.js'
+      - 'unified.html'
+      - 'unified.css'
+      - 'unified-app.mjs'
       - 'ce-report.js'
       - 'eow-report.js'
       - 'oow-report.js'
@@ -29,6 +32,7 @@ jobs:
       - name: Check JavaScript modules
         run: |
           node --check app.js
+          node --check unified-app.mjs
           node --check ce-report.js
           node --check eow-report.js
           node --check oow-report.js
@@ -62,6 +66,7 @@ jobs:
           node --check tests/mst-guidance.test.mjs
           node --check tests/mst-report.test.mjs
           node --check tests/seafarer-module-registry.test.mjs
+          node --check tests/unified-workspace.test.mjs
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
       - name: Test storage, lifecycle and all module adapters
