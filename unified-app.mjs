@@ -1407,3 +1407,9 @@ function bindUI() {
 
 bindUI();
 initialize();
+
+// Register the online-only Service Worker from the same-origin module context.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js")
+    .catch(error => console.warn("PWA service worker registration failed", error)));
+}
