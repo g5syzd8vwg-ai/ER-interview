@@ -83,6 +83,7 @@ async function preparePageText(pdf,commands,images){
  return {ready,images:outImages};
 }
 const imagePlacement=(n,x,yTop,w,h)=>`q ${w} 0 0 ${h} ${x} ${(H-yTop-h).toFixed(1)} cm /${n} Do Q`;
+const whiteout=(x,yTop,w,h)=>`q 1 1 1 rg ${x} ${(H-yTop-h).toFixed(1)} ${w} ${h} re f Q`;
 const line=(x1,y1,x2,y2)=>`${x1} ${(H-y1).toFixed(1)} m ${x2} ${(H-y2).toFixed(1)} l S`;
 const rectify=(x,y,w,h)=>`${x} ${(H-y-h).toFixed(1)} ${w} ${h} re S`;
 async function loadJpg(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Missing official form assets');let b=new Uint8Array(await r.arrayBuffer());let im=await createImageBitmap(new Blob([b],{type:'image/jpeg'}));return{bytes:b,w:im.width,h:im.height};}
@@ -314,6 +315,15 @@ export async function buildPDF(interview,options={}){const pdf=new PDF();const b
    commands[i].unshift(imagePlacement('ImSig',548-width,562.6,width,height));
   }
   commands[i].unshift(imagePlacement('Im0',0,0,W,H));
+  if(i===0){
+   // The approved Unified MST report omits the two legacy "TO BE COMPLETED
+   // BY RECRUITING MANAGER" red labels from the original scan. Whiteout only
+   // those text lines; preserve the surrounding table borders and form layout.
+   commands[i].splice(1,0,
+    whiteout(84,154,162,10),
+    whiteout(84,280,162,10)
+   );
+  }
   const prepared=await preparePageText(pdf,commands[i],images);
   pdf.page(bg,prepared.ready,prepared.images);
  }
