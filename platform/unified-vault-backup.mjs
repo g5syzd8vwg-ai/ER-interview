@@ -55,16 +55,21 @@ async function deriveKey(passphrase, salt, cryptoProvider) {
     ["encrypt", "decrypt"]
   );
 }
-function validateSnapshot(snapshot, envelopeRecordCount) {
+function validateSnapshot(snapshot, envelopeRecordCount, privateAssetCount = undefined) {
   if (!isObject(snapshot) ||
       snapshot.format !== "UNIFIED-SEAFARER-VAULT-SNAPSHOT" ||
       snapshot.version !== 1 ||
       !isObject(snapshot.vaultMeta) ||
-      !Array.isArray(snapshot.sealedRecords)) {
+      !Array.isArray(snapshot.sealedRecords) ||
+      (snapshot.sealedPrivateAssets !== undefined && !Array.isArray(snapshot.sealedPrivateAssets))) {
     throw new Error("Backup payload is not a supported Unified Vault snapshot.");
   }
   if (snapshot.sealedRecords.length !== envelopeRecordCount) {
     throw new Error("Backup record count does not match the encrypted payload.");
+  }
+  const actualPrivateAssetCount = (snapshot.sealedPrivateAssets || []).length;
+  if (privateAssetCount !== undefined && actualPrivateAssetCount !== privateAssetCount) {
+    throw new Error("Backup private asset count does not match the encrypted payload.");
   }
   return snapshot;
 }
@@ -86,7 +91,8 @@ export async function createUnifiedVaultBackup(repository, passphrase, {
   }
   validatePassphrase(passphrase);
   const snapshot = await repository.exportBackupSnapshot();
-  validateSnapshot(snapshot, snapshot.sealedRecords.length);
+  const privateAssetCount = (snapshot.sealedPrivateAssets || []).length;
+  validateSnapshot(snapshot, snapshot.sealedRecords.length, privateAssetCount);
 
   const salt = cryptoProvider.getRandomValues(new Uint8Array(16));
   const iv = cryptoProvider.getRandomValues(new Uint8Array(12));
@@ -106,6 +112,7 @@ export async function createUnifiedVaultBackup(repository, passphrase, {
     cipher: UNIFIED_BACKUP_CIPHER,
     createdAt,
     recordCount: snapshot.sealedRecords.length,
+    privateAssetCount,
     salt: encodeBase64(salt),
     iv: encodeBase64(iv),
     ciphertext: encodeBase64(new Uint8Array(cipher))
@@ -133,6 +140,8 @@ export async function inspectUnifiedVaultBackup(source, passphrase, {
       archive.iterations !== UNIFIED_BACKUP_ITERATIONS ||
       archive.cipher !== UNIFIED_BACKUP_CIPHER ||
       !Number.isInteger(archive.recordCount) || archive.recordCount < 0 ||
+      (archive.privateAssetCount !== undefined &&
+        (!Number.isInteger(archive.privateAssetCount) || archive.privateAssetCount < 0)) ||
       typeof archive.createdAt !== "string" || Number.isNaN(Date.parse(archive.createdAt))) {
     throw new Error("Unsupported Unified Vault backup format or metadata.");
   }
@@ -155,12 +164,13 @@ export async function inspectUnifiedVaultBackup(source, passphrase, {
   let snapshot;
   try { snapshot = JSON.parse(new TextDecoder().decode(plain)); }
   catch { throw new Error("Decrypted backup payload is not valid JSON."); }
-  validateSnapshot(snapshot, archive.recordCount);
+  validateSnapshot(snapshot, archive.recordCount, archive.privateAssetCount ?? 0);
   return Object.freeze({
     format: archive.format,
     version: archive.version,
     createdAt: archive.createdAt,
     recordCount: archive.recordCount,
+    privateAssetCount: archive.privateAssetCount ?? (snapshot.sealedPrivateAssets || []).length,
     snapshot
   });
 }
