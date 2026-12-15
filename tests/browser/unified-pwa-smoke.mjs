@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { PDFDocument } from "pdf-lib";
 
 const baseUrl = process.env.UNIFIED_PWA_BASE_URL || "http://127.0.0.1:4173/unified.html";
 const browser = await chromium.launch({ headless: true });
@@ -143,15 +144,28 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     const report = await page.evaluate(async () => {
       const blob = window.__qaReportBlobs.at(-1);
       const header = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
       return {
         type: blob.type,
         size: blob.size,
-        header: new TextDecoder().decode(header)
+        header: new TextDecoder().decode(header),
+        base64: btoa(binary)
       };
     });
     assert.equal(report.type, "application/pdf");
     assert.ok(report.size > 1000, "Original MST PDF engine should produce a non-empty PDF.");
     assert.equal(report.header, "%PDF-");
+    const parsedMSTPdf = await PDFDocument.load(Buffer.from(report.base64, "base64"));
+    assert.equal(parsedMSTPdf.getPageCount(), 3, "Original MST Form 001 report must contain exactly three pages.");
+    for (const [index, pdfPage] of parsedMSTPdf.getPages().entries()) {
+      const size = pdfPage.getSize();
+      assert.ok(Math.abs(size.width - 595.304) < 1, `MST page ${index + 1} must retain A4 width.`);
+      assert.ok(Math.abs(size.height - 841.89) < 1, `MST page ${index + 1} must retain A4 height.`);
+    }
     await page.locator('[data-path="interviewer.name"]').fill("Capt. Roman Fedorov");
     await waitSaved();
     await page.evaluate(() => {
@@ -176,6 +190,17 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
       await page.evaluate(() => window.__qaReportBlobs?.length > 0),
       "Original MST signature rendering failed: " + signatureReportToast
     );
+    const signedMSTPdfBase64 = await page.evaluate(async () => {
+      const blob = window.__qaReportBlobs.at(-1);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      return btoa(binary);
+    });
+    const signedMSTPdf = await PDFDocument.load(Buffer.from(signedMSTPdfBase64, "base64"));
+    assert.equal(signedMSTPdf.getPageCount(), 3, "Signed MST Form 001 report must retain the same three-page layout.");
   } else {
     const expected = reportTargets[moduleId];
     const popupPromise = page.waitForEvent("popup", { timeout: 15000 });
