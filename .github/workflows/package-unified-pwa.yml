@@ -16,6 +16,8 @@ on:
       - 'eow-report.js'
       - 'oow-report.js'
       - 'mst-report.mjs'
+      - 'mst-pdf-core.mjs'
+      - 'assets/**'
       - 'print-common.js'
       - 'storage.js'
       - 'vault-backup.js'
