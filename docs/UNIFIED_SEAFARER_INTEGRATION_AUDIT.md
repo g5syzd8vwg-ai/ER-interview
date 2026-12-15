@@ -157,7 +157,7 @@ Shared platform services may provide navigation, register/search, common lifecyc
 
 ## 7. ER release blockers inherited by any reuse
 
-Historical ER Stage 3 findings were subsequently addressed by the Unified branch: Chromium browser tests now cover four module workflows, PDF generation, mobile layout, manifest/service-worker registration and independent browser-profile backup/restore. Offline use remains intentionally unsupported. Cross-browser acceptance beyond Chromium and independent security review remain open. The baseline remains **pre-release**, not production-accepted.
+Historical ER Stage 3 findings were subsequently addressed by the Unified branch: Chromium browser tests now cover four module workflows, PDF generation, mobile layout, manifest/service-worker registration and independent browser-profile backup/restore. Offline use remains intentionally unsupported. Cross-browser functional acceptance in Firefox and WebKit has passed; pixel-level print comparison and independent security review remain open. The baseline remains **pre-release**, not production-accepted.
 
 Master RC20 also requires independent review of its weak PIN design, legacy storage and PDF/browser behavior before any migration or reuse. Do not use its local vault as the unified security baseline.
 
@@ -179,7 +179,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 - **A3 — Engine adapters:** integrate CE and EOW independently; run bank and report regression checks.
 - **A4 — Deck adapters:** integrate OOW, Master and Chief Officer profiles only after exact profile mapping and form acceptance.
 - **A5 — Migration:** preview-first legacy adapters and backup/restore rehearsal using synthetic records.
-- **A6 — Acceptance:** Chromium browser, separate-profile restore, PDF visual, mobile and PWA installability gates; cross-browser and independent security review remain outstanding. Offline use is not a release target.
+- **A6 — Acceptance:** Chromium browser, separate-profile restore, PDF visual, mobile and PWA installability gates; cross-browser functional acceptance has passed; pixel-level print comparison and independent security review remain outstanding. Offline use is not a release target.
 - **A7 — Release:** explicit owner approval only; do not merge into the ER baseline as an unreviewed replacement.
 
 ## 10. Remaining owner decisions / confirmations
@@ -223,7 +223,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 - Added synthetic-data tests for cross-module projection, identity validation, privacy isolation, search, filters, archive visibility, sorting and pagination.
 - `projectRegisterEntry(record)` is now a required module-adapter method, enforced by the registry. It must return a minimal projection from a validated, decrypted record.
 - The lifecycle coordinator now provides reversible `archive(id)` and `unarchive(id)` operations. Archive metadata is independent of Draft / Completed business status; archived records cannot be edited or completed until restored.
-- Register and lifecycle tests use synthetic data only. The full integration suite passed in CI Run #219: 104 tests, 0 failures.
+- Register and lifecycle tests use synthetic data only. The full integration suite passed in CI Run #233: 108 tests, 0 failures.
 - Added `platform/interview-register-controller.mjs` to coordinate Vault-session unlock/lock, repository list loading, ephemeral projection refresh, module-owned record opening and archive/unarchive refresh.
 - Added controller tests for lock-time clearing, owner-module dispatch, and archive visibility refresh.
 - All four CE/EOW/OOW/MST adapters implement `projectRegisterEntry(record)` and are covered by module-specific tests. The register controller is implemented but had not yet been connected to a user-facing production dashboard at this checkpoint.
@@ -252,7 +252,7 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 ### Validation checkpoint
 
-Latest verified unit/integration CI: [Run #228](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894203) — **104 tests passed, 0 failed**. Real-browser Chromium acceptance: [Browser Run #67](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894386) — desktop, 390px mobile viewport, PWA installability and independent-profile backup/restore.
+Latest verified unit/integration CI: [Run #233](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49630910798) — **108 tests passed, 0 failed**. Real-browser report acceptance: [Browser Run #74](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259617) — Chromium and WebKit, desktop/mobile, PDF and independent-profile backup/restore. Firefox/WebKit module acceptance: [Cross-browser Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259687).
 
 ### Not yet implemented / not yet authorized for production use
 
@@ -286,8 +286,8 @@ The original MST report engine source and original Form 001 JPEG page scans have
 ## Unified PWA browser and package checkpoint — 15 December 2026
 
 - Added `tests/browser/unified-pwa-smoke.mjs` and `.github/workflows/unified-browser-smoke.yml`. The test serves the branch source over local HTTP and drives Chromium through the actual `unified.html` entry point using only synthetic candidate data.
-- Browser Run #67 completed successfully: [49629894386](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894386). It exercises all four modules, autosave, replacement, editable completion, register search, encrypted signature asset, lock/unlock, original MST JPEG decoding and PDF generation, verifies no legacy MST database is created when absent, and checks dashboard/editor overflow at a 390px mobile viewport.
-- Unit/integration Run #228 passed all 104 tests: [49629894203](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894203).
+- Browser Run #74 completed successfully: [49631259617](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259617). It exercises all four modules, autosave, replacement, editable completion, register search, encrypted signature asset, lock/unlock, original MST JPEG decoding and PDF generation, verifies no legacy MST database is created when absent, and checks dashboard/editor overflow at a 390px mobile viewport.
+- Unit/integration Run #233 passed all 108 tests: [49630910798](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49630910798).
 - Added `.github/workflows/package-unified-pwa.yml` and `UNIFIED_PWA_README_RU.md`. Package Run #53 succeeded and produced the updated standalone source ZIP as a GitHub Actions artifact: [49630888083](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49630888083). The package workflow validates the required Unified entry point, four public Question Banks, four adapters, private Guidance validators, Vault services, original MST PDF source/JPEG assets and Russian operating guide before creating the ZIP. Private Guidance data is not included.
 - This package is intended for local HTTP testing only. It is not a Pages deployment and does not change `main`.
 - The Unified workspace exposes `listRetainedMSTAuxiliary()` and `getRetainedMSTAuxiliary()` for future controlled review/import of the encrypted legacy assets. Retrieval is blocked while the Vault is locked. The assets remain inactive and are included in complete encrypted backups.
@@ -304,8 +304,8 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - EOW Form 001 Rev.2 / 12-2026 follows the approved print decision: both Recruiting Manager labels are absent; engine-type notes and red explanations are exactly 5 pt, red, and the two engine-type lines have no blank line between them. Regression tests enforce the exact wording and CSS.
 - The synthetic PDF artifact was downloaded and visually inspected. Structural results: CE 3 A4 pages, EOW 2 A4 pages, OOW 3 A4 pages, MST 3 A4 pages; MST signature and unsigned reports both parse as three-page A4 PDFs. EOW red text was extracted from the generated PDF at 4.995 pt, confirming the 5 pt rule.
 - Browser Run #67 passed on synthetic data: CE, EOW, OOW and MST create/edit/autosave/complete/report flows, original MST page asset decoding, PDF generation with and without private signature, encrypted register persistence, lock/unlock, no-source-database migration safety, and 390px mobile dashboard/editor layout.
-- Latest completed syntax/test CI Run #225 passed all 104 tests with zero failures. Package Run #46 succeeded and produced the standalone ZIP artifact with PWA manifest and service worker.
-- No real candidate data or actual legacy Vault has been migrated. Production activation remains blocked pending cross-browser acceptance beyond Chromium, independent threat model/security review and explicit owner release approval.
+- Latest completed syntax/test CI Run #233 passed all 108 tests with zero failures. Package Run #53 succeeded and produced the standalone ZIP artifact with PWA manifest and online-only service worker.
+- No real candidate data or actual legacy Vault has been migrated. Production activation remains blocked pending independent threat model/security review and explicit owner release approval.
 
 
 ## PWA installability and final artifact verification — 15 December 2026
@@ -313,10 +313,10 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - Added `manifest.webmanifest`, a scalable app icon and `service-worker.js`; Unified entry page registers the service worker. Browser Run #62 exercises manifest retrieval and active service-worker registration.
 - PWA runtime remains **online-only by design**. The service worker is pass-through and does not cache the shell, JavaScript, question banks or interview data. This follows the existing Master Interview PWA operating model and avoids stale approved banks or app code. Offline use is not claimed.
 - Package Run #44 includes the manifest, service worker and app icon. Its package step rewrites the manifest start URL to `./index.html`, matching the standalone package entry point.
-- Latest full syntax/storage/migration/module test run #219: **104 passed, 0 failed**.
+- Latest full syntax/storage/migration/module test run #233: **108 passed, 0 failed**.
 - Browser-generated synthetic report artifact contains CE (3 A4 pages), EOW (2 A4 pages), OOW (3 A4 pages), and MST Chief Officer (3 original A4 Form 001 pages, signed and unsigned). Visual review confirms pagination and section placement align with the corresponding approved report families. The CE third page is intentional: it carries Interview Details and the telephone-interview note.
 - The standalone package artifact was downloaded, its nested package archive extracted and ZIP integrity verified. It contains the four question banks, four module adapters, private Guidance validators, encrypted Vault/migration services, original MST report engine and JPEG form scans, Russian user guides, manifest, service worker and icon.
-- Remaining pre-release gates: cross-browser acceptance beyond Chromium; independent security/threat-model review; owner authorization for real-data migration and production release. No real candidate records have been migrated.
+- Remaining pre-release gates: independent security/threat-model review; owner authorization for real-data migration and production release. No real candidate records have been migrated.
 
 
 ## Final browser recovery acceptance — 15 December 2026
@@ -332,9 +332,9 @@ The original MST report engine source and original Form 001 JPEG page scans have
 
 - Branch head: `6edfa020ca118aab35be7108934236bc61f736d2`.
 - Latest syntax/storage/migration/module CI Run #228: **104/104 passed**.
-- Latest Chromium browser acceptance Run #67: **passed**, including the four modules, generated PDF reports, PWA registration, mobile layout and separate-profile encrypted backup/restore.
-- Latest standalone package Run #50: **passed**; its downloaded inner ZIP was integrity-tested and retained as the handoff package.
-- Production release is intentionally not authorized by this technical completion. Outstanding owner-dependent gates are independent security/threat-model review, cross-browser validation beyond Chromium and explicit approval before any real candidate or legacy production data migration.
+- Latest Chromium/WebKit browser acceptance Run #74: **passed**, including the four modules, generated PDF reports, PWA registration, mobile layout and separate-profile encrypted backup/restore. Firefox/WebKit four-module navigation and register acceptance also passed in Cross-browser Run #3.
+- Latest standalone package Run #53: **passed**; its downloaded inner ZIP was integrity-tested and retained as the handoff package.
+- Production release is intentionally not authorized by this technical completion. Outstanding owner-dependent gates are independent security/threat-model review and explicit approval before any real candidate or legacy production data migration.
 
 
 ## Cross-browser acceptance — 15 December 2026
