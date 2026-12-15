@@ -77,7 +77,7 @@ test("private Guidance is encrypted in a separate Vault asset store and included
 
     await assert.rejects(
       () => source.importPrivateGuidance("MST", makeCEGuidance()),
-      /Unsupported MST private Auditor Guidance format/
+      /MST Guidance import requires both/
     );
     assert.equal(await source.getPrivateGuidance("EOW"), null);
 
