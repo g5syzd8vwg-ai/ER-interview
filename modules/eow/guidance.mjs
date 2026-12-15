@@ -2,7 +2,7 @@
  * Private EOW Auditor Guidance validator.
  * Does not load data from storage or alter the public Question Bank.
  */
-export const EOW_GUIDANCE_SCHEMA = "engine_interview_private_guidance_v1";
+export const EOW_GUIDANCE_SCHEMA = "engine_interview_private_guidance_import_v1";
 export const EOW_GUIDANCE_FIELDS = Object.freeze([
   "expected_answer",
   "acceptable_alternatives",
