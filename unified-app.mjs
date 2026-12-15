@@ -822,6 +822,7 @@ function bindUI() {
     $("#vault-heading").textContent = "Unlock your interview Vault";
     $("#vault-description").textContent = "The Vault is locked. Encrypted records remain in this browser.";
     $("#vault-submit").textContent = "Unlock Vault";
+    $("#vault-restore-form").hidden = true;
     state.initialized = true;
     showToast("Vault locked. In-memory register data was cleared.");
   });
