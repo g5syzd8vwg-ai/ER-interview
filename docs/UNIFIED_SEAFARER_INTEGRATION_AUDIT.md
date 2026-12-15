@@ -3,7 +3,8 @@
 **Status:** Source audit and module-contract definition; no application integration or production release.
 **ER baseline:** `main` at `c791b98006100232fe3a0ae7176cb03e9fcaf12e` (15 Dec 2026).
 **Working branch:** `unified-seafarer-integration-audit`.
-**Audit commit:** `a34a9d952afc5b810c3e82ac0517dffb1b7ee65c` (initial architecture audit).
+**A1 decision update:** owner-confirmed profile decisions recorded in commit to follow.
+**A2 status:** started — repository shell and lifecycle source inspection; no module behavior changed.
 **Rule:** preserve all source applications and approved data packages unchanged. Do not use real candidate data.
 
 ## 1. ER baseline inventory
@@ -105,7 +106,7 @@
 - Form 001 MST Rev.1 / 09-2026 document says it is used for Master initial interview and Chief Officer promotion. The PWA RC20 uses Form 001 MST Rev.2 / 11-2026.
 - The interactive Excel form includes previous three contracts, five initial-assessment areas, 13 inspection/experience rows, 15 questionnaire topics, conclusion and remarks.
 - The checklist adds critical competencies and behavioral/leadership assessment dimensions. It is a supplementary checklist source and must not silently replace the official Form 001.
-- Keep Master Initial and Chief Officer Promotion as distinct profile/purpose choices only where confirmed by the approved PWA/form behavior. The source form wording supports these two use cases, but does not establish a separate independent Question Bank or PDF template for each.
+- Owner-confirmed A1 decision: implement one MST module with rank and interview-purpose selection. Master Initial and Chief Officer Promotion are selectable combinations within that module; retain one 15-section bank and the dedicated MST report renderer. Do not create duplicate banks or renderers.
 
 ## 3. Verified profile matrix and unresolved profile labels
 
@@ -113,9 +114,9 @@
 |---|---|---|
 | CE | Chief Engineer Initial; Second Engineer Initial; Promotion to Second Engineer; Promotion to Chief Engineer | Four explicit profiles in source code/config |
 | EOW | Second / Third / Fourth Engineer Watchkeeping | Three explicit profiles in source config; do not invent extra initial/promotion variants |
-| OOW | Second Officer and Third Officer; Newcomer/Initial and Promotion purposes | Audience and form purposes are explicit; exact PWA profile IDs not supplied by the bank package |
+| OOW | Second Officer and Third Officer; Newcomer/Initial and Promotion purposes | Two rank profiles (Second Officer, Third Officer); Initial/Promotion is a separate purpose selector. Use adapter-owned profile IDs; do not fabricate bank IDs |
 | Master | Master Initial; Chief Officer Promotion | Form scope explicit; RC20 rank and purpose fields exist, but require exact profile mapping before menu implementation |
-| СПКМ | Not explicitly named in the inspected source artifacts | Do not equate automatically with Chief Officer until owner confirms the terminology |
+| СПКМ | Owner confirms mapping to Chief Officer | Treat СПКМ as the Chief Officer position within the MST module; do not create a separate Question Bank or independent module solely for this label |
 
 ## 4. Unified module interface (target contract; not yet implemented)
 
@@ -160,20 +161,29 @@ The ER Stage 3 acceptance report leaves open real-browser UI regression, separat
 
 Master RC20 also requires independent review of its weak PIN design, legacy storage and PDF/browser behavior before any migration or reuse. Do not use its local vault as the unified security baseline.
 
-## 8. Implementation sequence
+## 8. Owner-confirmed A1 decisions
+
+The owner explicitly confirmed the following decisions on 15 Dec 2026:
+
+1. **СПКМ = Chief Officer.** СПКМ is represented as the Chief Officer position in the MST module; no separate СПКМ bank/module is created.
+2. **Master / Chief Officer = one MST module.** The module exposes rank and interview-purpose choices. Master Initial and Chief Officer Promotion are valid combinations under the same MST module, retaining the existing 15-section bank, bank mapping, and dedicated MST report renderer.
+3. **OOW = two rank profiles.** The module exposes Second Officer and Third Officer. Initial/Promotion is a separate interview-purpose choice, not duplicated into four independent profile entries. Bank IDs and source audience semantics remain unchanged.
+
+These are menu/profile architecture decisions only. They do not authorize changes to question banks, question eligibility, assessment logic, source form revisions, or PDF layouts.
+
+## 9. Implementation sequence
 
 - **A0 — Source freeze:** retain ER baseline and approved source packages unchanged. Complete.
-- **A1 — Contract definition:** audit source forms, banks, profile scope and module boundaries. This document records the inspected contracts; owner confirmation still required for unresolved labels/mappings.
-- **A2 — Unified shell skeleton:** implement navigation and lifecycle abstraction without changing module behavior.
+- **A1 — Contract definition:** source audit and owner decisions recorded. Complete.
+- **A2 — Unified shell skeleton:** implement navigation and lifecycle abstraction without changing module behavior. In progress.
 - **A3 — Engine adapters:** integrate CE and EOW independently; run bank and report regression checks.
 - **A4 — Deck adapters:** integrate OOW, Master and Chief Officer profiles only after exact profile mapping and form acceptance.
 - **A5 — Migration:** preview-first legacy adapters and backup/restore rehearsal using synthetic records.
 - **A6 — Acceptance:** browser, separate-profile restore, PDF visual, mobile, security and PWA installability/offline gates.
 - **A7 — Release:** explicit owner approval only; do not merge into the ER baseline as an unreviewed replacement.
 
-## 9. Open owner decisions
+## 10. Remaining owner decisions / confirmations
 
-1. Confirm whether the project label СПКМ is intended to map to the form's **Chief Officer** position.
-2. Confirm whether Unified menu should show **Master Initial** and **Chief Officer Promotion** as two separate entries under one MST module, preserving the same 15-section bank and form renderer, or whether an additional approved distinction is required.
-3. Confirm the OOW UI labels: **Second Officer Initial**, **Second Officer Promotion**, **Third Officer Initial**, **Third Officer Promotion** (the bank audience says Second Officer, Third Officer, Promotion OOW; the form says 2nd/3rd Officer initial interview and promotion, but the bank does not define separate profile IDs).
-4. Confirm no changes to Master bank baseline: 658 Approved / 609 Active / 49 Inactive, including 25 IMSBC supplement entries remaining inactive.
+- No outstanding A1 profile-label decision remains.
+- Master bank baseline remains fixed at 658 Approved / 609 Active / 49 Inactive, including 25 IMSBC supplement entries remaining inactive; this decision is unchanged and remains a hard data-integrity constraint.
+- Detailed visual acceptance of the shell, lifecycle UX, migration preview and report outputs remains a later acceptance activity; A2 does not authorize production release.
