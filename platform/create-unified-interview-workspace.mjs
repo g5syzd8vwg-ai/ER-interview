@@ -54,6 +54,11 @@ export function createUnifiedInterviewWorkspace({
       return repository.isUnlocked;
     },
 
+    async getStatus() {
+      assertOpen();
+      return repository.getStatus();
+    },
+
     async createVault(passphrase) {
       assertOpen();
       const metadata = await repository.createVault(passphrase);
@@ -102,6 +107,40 @@ export function createUnifiedInterviewWorkspace({
     async openInterview(id) {
       assertOpen();
       return register.open(id);
+    },
+
+    async replaceQuestion(id, sectionNumber, questionId = "") {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Vault must be unlocked before replacing a question.");
+      const opened = await register.open(id);
+      if (!opened) throw new Error("Interview not found: " + id);
+      const { record, adapter } = opened;
+      if (record.status !== "Draft") throw new Error("Completed interviews are read-only.");
+      if (record.archivedAt) throw new Error("Archived interviews must be restored before editing.");
+      if (typeof adapter.replaceQuestion !== "function") {
+        throw new Error("Question replacement is not supported by module " + record.module + ".");
+      }
+      const next = await adapter.replaceQuestion(record, sectionNumber, questionId);
+      next.updatedAt = clock().toISOString();
+      await adapter.validateRecord(next);
+      await repository.update(id, next);
+      await register.refresh();
+      return next;
+    },
+
+    async archiveInterview(id) {
+      assertOpen();
+      return register.archive(id);
+    },
+
+    async unarchiveInterview(id) {
+      assertOpen();
+      return register.unarchive(id);
+    },
+
+    async refreshRegister() {
+      assertOpen();
+      return register.refresh();
     },
 
     async renderReport(id, options = {}) {
