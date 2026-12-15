@@ -54,10 +54,36 @@ jobs:
           const zlib = require("node:zlib");
           const source = zlib.gunzipSync(fs.readFileSync("assets/mst-pdf-core.mjs.gz")).toString("utf8");
           const { PNG } = require("pngjs");
+          function pngEndOffset(buffer) {
+            if (buffer.length < 8 || buffer.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
+              throw new Error("Source asset is not a PNG stream.");
+            }
+            let offset = 8;
+            while (offset + 12 <= buffer.length) {
+              const length = buffer.readUInt32BE(offset);
+              const type = buffer.toString("ascii", offset + 4, offset + 8);
+              const end = offset + 12 + length;
+              if (end > buffer.length) throw new Error("Truncated PNG chunk " + type);
+              if (type === "IEND") return end;
+              offset = end;
+            }
+            throw new Error("PNG IEND chunk was not found.");
+          }
           for (let pageNo = 1; pageNo <= 3; pageNo += 1) {
             const path = `assets/mst-form-${pageNo}.png`;
             const original = fs.readFileSync(path);
-            const decoded = PNG.sync.read(original);
+            let parseSource = original;
+            let decoded;
+            let trailingBytes = 0;
+            try {
+              decoded = PNG.sync.read(parseSource);
+            } catch (error) {
+              const end = pngEndOffset(original);
+              trailingBytes = original.length - end;
+              if (trailingBytes < 1) throw error;
+              parseSource = original.subarray(0, end);
+              decoded = PNG.sync.read(parseSource);
+            }
             const normalized = PNG.sync.write(decoded);
             const roundTrip = PNG.sync.read(normalized);
             if (!decoded.data.equals(roundTrip.data)) {
@@ -69,6 +95,7 @@ jobs:
               width: decoded.width,
               height: decoded.height,
               originalBytes: original.length,
+              ignoredTrailingBytes: trailingBytes,
               normalizedBytes: normalized.length,
               pixelsIdentical: true
             }));
