@@ -92,6 +92,10 @@ export async function prepareLegacyMigrationBatch({
     if (record.id !== sourceId || record.module !== item.moduleId) {
       throw new Error("Prepared migration record identity does not match preview metadata: " + sourceId + ".");
     }
+    if ((preview.source === "ER" && !["CE", "EOW"].includes(item.moduleId)) ||
+        (preview.source === "MST" && item.moduleId !== "MST")) {
+      throw new Error("Migration source cannot import module " + item.moduleId + ".");
+    }
     const adapter = registry.get(item.moduleId);
     if (!adapter || typeof adapter.validateRecord !== "function") {
       throw new Error("Missing target module adapter for " + item.moduleId + ".");
