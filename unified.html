@@ -169,6 +169,20 @@
           <p class="guidance-boundary">MST Guidance remains <strong>DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE</strong>. It must not be used to assign grades or conclusions. No module Guidance is used for automatic assessment.</p>
           <p id="guidance-import-message" class="form-message" role="status" aria-live="polite"></p>
         </section>
+        <section class="panel mst-signature-panel">
+          <div>
+            <p class="eyebrow">MST REPORT SETTINGS</p>
+            <h2>Interviewer Signature</h2>
+            <p class="muted">Optional handwritten signature used by the original MST Form 001 PDF engine. The image is resized to a report-safe PNG and stored as an encrypted private Vault asset. It is included in encrypted backups, not in public files or candidate records.</p>
+          </div>
+          <div class="mst-signature-controls">
+            <label for="mst-signature-file">Upload signature (PNG / JPG, max 3 MB)
+              <input id="mst-signature-file" type="file" accept="image/png,image/jpeg">
+            </label>
+            <div id="mst-signature-preview" class="mst-signature-preview" aria-label="MST signature preview">No signature saved in this Vault.</div>
+            <p id="mst-signature-status" class="form-message" role="status" aria-live="polite">No signature saved. Reports will use the original form's unsigned state.</p>
+          </div>
+        </section>
         <section class="panel backup-panel">
           <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Keep the backup passphrase and original Vault passphrase separately.</p></div>
           <form id="backup-form" class="backup-form">
