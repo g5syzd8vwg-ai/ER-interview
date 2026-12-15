@@ -96,7 +96,16 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
       };
     });
     await page.locator("#generate-report").click();
-    await page.waitForFunction(() => window.__qaReportBlobs?.length > 0, { timeout: 30000 });
+    await page.waitForFunction(() =>
+      window.__qaReportBlobs?.length > 0 ||
+      document.querySelector("#toast")?.classList.contains("show"),
+      { timeout: 30000 }
+    );
+    const toastText = await page.locator("#toast").textContent();
+    assert.ok(
+      await page.evaluate(() => window.__qaReportBlobs?.length > 0),
+      "Original MST PDF engine did not produce an application/pdf Blob. UI message: " + toastText
+    );
     const report = await page.evaluate(async () => {
       const blob = window.__qaReportBlobs.at(-1);
       const header = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
