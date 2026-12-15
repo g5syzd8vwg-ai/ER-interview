@@ -29,3 +29,22 @@ test("manifest declares no bank payload or private Guidance data", () => {
   assert.equal(serialized.includes("expected_answer"), false);
   assert.equal(serialized.includes("auditor_hint"), false);
 });
+
+test("EOW exposes three watchkeeping ranks with Newcomer/Promotion purposes", () => {
+  const eow = manifest.departments[0].modules.find(m => m.moduleId === "EOW");
+  assert.deepEqual(eow.profiles.map(p => p.rank), ["Second Engineer", "Third Engineer", "Fourth Engineer"]);
+  for (const profile of eow.profiles) assert.deepEqual(profile.purposes, ["Newcomer", "Promotion"]);
+});
+
+test("CE keeps four explicit source profiles without an extra purpose selector", () => {
+  const ce = manifest.departments[0].modules.find(m => m.moduleId === "CE");
+  assert.equal(ce.profiles.length, 4);
+  assert.deepEqual(ce.profiles.map(p => p.id), ["CE_INITIAL", "2E_INITIAL", "2E_PROMOTION", "CE_PROMOTION"]);
+  assert.ok(ce.profiles.every(p => p.purposes.length === 1));
+});
+
+test("MST uses audited Newcomer/Promotion terminology for one rank selector", () => {
+  const mst = manifest.departments[1].modules.find(m => m.moduleId === "MST");
+  assert.deepEqual(mst.profiles[0].purposes, ["Newcomer", "Promotion"]);
+  assert.equal(mst.profiles[0].rankOptions.length, 2);
+});
