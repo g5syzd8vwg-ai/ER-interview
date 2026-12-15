@@ -477,6 +477,7 @@ function renderQuestionCard(record, adapter, snapshot, index, formNo = null) {
   const sectionId = isMST ? `Form item ${formNo}` : snapshot.section_id;
   const type = isMST ? "Question Bank snapshot" : questionTypeLabel(snapshot);
   const questionIdLabel = currentId + (isMST ? ` · ${snapshot.questionRevision || ""}` : "");
+  const readOnly = readOnlyRecord(record);
   return `<details class="question-card" ${index < 2 ? "open" : ""}>
     <summary>
       <div class="question-top">
@@ -486,11 +487,11 @@ function renderQuestionCard(record, adapter, snapshot, index, formNo = null) {
     </summary>
     <p class="question-text">${esc(currentText)}</p>
     <div class="question-controls">
-      <select data-question-replacement="${isMST ? formNo : snapshot.section_number}">
+      <select data-question-replacement="${isMST ? formNo : snapshot.section_number}" ${readOnly ? "disabled" : ""}>
         <option value="">Select an approved replacement question…</option>
         ${choiceOptions.map(option => `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}
       </select>
-      <button class="button button-secondary" type="button" data-question-random="${isMST ? formNo : snapshot.section_number}">Random replacement</button>
+      <button class="button button-secondary" type="button" data-question-random="${isMST ? formNo : snapshot.section_number}" ${readOnly ? "disabled" : ""}>Random replacement</button>
     </div>
     <div class="question-assessment">
       ${textareaField("Comments on reply", commentPath, snapshot.comment, readOnlyRecord(record))}
