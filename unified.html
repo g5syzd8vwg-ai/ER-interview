@@ -4,10 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#12243a">
-  <meta name="description" content="Unified Seafarer Interview PWA">\n  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="description" content="Unified Seafarer Interview PWA">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./unified.css">
   <title>Unified Seafarer Interview</title>
-  <script type="module" src="./unified-app.mjs"></script>\n  <script>\n    if ("serviceWorker" in navigator) {\n      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(error => console.warn("PWA service worker registration failed", error)));\n    }\n  </script>
+  <script type="module" src="./unified-app.mjs"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(error => console.warn("PWA service worker registration failed", error)));
+    }
+  </script>
 </head>
 <body>
   <header class="topbar">
