@@ -546,12 +546,10 @@ export function createUnifiedVaultRepository({
             !isObject(entry.record)) {
           throw new Error("Migration batch contains an invalid import entry.");
         }
-        const expectedSourceKey = batch.source === "MST"
-          ? "interview:" + entry.sourceId
-          : entry.sourceKey === entry.sourceId || entry.sourceKey === "interview:" + entry.sourceId
-            ? entry.sourceKey
-            : "";
-        if (!expectedSourceKey) throw new Error("Migration batch source key does not match source ID.");
+        const validSourceKey = batch.source === "MST"
+          ? entry.sourceKey === "interview:" + entry.sourceId
+          : entry.sourceKey === entry.sourceId || entry.sourceKey === "interview:" + entry.sourceId;
+        if (!validSourceKey) throw new Error("Migration batch source key does not match source ID.");
         if ((entry.resolution === "import" || entry.resolution === "replace_existing") &&
             entry.targetId !== entry.sourceId) {
           throw new Error("Import and Replace Existing must preserve the original interview ID.");
