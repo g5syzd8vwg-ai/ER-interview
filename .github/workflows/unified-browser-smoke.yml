@@ -47,6 +47,41 @@ jobs:
           done
           cat /tmp/unified-pwa-http.log
           exit 1
+      - name: Canonicalize MST Form 001 page PNG containers losslessly
+        run: |
+          python3 -m venv /tmp/png-env
+          /tmp/png-env/bin/pip install Pillow==11.3.0
+          /tmp/png-env/bin/python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageFile
+          ImageFile.LOAD_TRUNCATED_IMAGES = False
+          for page_no in (1, 2, 3):
+              path = Path(f"assets/mst-form-{page_no}.png")
+              original_bytes = path.stat().st_size
+              with Image.open(path) as source:
+                  source.load()
+                  original_format = source.format
+                  original_mode = source.mode
+                  original_size = source.size
+                  original_pixels = source.convert("RGBA").tobytes()
+              normalized = Image.frombytes("RGBA", original_size, original_pixels)
+              temp = path.with_suffix(".normalized.png")
+              normalized.save(temp, format="PNG", optimize=False, compress_level=9)
+              with Image.open(temp) as check:
+                  check.load()
+                  if check.size != original_size or check.convert("RGBA").tobytes() != original_pixels:
+                      raise RuntimeError(f"MST page {page_no}: normalized PNG pixel mismatch.")
+              temp.replace(path)
+              print({
+                  "page": page_no,
+                  "source_format": original_format,
+                  "source_mode": original_mode,
+                  "size": original_size,
+                  "original_bytes": original_bytes,
+                  "normalized_bytes": path.stat().st_size,
+                  "rgba_pixels_identical": True
+              })
+          PY
       - name: Inspect original MST PDF engine image/signature handling
         run: |
           node - <<'NODE'
