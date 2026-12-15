@@ -35,7 +35,7 @@ jobs:
           node-version: 22
       - name: Install Playwright and Chromium
         run: |
-          npm install --no-save --no-package-lock playwright@1.57.0
+          npm install --no-save --no-package-lock playwright@1.57.0 pngjs@7.0.0
           npx playwright install chromium
       - name: Start local static server
         run: |
@@ -53,6 +53,26 @@ jobs:
           const fs = require("node:fs");
           const zlib = require("node:zlib");
           const source = zlib.gunzipSync(fs.readFileSync("assets/mst-pdf-core.mjs.gz")).toString("utf8");
+          const { PNG } = require("pngjs");
+          for (let pageNo = 1; pageNo <= 3; pageNo += 1) {
+            const path = `assets/mst-form-${pageNo}.png`;
+            const original = fs.readFileSync(path);
+            const decoded = PNG.sync.read(original);
+            const normalized = PNG.sync.write(decoded);
+            const roundTrip = PNG.sync.read(normalized);
+            if (!decoded.data.equals(roundTrip.data)) {
+              throw new Error(`Pixel data changed while normalizing original MST page ${pageNo}.`);
+            }
+            fs.writeFileSync(path, normalized);
+            console.log("MST_PAGE_PNG", JSON.stringify({
+              pageNo,
+              width: decoded.width,
+              height: decoded.height,
+              originalBytes: original.length,
+              normalizedBytes: normalized.length,
+              pixelsIdentical: true
+            }));
+          }
           const patterns = [
             /source image could not be decoded/ig,
             /signatureDataUrl/ig,
