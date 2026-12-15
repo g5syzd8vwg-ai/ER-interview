@@ -62,7 +62,7 @@ const state = {
   selectedProfile: null,
   activeRecord: null,
   activeAdapter: null,
-  filters: { moduleId: "All", status: "All", archive: "Active", dateFrom: "", dateTo: "" },
+  filters: { moduleId: "All", profileId: "All", purpose: "All", status: "All", archive: "Active", dateFrom: "", dateTo: "" },
   page: 1,
   pageSize: 25,
   saveTimer: null,
@@ -267,6 +267,31 @@ function registerFilters() {
     pageSize: state.pageSize
   };
 }
+function populateRegisterProfileFilters() {
+  const moduleId = $("#filter-module").value;
+  const profiles = [];
+  const purposes = new Set();
+  for (const adapter of state.workspace.registry.list()) {
+    if (moduleId !== "All" && adapter.moduleId !== moduleId) continue;
+    for (const profile of adapter.profiles) {
+      profiles.push({ id: profile.id, label: profile.label });
+      for (const purpose of profile.purposes || []) {
+        purposes.add(purpose === "Initial" ? "Newcomer" : purpose);
+      }
+    }
+  }
+  const profileSelect = $("#filter-profile");
+  const currentProfile = profileSelect.value;
+  profileSelect.innerHTML = '<option value="All">All</option>' +
+    profiles.map(profile => `<option value="${esc(profile.id)}">${esc(profile.label)}</option>`).join("");
+  profileSelect.value = profiles.some(profile => profile.id === currentProfile) ? currentProfile : "All";
+  const purposeSelect = $("#filter-purpose");
+  const currentPurpose = purposeSelect.value;
+  const purposeList = [...purposes];
+  purposeSelect.innerHTML = '<option value="All">All</option>' +
+    purposeList.map(purpose => `<option value="${esc(purpose)}">${esc(purpose)}</option>`).join("");
+  purposeSelect.value = purposeList.includes(currentPurpose) ? currentPurpose : "All";
+}
 async function renderRegister() {
   const result = state.workspace.register.setQuery($("#register-search").value, registerFilters());
   const snapshot = state.workspace.register.snapshot();
@@ -306,6 +331,7 @@ async function renderRegister() {
 }
 
 async function renderDashboard() {
+  populateRegisterProfileFilters();
   $("#dashboard-view").hidden = false;
   $("#editor-view").hidden = true;
   await renderRegister();
@@ -670,6 +696,8 @@ function registerFilterChanged() {
   state.page = 1;
   state.filters = {
     moduleId: $("#filter-module").value,
+    profileId: $("#filter-profile").value,
+    purpose: $("#filter-purpose").value,
     status: $("#filter-status").value,
     archive: $("#filter-archive").value,
     dateFrom: $("#filter-from").value,
@@ -728,9 +756,18 @@ function bindUI() {
     state.page = 1;
     renderRegister().catch(error => showToast(error.message, true));
   });
-  ["filter-module", "filter-status", "filter-archive", "filter-from", "filter-to"].forEach(id =>
+  $("#filter-module").addEventListener("change", () => {
+    populateRegisterProfileFilters();
+    registerFilterChanged();
+  });
+  ["filter-profile", "filter-purpose", "filter-status", "filter-archive", "filter-from", "filter-to"].forEach(id =>
     $("#" + id).addEventListener("change", registerFilterChanged)
   );
+  $("#filter-page-size").addEventListener("change", () => {
+    state.pageSize = Number($("#filter-page-size").value);
+    state.page = 1;
+    renderRegister().catch(error => showToast(error.message, true));
+  });
   $("#editor-back").addEventListener("click", () => saveAndReturn().catch(error => showToast(error.message, true)));
   $("#editor-content").addEventListener("input", event => {
     if (event.target.matches("[data-path]")) applyEditorField(event.target);
