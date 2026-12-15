@@ -76,7 +76,8 @@ jobs:
           manifest = json.loads(p.read_text(encoding='utf-8'))
           manifest['id'] = './index.html'
           manifest['start_url'] = './index.html'
-          p.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')
+          p.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          json.loads(p.read_text(encoding='utf-8'))
           PY
           cp unified-app.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
           cp -R data modules platform assets dist/Unified-Seafarer-Interview/
