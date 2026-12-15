@@ -88,41 +88,40 @@ export async function restoreVaultSnapshot(backup, newPassphrase) {
   const count = await verifyAllSealed(backup.masterKey, backup.records);
   if (count !== backup.recordCount) throw new Error('Backup record count validation failed.');
   const db = await openDB();
-  try {
-    await new Promise((resolve, reject) => {
-      const t = db.transaction(['meta', 'sealed'], 'readwrite');
-      const meta = t.objectStore('meta');
-      const sealed = t.objectStore('sealed');
-      let checks = 0, failed = false;
-      const abort = message => {
-        if (failed) return;
-        failed = true;
-        try { t.abort(); } catch {}
-        reject(new Error(message));
-      };
-      const maybeWrite = () => {
-        if (++checks !== 2 || failed) return;
-        meta.put(wrapped, 'vault');
-        for (const record of backup.records) sealed.add(record);
-      };
+  await new Promise((resolve, reject) => {
+    const t = db.transaction(['meta', 'sealed'], 'readwrite');
+    const meta = t.objectStore('meta');
+    const sealed = t.objectStore('sealed');
+    let checked = 0, failed = false;
+    const finishCheck = () => {
+      if (++checked !== 2 || failed) return;
       const metaCount = meta.count();
       const sealedCount = sealed.count();
       metaCount.onsuccess = () => {
-        if (metaCount.result !== 0) return abort('Restore target is not empty. No data was changed.');
-        maybeWrite();
+        if (metaCount.result !== 0) { failed = true; t.abort(); reject(new Error('Restore target is not empty. No data was changed.')); return; }
       };
       sealedCount.onsuccess = () => {
-        if (sealedCount.result !== 0) return abort('Restore target is not empty. No data was changed.');
-        maybeWrite();
+        if (sealedCount.result !== 0) { failed = true; t.abort(); reject(new Error('Restore target is not empty. No data was changed.')); return; }
       };
-      metaCount.onerror = sealedCount.onerror = () => abort('Could not inspect restore target.');
-      t.oncomplete = () => resolve();
-      t.onerror = () => { if (!failed) reject(t.error || new Error('Restore transaction failed.')); };
-      t.onabort = () => { if (!failed) reject(t.error || new Error('Restore transaction aborted.')); };
-    });
-  } finally {
-    db.close();
-  }
+      let done = 0;
+      const writeIfReady = () => {
+        if (++done !== 2 || failed) return;
+        meta.put(wrapped, 'vault');
+        for (const record of backup.records) sealed.add(record);
+      };
+      metaCount.onsuccess = () => { if (metaCount.result !== 0) { failed = true; t.abort(); reject(new Error('Restore target is not empty. No data was changed.')); return; } writeIfReady(); };
+      sealedCount.onsuccess = () => { if (sealedCount.result !== 0) { failed = true; t.abort(); reject(new Error('Restore target is not empty. No data was changed.')); return; } writeIfReady(); };
+      metaCount.onerror = sealedCount.onerror = () => { failed = true; t.abort(); reject(t.error || new Error('Could not inspect restore target.')); };
+    };
+    // Read-only checks are scheduled inside the same readwrite transaction to prevent a race.
+    const m = meta.count(), s = sealed.count();
+    m.onsuccess = s.onsuccess = finishCheck;
+    m.onerror = s.onerror = () => { failed = true; t.abort(); reject(t.error || new Error('Could not inspect restore target.')); };
+    t.oncomplete = () => resolve();
+    t.onerror = () => { if (!failed) reject(t.error); };
+    t.onabort = () => { if (!failed) reject(t.error || new Error('Restore transaction aborted.')); };
+  });
+  db.close();
   return { recordCount: count };
 }
 export async function vaultMode() {
