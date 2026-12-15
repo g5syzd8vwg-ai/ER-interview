@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12243a">
+  <meta name="description" content="Unified Seafarer Interview PWA">
+  <link rel="stylesheet" href="./unified.css">
+  <title>Unified Seafarer Interview</title>
+  <script type="module" src="./unified-app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./unified.html" aria-label="Unified Seafarer Interview home">
+      <span class="brand-mark">US</span>
+      <span><strong>SEAFARER INTERVIEW</strong><small>UNIFIED WORKSPACE</small></span>
+    </a>
+    <div class="top-actions">
+      <span id="vault-state" class="vault-state">Vault locked</span>
+      <button id="lock-button" class="button button-quiet" type="button" hidden>Lock Vault</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="vault-screen" class="vault-screen">
+      <div class="hero">
+        <p class="eyebrow">INTERVIEW PLATFORM</p>
+        <h1>Unified Seafarer<br><em>Interview Workspace</em></h1>
+        <p class="lead">One encrypted workspace for Engine and Deck Department interviews. Each module retains its own question bank, assessment rules and Form 001 report.</p>
+      </div>
+      <section class="panel vault-panel">
+        <div>
+          <p class="eyebrow">ENCRYPTED LOCAL VAULT</p>
+          <h2 id="vault-heading">Checking Vault…</h2>
+          <p id="vault-description" class="muted">Candidate and interview data remain encrypted in this browser.</p>
+        </div>
+        <form id="vault-form" class="vault-form">
+          <label for="vault-passphrase">Vault passphrase</label>
+          <input id="vault-passphrase" type="password" minlength="12" autocomplete="current-password" required placeholder="At least 12 characters">
+          <button id="vault-submit" class="button button-primary" type="submit">Unlock Vault</button>
+          <p id="vault-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+        <div class="security-note">
+          <strong>Important</strong>
+          <span>This is an isolated development workspace. Do not enter real candidate data until the security review, backup/restore and migration acceptance are complete.</span>
+        </div>
+      </section>
+    </section>
+
+    <section id="app-screen" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">WORKSPACE</p>
+          <h1>Interview Dashboard</h1>
+          <p class="muted">Select a module to start an interview, or open an existing record from the register.</p>
+        </div>
+        <span id="vault-record-count" class="record-total">0 interviews</span>
+      </div>
+
+      <section id="dashboard-view">
+        <div class="department-grid">
+          <article class="department-card">
+            <div class="department-heading">
+              <span class="department-mark">E</span>
+              <div><p class="eyebrow">ENGINE DEPARTMENT</p><h2>Engine Officers</h2></div>
+            </div>
+            <div class="module-buttons">
+              <button class="module-button" type="button" data-module="CE">
+                <strong>CE</strong><span><b>Chief Engineer</b><small>14 competencies · 700 questions</small></span><span class="chevron">›</span>
+              </button>
+              <button class="module-button" type="button" data-module="EOW">
+                <strong>EOW</strong><span><b>Engine Watchkeeping</b><small>9 sections · 662 questions</small></span><span class="chevron">›</span>
+              </button>
+            </div>
+          </article>
+          <article class="department-card">
+            <div class="department-heading">
+              <span class="department-mark deck-mark">D</span>
+              <div><p class="eyebrow">DECK DEPARTMENT</p><h2>Deck Officers</h2></div>
+            </div>
+            <div class="module-buttons">
+              <button class="module-button" type="button" data-module="OOW">
+                <strong>OOW</strong><span><b>Officer of the Watch</b><small>14 sections · 700 questions</small></span><span class="chevron">›</span>
+              </button>
+              <button class="module-button" type="button" data-module="MST">
+                <strong>MST</strong><span><b>Master / Chief Officer</b><small>15 Form 001 items · 658 approved questions</small></span><span class="chevron">›</span>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <section id="selection-panel" class="panel selection-panel" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">NEW INTERVIEW</p><h2 id="selection-title">Select interview profile</h2><p id="selection-revision" class="muted"></p></div>
+            <button id="selection-close" class="button button-quiet" type="button">Close</button>
+          </div>
+          <div class="selection-grid">
+            <label id="profile-field">Rank / profile<select id="profile-select"></select></label>
+            <label id="rank-field" hidden>Rank<select id="rank-select"></select></label>
+            <label id="purpose-field">Purpose<select id="purpose-select"></select></label>
+          </div>
+          <div class="selection-actions">
+            <span id="selection-help" class="muted"></span>
+            <button id="create-interview" class="button button-primary" type="button">Create Interview</button>
+          </div>
+        </section>
+
+        <section class="panel register-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">SAVED RECORDS</p><h2>Interview Register</h2><p class="muted">Search and filter encrypted interviews. Names appear only while the Vault is unlocked.</p></div>
+            <button id="refresh-register" class="button button-secondary" type="button">Refresh</button>
+          </div>
+          <div class="register-filters">
+            <label class="search-field">Search<input id="register-search" type="search" placeholder="Candidate, interviewer, module or rank"></label>
+            <label>Module<select id="filter-module"><option>All</option><option>CE</option><option>EOW</option><option>OOW</option><option>MST</option></select></label>
+            <label>Status<select id="filter-status"><option>All</option><option>Draft</option><option>Completed</option></select></label>
+            <label>Archive<select id="filter-archive"><option>Active</option><option>Archived</option><option>All</option></select></label>
+            <label>Interview date from<input id="filter-from" type="date"></label>
+            <label>Interview date to<input id="filter-to" type="date"></label>
+          </div>
+          <div class="register-summary"><span id="register-count">0 interviews</span><span id="register-unavailable"></span></div>
+          <div id="register-list" class="register-list"><p class="muted">No interviews in this Vault.</p></div>
+        </section>
+        <section class="panel guidance-notice">
+          <div><p class="eyebrow">PRIVATE INTERVIEWER MATERIAL</p><h2>Auditor Guidance</h2><p class="muted">Private Guidance is intentionally not exposed in this workspace yet. It will be connected only through a separate encrypted interviewer-only store. No Guidance is loaded from public Question Banks or shown to candidates.</p></div>
+        </section>
+      </section>
+
+      <section id="editor-view" class="editor-view" hidden>
+        <div class="editor-heading">
+          <div>
+            <button id="editor-back" class="back-link" type="button">← Interview Register</button>
+            <p class="eyebrow" id="editor-module-label">INTERVIEW FORM</p>
+            <h1 id="editor-title">New interview</h1>
+            <p id="editor-meta" class="muted"></p>
+          </div>
+          <span id="editor-status" class="status-pill">Draft</span>
+        </div>
+        <div id="editor-readonly-note" class="readonly-note" hidden>This interview is completed or archived and is read-only.</div>
+        <div id="editor-content" class="editor-content"></div>
+        <div class="editor-footer">
+          <span id="save-status" class="muted" role="status">Not saved</span>
+          <div class="editor-actions">
+            <button id="save-draft" class="button button-secondary" type="button">Save Draft</button>
+            <button id="complete-interview" class="button button-primary" type="button">Complete Interview</button>
+            <button id="generate-report" class="button button-dark" type="button">Generate Form 001 Report</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <footer class="footer"><span>Unified Seafarer Interview PWA</span><span>Development branch · encrypted local storage</span></footer>
+</body>
+</html>
