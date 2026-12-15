@@ -79,7 +79,7 @@ test("private Guidance is encrypted in a separate Vault asset store and included
       () => source.importPrivateGuidance("MST", makeCEGuidance()),
       /Unsupported MST private Auditor Guidance format/
     );
-    await assert.rejects(() => source.getPrivateGuidance("EOW"), /missing/);
+    assert.equal(await source.getPrivateGuidance("EOW"), null);
 
     const archive = await source.createBackup("synthetic-backup-passphrase");
     assert.equal(archive.includes("Synthetic confidential CE answer"), false);
@@ -104,7 +104,7 @@ test("private Guidance is encrypted in a separate Vault asset store and included
     assert.equal((await target.repository.getStatus()).privateAssetCount, 1);
 
     target.lock();
-    await assert.rejects(() => target.getPrivateGuidance("CE"), /Vault must be unlocked/);
+    await assert.rejects(() => target.getPrivateGuidance("CE"), /Unlock the Unified Vault/);
   } finally {
     await source.close();
     await target.close();
