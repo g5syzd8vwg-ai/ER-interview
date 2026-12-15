@@ -1,0 +1,58 @@
+name: Unified PWA cross-browser acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['unified-seafarer-integration-audit']
+    paths:
+      - 'unified.html'
+      - 'unified-app.mjs'
+      - 'unified.css'
+      - 'data/**'
+      - 'modules/**'
+      - 'platform/**'
+      - 'tests/browser/cross-browser-smoke.mjs'
+      - '.github/workflows/cross-browser-acceptance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    name: ${{ matrix.browser }} smoke
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/unified-pwa-http.log 2>&1 &
+          echo $! > /tmp/unified-pwa-http.pid
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/unified.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/unified-pwa-http.log
+          exit 1
+      - name: Run four-module browser acceptance
+        env:
+          PW_BROWSER: ${{ matrix.browser }}
+          UNIFIED_PWA_BASE_URL: http://127.0.0.1:4173/unified.html
+        run: |
+          node --check tests/browser/cross-browser-smoke.mjs
+          node tests/browser/cross-browser-smoke.mjs
+      - name: Stop local static server
+        if: always()
+        run: |
+          if [ -f /tmp/unified-pwa-http.pid ]; then kill "$(cat /tmp/unified-pwa-http.pid)" || true; fi
