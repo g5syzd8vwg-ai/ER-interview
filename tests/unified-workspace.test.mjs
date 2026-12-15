@@ -282,7 +282,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
         settings: legacySettings
       }
     });
-    assert.deepEqual(mstPreview.auxiliaryKeys.sort(), ["bank", "settings"]);
+    assert.deepEqual([...mstPreview.auxiliaryKeys].sort(), ["bank", "settings"]);
     const mstBackup = await workspace.createBackup("synthetic-mst-backup-passphrase");
     const mstBatch = await workspace.prepareLegacyMigration({
       preview: mstPreview,
