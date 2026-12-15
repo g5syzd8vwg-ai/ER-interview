@@ -29,7 +29,8 @@
 - Не выполняйте миграцию действующего ER Vault при локальной проверке.
 - Для тестирования используйте отдельный профиль браузера.
 - PDF необходимо визуально сравнить с утверждёнными Form 001 до операционного использования.
-- Offline/Service Worker и installability acceptance для Unified PWA ещё не завершены.
+- PWA manifest и Service Worker проверены в CI. Service Worker работает строго online-only и не кэширует приложение или данные; offline mode намеренно не поддерживается.
+- Package pipeline запускает Chromium browser acceptance на собранном `index.html` до создания ZIP.
 
 Подробные рабочие инструкции находятся в `docs/UNIFIED_PWA_USER_GUIDE_RU.md`.
 
