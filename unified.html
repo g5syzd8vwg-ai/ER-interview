@@ -5,15 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#12243a">
   <meta name="description" content="Unified Seafarer Interview PWA">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; form-action 'self'">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./unified.css">
   <title>Unified Seafarer Interview</title>
   <script type="module" src="./unified-app.mjs"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(error => console.warn("PWA service worker registration failed", error)));
-    }
-  </script>
 </head>
 <body>
   <header class="topbar">
