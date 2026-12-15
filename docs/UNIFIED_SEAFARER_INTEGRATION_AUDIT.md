@@ -374,3 +374,15 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - The final ZIP was downloaded and integrity-tested. It contains `index.html`, manifest, online-only service worker, all four public Question Banks, four module adapters, Vault/migration modules, original MST PDF source and JPEG page scans, and the Russian user guide. It does not include private Guidance payloads or real candidate data.
 - The packaged runtime PDF artifact was inspected: CE 3 A4 pages, EOW 2 A4 pages, OOW 3 A4 pages, MST 3 A4 pages; signed MST also 3 A4 pages. No blank pages were found.
 - Final deliverables are pre-release handoff artifacts only. The branch remains separate from `main` and no GitHub Pages production deployment or real-data migration was performed.
+
+
+## Security hardening continuation — 15 December 2026
+
+- Added a restrictive baseline Content Security Policy to `unified.html`: same-origin default/script/style/connect sources, no object/plugin content, same-origin base/form actions, and narrowly allowed `data:`/`blob:` images required by local signature and PDF flows.
+- Removed the inline Service Worker registration block and moved registration into the same-origin ES module. Browser smoke acceptance now asserts that the CSP is present and no inline script blocks remain.
+- Pinned `actions/checkout`, `actions/setup-node` and `actions/upload-artifact` to full commit SHAs in all Unified acceptance/package workflows. Unified CI runners are pinned to Ubuntu 24.04.
+- Updated the operator UI and Russian guide: use a unique randomly generated Vault/backup passphrase; recommend 16+ characters; store backup and Vault credentials separately; never reuse the legacy MST PIN.
+- Updated `docs/PRE_RELEASE_SECURITY_REVIEW.md` with remediation status. SEC-02 is mitigated for current workflows. SEC-01 and SEC-05 are partially mitigated. SEC-03/04 remain operational threat-model controls.
+- **Hosting limitation:** the CSP meta policy cannot enforce `frame-ancestors` or all response headers. Production hosting must provide HTTP security headers (including CSP frame restrictions, `X-Content-Type-Options`, `Referrer-Policy`, HTTPS and HSTS) or use a host/proxy that supports them.
+- Automated syntax CI passed after the CSP/workflow changes. Browser, cross-browser and packaged-runtime acceptance are running against the hardened source; their final results must be checked before accepting this revision.
+- No production merge, deployment, or real-data migration was performed.
