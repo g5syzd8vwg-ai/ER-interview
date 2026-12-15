@@ -1,0 +1,59 @@
+name: Unified PWA browser smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['unified-seafarer-integration-audit']
+    paths:
+      - 'unified.html'
+      - 'unified-app.mjs'
+      - 'unified.css'
+      - 'data/**'
+      - 'modules/**'
+      - 'platform/**'
+      - 'ce-report.js'
+      - 'eow-report.js'
+      - 'oow-report.js'
+      - 'mst-report.mjs'
+      - 'print-common.js'
+      - 'storage.js'
+      - 'vault-backup.js'
+      - 'tests/browser/**'
+      - '.github/workflows/unified-browser-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/unified-pwa-http.log 2>&1 &
+          echo $! > /tmp/unified-pwa-http.pid
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/unified.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/unified-pwa-http.log
+          exit 1
+      - name: Run cross-module browser smoke test
+        env:
+          UNIFIED_PWA_BASE_URL: http://127.0.0.1:4173/unified.html
+        run: |
+          node --check tests/browser/unified-pwa-smoke.mjs
+          node tests/browser/unified-pwa-smoke.mjs
+      - name: Stop local static server
+        if: always()
+        run: |
+          if [ -f /tmp/unified-pwa-http.pid ]; then kill "$(cat /tmp/unified-pwa-http.pid)" || true; fi
