@@ -278,6 +278,7 @@ function clearLegacyMigrationMemory() {
   $("#legacy-apply-message").textContent = "";
   $("#legacy-backup-file").value = "";
   $("#legacy-backup-passphrase").value = "";
+  $("#legacy-er-passphrase").value = "";
 }
 function migrationActionLabel(value) {
   return ({
@@ -981,6 +982,10 @@ function bindUI() {
       $("#legacy-preview-message").style.color = "#a33d3d";
     } finally { button.disabled = false; }
   });
+  $("#clear-legacy-preview").addEventListener("click", () => {
+    clearLegacyMigrationMemory();
+    $("#legacy-preview-message").textContent = "In-memory legacy preview cleared. The source ER Vault remains unchanged.";
+  });
   $("#legacy-preview-items").addEventListener("change", event => {
     if (event.target.matches("[data-legacy-resolution]")) updateMigrationApplyAvailability();
   });
@@ -994,8 +999,9 @@ function bindUI() {
     $("#legacy-apply-message").style.color = "";
     try {
       const result = await commitLegacyERMigration();
-      $("#legacy-apply-message").textContent =
+      const summary =
         `Migration committed: ${result.importedCount} imported, ${result.replacedCount} replaced, ${result.copiedCount} copied, ${result.skippedCount} skipped. Legacy ER source was not changed.`;
+      $("#legacy-preview-message").textContent = summary;
       showToast("Legacy ER migration committed and verified.");
     } catch (error) {
       $("#legacy-apply-message").textContent = error.message || String(error);
