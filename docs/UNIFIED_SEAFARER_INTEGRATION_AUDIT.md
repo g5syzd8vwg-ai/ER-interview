@@ -1,114 +1,179 @@
 # Unified Seafarer Interview PWA — Integration Audit
 
-**Status:** Architecture and source audit only; no application integration or production release.
-**Audit baseline:** `main` at `c791b98006100232fe3a0ae7176cb03e9fcaf12e` (15 Dec 2026).
+**Status:** Source audit and module-contract definition; no application integration or production release.
+**ER baseline:** `main` at `c791b98006100232fe3a0ae7176cb03e9fcaf12e` (15 Dec 2026).
 **Working branch:** `unified-seafarer-integration-audit`.
-**Rule:** preserve the ER baseline; all future implementation is isolated on this branch or a successor branch. Do not use real candidate data.
+**Audit commit:** `a34a9d952afc5b810c3e82ac0517dffb1b7ee65c` (initial architecture audit).
+**Rule:** preserve all source applications and approved data packages unchanged. Do not use real candidate data.
 
 ## 1. ER baseline inventory
 
 | Area | Current source | Observed responsibility | Reuse decision |
 |---|---|---|---|
-| Shell / dashboard / editor | `index.html`, `app.js`, `styles.css` | CE/EOW selection, profile selection, interview lifecycle, register, interviewer profile, Guidance import | Reuse lifecycle patterns and neutral UI components; replace engine-specific navigation with a module registry. |
-| Public banks | `data/ce-question-bank.json`, `data/eow-question-bank.json` | Separate CE (14 / 700) and EOW (9 / 662) banks | Keep as immutable module assets; never merge question records. |
-| Profiles | `data/profiles.json` | Four CE profiles; three EOW watchkeeping ranks | Convert to per-module profile manifests without changing source profile IDs or semantics. |
-| Vault | `storage.js`, `vault-backup.js`, `vault-bootstrap.js` | IndexedDB encrypted records, Production key wrapping, backup/restore | Reuse only after independent security and browser acceptance. Current DB is engine-specific and schema v1; design a versioned unified envelope and explicit legacy adapters. |
-| Private guidance | Vault IDs `private-guidance-CE`, `private-guidance-EOW` | Encrypted, separately imported private material | Preserve separation; never put private guidance in public banks, source ZIPs, or candidate-facing output. |
-| CE report | `ce-report.js` | CE-specific three-page A4 report | Keep a dedicated renderer and approved form revision. |
-| EOW report | `eow-report.js` | EOW-specific two-page A4 report | Keep a dedicated renderer and approved form revision. |
-| Print primitives | `print-common.js` | Shared logo, print CSS, print-window lifecycle | Reuse only common primitives; do not unify form-specific layouts. |
-| Automated checks | `tests/*`, `.github/workflows/*` | Syntax, JSON and synthetic Vault lifecycle/backup tests | Extend with module contract, migration, browser, PDF and PWA acceptance tests. |
+| Shell / dashboard / editor | `index.html`, `app.js`, `styles.css` | CE/EOW selection, profile selection, interview lifecycle, register, interviewer profile, Guidance import | Reuse lifecycle patterns and neutral UI components; replace engine-specific navigation with module registry. |
+| Public banks | `data/ce-question-bank.json`, `data/eow-question-bank.json` | CE (14 / 700), EOW (9 / 662) | Keep as immutable, separate module assets. |
+| Profiles | `data/profiles.json` | Four CE profiles; three EOW watchkeeping profiles | Preserve source profile IDs and eligibility rules. |
+| Vault | `storage.js`, `vault-backup.js`, `vault-bootstrap.js` | IndexedDB encrypted records, Development/Production Vault lifecycle, backup/restore | Reuse only after security and browser acceptance; current database is engine-specific legacy source. |
+| Private guidance | Vault IDs `private-guidance-CE`, `private-guidance-EOW` | Separately imported encrypted material | Never place in public banks, public ZIPs or candidate-facing output. |
+| CE report | `ce-report.js` | CE-specific three-page A4 report | Dedicated renderer. |
+| EOW report | `eow-report.js` | EOW-specific two-page A4 report | Dedicated renderer. |
+| Print primitives | `print-common.js` | Shared logo, print CSS, print-window lifecycle | Reuse neutral primitives only; preserve form-specific layouts. |
 
-## 2. ER baseline profiles and business rules
+## 2. Audited module contracts
 
-### CE
-- Four source profiles: Chief Engineer Initial, Second Engineer Initial, Promotion to Second Engineer, Promotion to Chief Engineer.
-- 14 competencies / 700 questions.
-- Select one eligible active/approved question per competency; replacement remains within the same competency.
-- Form footer/revision: **Form 001 CE — Rev.2 / Dec.2026**.
-- Dedicated three-page A4 report renderer.
+### 2.1 CE — Engine
 
-### EOW
-- Three source profiles: Second, Third and Fourth Engineer Watchkeeping.
+- Four supported profiles in ER source: Chief Engineer Initial; Second Engineer Initial; Promotion to Second Engineer; Promotion to Chief Engineer.
+- 14 competencies / 700 approved questions.
+- One random eligible question per competency; manual replacement is confined to that competency.
+- Replacing a question clears only that competency's comment and grade.
+- Manual grades: Excellent, Very Good, Good, Satisfactory, Below Satisfactory.
+- Official footer: **Form 001 CE — Rev.2 / Dec.2026**. Any Dec.2027 string in the source package is a known print/year typo and must not be propagated.
+- Three-page A4 CE-specific report renderer.
+- Private CE Auditor Guidance is imported separately into encrypted Vault storage; it is not a public bank asset.
+
+### 2.2 EOW — Engine
+
+- Three source profiles: Second Engineer, Third Engineer and Fourth Engineer Watchkeeping.
 - 9 sections / 662 questions.
-- One question per section; replacement remains within the same section.
-- Sections 8–9 apply rank eligibility: Second Engineer 01–50, Third Engineer 51–100, Fourth Engineer 101–150. Do not introduce rank filtering to sections 1–7 without owner approval.
-- Form footer/revision: **Form 001 EOW — Rev.2 / 12-2026**.
-- Dedicated two-page A4 report renderer.
-- Private EOW Auditor Guidance must remain outside public JSON and public build artifacts.
+- One question per section; replacement is confined to the same section.
+- Sections 8–9 have rank-specific eligibility: Second Engineer 01–50; Third Engineer 51–100; Fourth Engineer 101–150. Sections 1–7 are not rank-filtered in the audited baseline.
+- Manual evaluation labels in the ER implementation: Excellent, Very Good, Good, Satisfactory, Below Satisfactory.
+- Official footer: **Form 001 EOW — Rev.2 / 12-2026**. Stale bank metadata Rev.1 / 09-2026 must not override the approved report revision.
+- Two-page A4 EOW-specific report renderer.
+- Private EOW Auditor Guidance must be imported separately into encrypted Vault storage and excluded from public JSON and public build artifacts.
 
-## 3. Target Unified module registry
+### 2.3 OOW — Deck
 
-The unified shell should route to independent module packages. A module contract should expose:
-- `moduleId`, department, display label and supported interview profiles;
-- bank loader and bank schema/version;
-- eligibility and question-selection functions;
-- candidate/interview data schema and validation;
-- assessment labels, scoring and conclusion rules;
-- private Guidance import/validation contract;
-- storage namespace and migration adapter;
-- dedicated report renderer, form revision and print acceptance tests.
+**Authoritative Library artifacts inspected**
+- `OOW_Interview_Question_Bank_14_Sections_v1.0.json`
+- `OOW_Interview_Question_Bank_JSON_Schema_v1.0.json`
+- `OOW_Interview_Question_Bank_Integration_Types_v1.0.ts`
+- `OOW_PWA_Question_Bank_Integration_Spec_v1.0.md`
+- `4. INTERVIEW FORM OOW(2).docx` (Form 001 OOW Rev.1 / 09-2026)
 
-| Department | Module | Source status | Integration status |
-|---|---|---|---|
-| Engine | CE | Audited ER source + approved CE bank | Candidate module; not integrated |
-| Engine | EOW | Audited ER source + approved EOW bank | Candidate module; not integrated |
-| Deck | OOW | Approved 14-section / 700-question bank and integration specification in Library | Separate module; not integrated |
-| Deck | Master Initial | Form 001 MST source and Master PWA history in Library | Requires source/code and form audit |
-| Deck | Chief Officer / СПКМ Promotion | Form 001 MST promotion form and checklist in Library | Requires confirmation that СПКМ denotes Chief Officer in this project, then separate profile/form audit |
+**Bank contract**
+- Schema: `oow_interview_unified_question_bank`, version `1.0.0`; bank ID `FORM-001-OOW-REV1-2026-09`.
+- Audience explicitly recorded in the bank: Second Officer, Third Officer, Promotion OOW.
+- 14 owner-approved sections; 700 approved and active questions; 50 per section.
+- Per section: 25 Knowledge Check and 25 Scenario-Based; totals 350 / 350.
+- IDs follow `OOW-NN.NN`, are immutable primary keys and must never be recycled.
+- Eligible question filter is strictly `status === "approved" && active === true`.
+- Question record retains source section string, nullable topic, exact question wording, type, approval/active state, original answer-time value, recommended answer-time range and six Auditor Guidance fields.
+- Recommended UI answer times: Knowledge Check 15–30 seconds; Scenario-Based 30–60 seconds. Original source answer-time values must remain unchanged.
+- Select and store interview-specific candidate comments/evaluations separately from the read-only master bank.
 
-Do not infer unsupported profiles. OOW source covers 2nd and 3rd Officer initial interview and promotion. Master/Chief Officer form is a distinct promotion form. The exact initial/promotion profile matrix for every rank must be validated against each approved source before enabling menu entries.
+**Guidance privacy**
+- Six fields: `expected_answer`, `key_points_to_verify`, `auditor_hint`, `follow_up_question`, `critical_error_red_flag`, `reference`.
+- Auditor-only. Do not show to candidate, print in official Form 001, auto-write comments or auto-assign grades.
+- Library contains a separate private OOW Guidance import file. Treat it as restricted input for encrypted Vault import; never copy Guidance into the public question-bank JSON or a distributable public build.
 
-## 4. Cross-cutting target architecture
+**Form / interview behavior**
+- Form 001 OOW Rev.1 / 09-2026 identifies 2nd and 3rd Officer initial interview and promotion.
+- Form has 14 questionnaire topics, interview points, candidate details, last three contracts, conclusion YES/NO, remarks, purpose Newcomer/Promotion and method Office/Web Camera/Telephone.
+- The integration package states it is data contract only; it does not prescribe a PWA database, lifecycle, PDF renderer or deployment. Those must be implemented as an OOW-owned adapter, not inferred from CE/EOW.
 
-1. **Unified shell:** dashboard, department/module/profile routing, interview register, search, common navigation.
+### 2.4 Master / Chief Officer — Deck
+
+**Authoritative Library artifacts inspected**
+- `Master_Interview_PWA_V1_GitHub_Pages_RC20(1).zip`
+- `Form_001_MST_Interactive.xlsx`
+- `2 INTERVIEW FORM Master_CO promotion(1).docx`
+- `Seafarer_Interview_Checklist.xlsx`
+- `MST_Question_Bank_Audit_2026-11-10.json`
+
+**PWA RC20 source facts**
+- App title: Master Interview; official form revision shown in PWA: Form 001 MST Rev.2 / 11-2026.
+- Public seed bank: 658 approved question records; 609 active for random selection; 49 approved/inactive.
+- 15 Form 001 questionnaire sections. The PWA `sections.json` maps form items to bank section numbers; form item 10 maps to bank section 11, item 11 to 12, item 12 to 13, item 13 to 10, and items 14–15 to 14–15. Preserve this mapping exactly.
+- The 25 IMSBC supplement entries are owner-approved/inactive; four are marked as requiring additional current-Code validation. They must not be silently activated.
+- One random active question is selected for each of the 15 form sections. Interview snapshot stores question ID, exact text, revision, comment and grade.
+- Grade labels: Excellent, Very Good, Good, Satisfactory, Below Satisfactory.
+- PWA stores last three contracts, five initial-assessment fields, 13 inspection-experience rows, questionnaire, YES/NO conclusion, remarks, purpose, method and interviewer.
+- Purpose values: Newcomer / Promotion. Method values: Office face-to-face / Web Camera / Telephone.
+- Rank selector values in the audited RC20 code: Master; Chief officer; promotion to Master; promotion for Chief officer. These are rank field options, not a proven four-module profile matrix.
+- PWA provides a detailed annex toggle for 15 questions, off by default; main PDF renderer is separate from CE/EOW renderers.
+- RC20 is a legacy PWA baseline to adapt, not to copy wholesale. Its four-digit PIN is explicitly warned as weak against offline brute force; do not inherit that security model into Unified Vault.
+
+**Bank governance**
+- The bank audit and RC20 UI distinguish 658 Approved / 609 Active / 49 Inactive.
+- The 609 active pool is the owner-fixed random-selection target.
+- The 25 IMSBC supplement records are among approved records but remain inactive; preserve this state.
+- Do not change 609/658/49 counts, reactivate inactive IDs, alter the section mapping or silently reconcile counts without explicit owner approval.
+
+**Form scope**
+- Form 001 MST Rev.1 / 09-2026 document says it is used for Master initial interview and Chief Officer promotion. The PWA RC20 uses Form 001 MST Rev.2 / 11-2026.
+- The interactive Excel form includes previous three contracts, five initial-assessment areas, 13 inspection/experience rows, 15 questionnaire topics, conclusion and remarks.
+- The checklist adds critical competencies and behavioral/leadership assessment dimensions. It is a supplementary checklist source and must not silently replace the official Form 001.
+- Keep Master Initial and Chief Officer Promotion as distinct profile/purpose choices only where confirmed by the approved PWA/form behavior. The source form wording supports these two use cases, but does not establish a separate independent Question Bank or PDF template for each.
+
+## 3. Verified profile matrix and unresolved profile labels
+
+| Module | Source-supported audience / use | Implementation profile status |
+|---|---|---|
+| CE | Chief Engineer Initial; Second Engineer Initial; Promotion to Second Engineer; Promotion to Chief Engineer | Four explicit profiles in source code/config |
+| EOW | Second / Third / Fourth Engineer Watchkeeping | Three explicit profiles in source config; do not invent extra initial/promotion variants |
+| OOW | Second Officer and Third Officer; Newcomer/Initial and Promotion purposes | Audience and form purposes are explicit; exact PWA profile IDs not supplied by the bank package |
+| Master | Master Initial; Chief Officer Promotion | Form scope explicit; RC20 rank and purpose fields exist, but require exact profile mapping before menu implementation |
+| СПКМ | Not explicitly named in the inspected source artifacts | Do not equate automatically with Chief Officer until owner confirms the terminology |
+
+## 4. Unified module interface (target contract; not yet implemented)
+
+Each adapter must independently provide:
+- `moduleId`, department, display label, source/form revision, profile manifest;
+- bank loader, schema version, source checksum and immutable ID policy;
+- eligibility predicate, per-section selection and replacement functions;
+- candidate/interview record schema and validation;
+- assessment labels, scoring semantics and conclusion rules;
+- private Guidance import schema, validation and encrypted storage namespace;
+- storage namespace, record schema version and legacy migration adapter;
+- dedicated PDF renderer, page/layout expectations and visual regression fixtures;
+- module-specific test suite.
+
+Shared platform services may provide navigation, register/search, common lifecycle orchestration, encrypted storage primitives, backup/restore framework and neutral print utilities. They must not own or override module question selection, eligibility, scoring, conclusion or form layout.
+
+## 5. Cross-cutting target architecture
+
+1. **Unified shell:** dashboard, department/module/profile routing, interview register, search and common navigation.
 2. **Common lifecycle service:** create/open/edit, autosave, Draft/Completed, archive/register and deletion controls.
-3. **Module-owned domain logic:** no shared question selection, rank eligibility, grading or conclusion logic unless a module explicitly delegates a neutral primitive.
+3. **Module-owned domain logic:** independent selection, eligibility, assessment, conclusion and report behavior.
 4. **Versioned encrypted storage:** module-tagged records, schema versions, authenticated encryption, backup/restore and explicit migration adapters.
-5. **Private material boundary:** encrypted Guidance vault records, interviewer-only display, no public distribution.
-6. **Independent report pipeline:** CE, EOW, OOW and Master/Chief Officer form renderers remain separate. Common print utilities may be shared.
-7. **Validation and release gates:** schema tests, source-bank integrity, migration round-trip, browser acceptance, PDF visual comparison, mobile layout, PWA installability/offline checks.
+5. **Private material boundary:** encrypted Guidance records, interviewer-only display and no public distribution.
+6. **Independent report pipeline:** CE, EOW, OOW and Master/Chief Officer renderers remain separate. Common print utilities may be shared.
+7. **Validation/release gates:** schema tests, bank integrity, migration round-trip, browser acceptance, PDF visual comparison, mobile layout, security review and PWA installability/offline checks.
 
-## 5. Migration and data safety requirements
+## 6. Migration and data safety requirements
 
-- Preserve all legacy interview payloads, IDs, question IDs/text, comments, grades/evaluations, timestamps, status and module identity.
+- Preserve legacy payloads, IDs, question IDs/text, comments, grades/evaluations, timestamps, status and module identity.
 - Build read-only legacy inspection and migration preview before any write.
 - Provide encrypted pre-migration backup and verify restore independently.
-- Detect duplicate IDs and require an explicit Replace Existing / Import as Copy / Cancel decision.
+- Detect duplicate IDs and require explicit Replace Existing / Import as Copy / Cancel.
 - Never reset or overwrite a legacy Vault automatically; never delete the original Vault as part of migration.
 - Do not use real candidate records during development or acceptance.
-- Keep candidate records and backup files out of public GitHub, GitHub Actions artifacts and public ZIPs.
-- Treat the current ER database name `engine-dept-interview-phase1` and schema v1 as a legacy source, not as the final unified storage contract.
+- Keep candidate records and backups out of public GitHub, Actions artifacts and public ZIPs.
+- Treat `engine-dept-interview-phase1` and Master RC20 storage as separate legacy sources requiring separate migration adapters.
+- Master RC20's four-digit PIN security is insufficient as the target unified security design.
 
-## 6. Current ER release blockers inherited by any reuse
+## 7. ER release blockers inherited by any reuse
 
-The Stage 3 acceptance report in the audited baseline explicitly leaves the following open:
-- real-browser UI regression;
-- restore into a genuinely separate browser profile;
-- CE/EOW end-to-end interview workflows;
-- visual acceptance of generated CE three-page and EOW two-page A4 PDFs;
-- mobile layout;
-- Service Worker/offline support (currently disabled);
-- manifest icons and installability;
-- local/offline font strategy.
+The ER Stage 3 acceptance report leaves open real-browser UI regression, separate-browser-profile restore, CE/EOW end-to-end workflows, visual PDF acceptance, mobile layout, Service Worker/offline support, manifest icons/installability and local font strategy. Automated tests use synthetic data and fake IndexedDB; they do not prove browser UI, browser-profile restore, print rendering, service-worker behavior or installability. The baseline is **pre-release**, not production-accepted.
 
-Automated tests use synthetic data and fake IndexedDB; they do not prove browser UI, browser-profile restore, print rendering, service-worker behavior or installability. Therefore the baseline is **pre-release**, not production-accepted.
+Master RC20 also requires independent review of its weak PIN design, legacy storage and PDF/browser behavior before any migration or reuse. Do not use its local vault as the unified security baseline.
 
-## 7. Implementation sequence
+## 8. Implementation sequence
 
-- **A0 — Source freeze:** retain the audited ER commit and all approved source packages unchanged.
-- **A1 — Contract definition:** finalize module registry schema and module/profile matrix from approved source artifacts.
+- **A0 — Source freeze:** retain ER baseline and approved source packages unchanged. Complete.
+- **A1 — Contract definition:** audit source forms, banks, profile scope and module boundaries. This document records the inspected contracts; owner confirmation still required for unresolved labels/mappings.
 - **A2 — Unified shell skeleton:** implement navigation and lifecycle abstraction without changing module behavior.
-- **A3 — Engine adapters:** integrate CE and EOW as independent adapters; run source-bank and report regression checks.
-- **A4 — Deck adapters:** integrate OOW, Master Initial and Chief Officer/СПКМ Promotion only after source/form/profile audits.
-- **A5 — Migration:** implement preview-first legacy adapters and backup/restore rehearsal on synthetic data.
+- **A3 — Engine adapters:** integrate CE and EOW independently; run bank and report regression checks.
+- **A4 — Deck adapters:** integrate OOW, Master and Chief Officer profiles only after exact profile mapping and form acceptance.
+- **A5 — Migration:** preview-first legacy adapters and backup/restore rehearsal using synthetic records.
 - **A6 — Acceptance:** browser, separate-profile restore, PDF visual, mobile, security and PWA installability/offline gates.
-- **A7 — Release:** only after explicit owner approval; never merge the integration branch into the ER baseline as an unreviewed replacement.
+- **A7 — Release:** explicit owner approval only; do not merge into the ER baseline as an unreviewed replacement.
 
-## 8. Explicit unresolved items
+## 9. Open owner decisions
 
-- Confirm whether СПКМ is the intended Chief Officer rank label for this product.
-- Audit exact Master PWA source ZIP and approved Master question bank/version before implementation.
-- Verify OOW private Guidance extraction and encrypted import format against its approved integration specification.
-- Reconcile all module-specific profile variants and form revisions from their authoritative forms; do not infer from rank names.
-- Define cross-module search semantics and interview register filters without exposing private Guidance.
+1. Confirm whether the project label СПКМ is intended to map to the form's **Chief Officer** position.
+2. Confirm whether Unified menu should show **Master Initial** and **Chief Officer Promotion** as two separate entries under one MST module, preserving the same 15-section bank and form renderer, or whether an additional approved distinction is required.
+3. Confirm the OOW UI labels: **Second Officer Initial**, **Second Officer Promotion**, **Third Officer Initial**, **Third Officer Promotion** (the bank audience says Second Officer, Third Officer, Promotion OOW; the form says 2nd/3rd Officer initial interview and promotion, but the bank does not define separate profile IDs).
+4. Confirm no changes to Master bank baseline: 658 Approved / 609 Active / 49 Inactive, including 25 IMSBC supplement entries remaining inactive.
