@@ -454,7 +454,7 @@ try {
   await mobilePage.locator("#dashboard-view").waitFor({ state: "visible" });
   await mobilePage.close();
 
-  assert.deepEqual(pageErrors, [], "Browser runtime should not emit uncaught page errors.");
+  assert.deepEqual(pageErrors, [], "Browser runtime should not emit uncaught page errors: " + JSON.stringify(pageErrors));
   process.stdout.write("Unified PWA browser smoke test passed: CE, EOW, OOW, MST, mobile layout, autosave, replacement, editable completion, register, encrypted signature asset, encrypted persistence, lock/unlock and independent-profile encrypted backup/restore.\n");
 } finally {
   await context.close();
