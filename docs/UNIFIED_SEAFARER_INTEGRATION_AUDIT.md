@@ -280,7 +280,7 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - Before commit, the operator must select a saved, password-encrypted Unified Vault backup. The commit verifies the archive password, checks that the backup's Vault metadata and sealed envelopes match the current destination and aborts if the destination has changed.
 - `platform/unified-vault.mjs` encrypts imported records and writes the batch plus a privacy-minimized migration ledger in one IndexedDB transaction. Duplicate migration IDs, duplicate target IDs, incompatible module identities, stale backups and unapproved resolutions are rejected.
 - MST preview validates each `interview:<id>` key and separately identifies `bank` and `settings`. The commit preparer converts each auxiliary payload into a dedicated encrypted private asset in the same IndexedDB transaction as the interview records and migration ledger. Existing asset IDs, duplicate keys, unsupported payloads, oversized payloads and stale destination backups abort the commit.
-- The MST reader validates the original RC20 bank/settings contracts and decrypts the original `MST1:<id>` authenticated records in read-only mode. The original four-digit PIN is used only in memory and is never stored in the Unified Vault.
+- The MST reader decrypts the original `MST1:<id>` authenticated records in read-only mode. Bank and settings payloads are size-checked and retained as opaque JSON without applying a new schema or defaults. The original four-digit PIN is used only in memory and is never stored in the Unified Vault.
 
 
 ## Unified PWA browser and package checkpoint — 15 December 2026
