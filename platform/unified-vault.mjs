@@ -256,6 +256,18 @@ export function createUnifiedVaultRepository({
     get databaseName() { return dbName; },
     get isUnlocked() { return dataKey !== null; },
 
+    async getStatus() {
+      const meta = await readValue("meta", META_KEY);
+      const recordCount = await this.count();
+      return Object.freeze({
+        initialized: Boolean(meta),
+        unlocked: dataKey !== null,
+        recordCount,
+        databaseName: dbName,
+        version: UNIFIED_VAULT_DB_VERSION
+      });
+    },
+
     async createVault(passphrase) {
       validatePassphrase(passphrase);
       const existing = await readValue("meta", META_KEY);
