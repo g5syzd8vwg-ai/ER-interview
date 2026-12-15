@@ -113,6 +113,85 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.equal(archive.includes("Synthetic Candidate"), false);
     const verified = await inspectUnifiedVaultBackup(archive, "synthetic-backup-passphrase");
     assert.equal(verified.recordCount, 4);
+
+    const freshEOW = await workspace.registry.get("EOW").createDraft({
+      profile: workspace.registry.resolveProfile("EOW", "3E_WATCH"),
+      purpose: "Newcomer",
+      now: "2026-12-15T17:05:00.000Z"
+    });
+    const legacyCE = structuredClone(ce);
+    const legacyEOWExisting = structuredClone(records[1]);
+    const migrationPreview = await workspace.previewERMigration([
+      { id: "interview:" + legacyEOWExisting.id, module: "EOW", schemaVersion: 1, record: legacyEOWExisting },
+      { id: "interview:" + legacyCE.id, module: "CE", schemaVersion: 1, record: legacyCE },
+      { id: "interview:" + freshEOW.id, module: "EOW", schemaVersion: 1, record: freshEOW }
+    ]);
+    assert.deepEqual(migrationPreview.counts, { total: 3, ready: 1, conflicts: 2, needsReview: 0 });
+    const migrationBatch = await workspace.prepareLegacyMigration({
+      preview: migrationPreview,
+      resolutions: {
+        [legacyEOWExisting.id]: "replace_existing",
+        [legacyCE.id]: "import_as_copy",
+        [freshEOW.id]: "import"
+      },
+      migrationId: "synthetic-er-migration-0001",
+      sourceDigest: "sha256:synthetic-er-source-digest",
+      idFactory: () => "copy-synthetic-ce"
+    });
+    const migrationResult = await workspace.applyLegacyMigrationBatch(
+      migrationBatch,
+      archive,
+      "synthetic-backup-passphrase"
+    );
+    assert.deepEqual(
+      {
+        imported: migrationResult.importedCount,
+        replaced: migrationResult.replacedCount,
+        copied: migrationResult.copiedCount,
+        skipped: migrationResult.skippedCount,
+        total: migrationResult.recordCount
+      },
+      { imported: 1, replaced: 1, copied: 1, skipped: 0, total: 3 }
+    );
+    assert.equal((await workspace.repository.count()), 6);
+    assert.ok(await workspace.repository.get("copy-synthetic-ce"));
+    assert.ok(await workspace.repository.get(freshEOW.id));
+    const migrationLedger = await workspace.repository.listMigrationLedger();
+    assert.equal(migrationLedger.length, 1);
+    assert.equal(JSON.stringify(migrationLedger).includes("Synthetic Candidate"), false);
+    await assert.rejects(
+      () => workspace.applyLegacyMigrationBatch(
+        migrationBatch,
+        archive,
+        "synthetic-backup-passphrase"
+      ),
+      /already been committed/
+    );
+
+    const freshEOW2 = await workspace.registry.get("EOW").createDraft({
+      profile: workspace.registry.resolveProfile("EOW", "4E_WATCH"),
+      purpose: "Newcomer",
+      now: "2026-12-15T17:10:00.000Z"
+    });
+    const stalePreview = await workspace.previewERMigration([
+      { id: "interview:" + freshEOW2.id, module: "EOW", schemaVersion: 1, record: freshEOW2 }
+    ]);
+    const staleBatch = await workspace.prepareLegacyMigration({
+      preview: stalePreview,
+      resolutions: { [freshEOW2.id]: "import" },
+      migrationId: "synthetic-er-migration-stale",
+      sourceDigest: "sha256:synthetic-stale-source"
+    });
+    await assert.rejects(
+      () => workspace.applyLegacyMigrationBatch(
+        staleBatch,
+        archive,
+        "synthetic-backup-passphrase"
+      ),
+      /Vault changed after the pre-migration backup/
+    );
+    assert.equal(await workspace.repository.count(), 6);
+
     await assert.rejects(
       () => inspectUnifiedVaultBackup(archive, "wrong-synthetic-backup-passphrase"),
       /Backup verification failed/
