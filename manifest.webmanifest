@@ -7,5 +7,13 @@
   "display": "standalone",
   "background_color": "#f5f7fa",
   "theme_color": "#12243a",
-  "description": "Unified online-only seafarer interview workspace. Interview records remain encrypted in the local browser Vault."
+  "description": "Unified online-only seafarer interview workspace. Interview records remain encrypted in the local browser Vault.",
+  "icons": [
+    {
+      "src": "./assets/unified-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
