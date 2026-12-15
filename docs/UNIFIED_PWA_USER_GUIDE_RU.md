@@ -132,7 +132,7 @@ OOW legacy PWA storage в аудированном исходном пакете
 
 - Unit/integration CI: [Run #157](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615618989) — 92 теста, 0 ошибок.
 - Browser CI: [Unified PWA browser smoke Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49616198006) — Chromium smoke-test SUCCESS.
-- Source package: [Unified PWA package Run #35](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626789329) — архив создан как GitHub Actions artifact; он не является Pages deployment.
+- Source package: [Unified PWA package Run #50](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629894204) — архив создан как GitHub Actions artifact; он не является Pages deployment.
 
 ## 11. Основные правила сохранности
 
