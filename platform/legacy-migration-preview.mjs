@@ -150,7 +150,9 @@ export async function previewERMigration({ legacyObjects, registry, targetRecord
         typeof entry.id !== "string" || !entry.id.startsWith("interview:")) {
       throw new Error("ER source entry must be an already-decrypted interview record from schema version 1.");
     }
-    if (entry.id !== "interview:" + (entry.record?.id ?? "")) {
+    const payloadId = entry.record?.id;
+    if (typeof payloadId !== "string" ||
+        (entry.id !== payloadId && entry.id !== "interview:" + payloadId)) {
       throw new Error("ER source key does not match the decrypted interview ID.");
     }
   }
