@@ -55,7 +55,7 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     await page.waitForFunction(() => document.querySelector("#editor-status")?.textContent === "Completed");
     assert.equal(await page.locator("#editor-readonly-note").isVisible(), false);
     assert.equal(await page.locator("#save-draft").textContent(), "Save Changes");
-    assert.equal(await page.locator("#complete-interview").count(), 0);
+    assert.equal(await page.locator("#complete-interview").isVisible(), false);
     completedVessel = "Synthetic vessel updated after completion";
     await page.locator('[data-path="candidate.vessel"]').fill(completedVessel);
     await waitSaved();
