@@ -98,6 +98,19 @@ test("read-only MST adapter does not create a database when no legacy source exi
   assert.equal((await indexedDB.databases()).some(item => item.name === LEGACY_MST_DB_NAME), false);
 });
 
+test("fails closed when safe IndexedDB database discovery is unavailable", async () => {
+  let opened = false;
+  const provider = {
+    async databases() { throw new Error("Synthetic enumeration failure"); },
+    open() { opened = true; throw new Error("open must not be called"); }
+  };
+  await assert.rejects(
+    () => readLegacyMSTSnapshot("2468", { indexedDBProvider: provider }),
+    /cannot safely discover existing IndexedDB databases/
+  );
+  assert.equal(opened, false);
+});
+
 test("reads and decrypts only known RC20 keys without changing the legacy database", async () => {
   await reset();
   const entries = {
