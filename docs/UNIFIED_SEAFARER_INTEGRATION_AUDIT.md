@@ -213,4 +213,12 @@ These are menu/profile architecture decisions only. They do not authorize change
 - Added checks for EOW rank and Newcomer/Promotion purpose labels.
 - Added checks for the four CE source profiles.
 - Added checks for one MST module with two rank choices and Newcomer/Promotion purposes.
-- GitHub Actions run for these tests is being checked; no result is claimed until the run completes.
+- CI Run #37 exposed a stale MST test assertion that still expected the removed Cyrillic alias. The manifest and test source were subsequently aligned; the corrected test run is pending.
+
+## 14. Interview Register foundation
+
+- Added `platform/INTERVIEW_REGISTER_SPEC.md` defining the unified register, module adapter projection boundary, search and filters, archive semantics, privacy rules, performance expectations and acceptance criteria.
+- Added `platform/interview-register.mjs` as a pure in-memory projection/query service. It accepts only already-decrypted records supplied after Vault unlock; it does not access IndexedDB, localStorage, legacy stores or network services.
+- Candidate/interviewer metadata exists only in the ephemeral projection. Failed projections are isolated as unavailable entries without copying decrypted payload fields.
+- Added synthetic-data tests for cross-module projection, identity validation, privacy isolation, search, filters, archive visibility, sorting and pagination.
+- The register is not connected to the production dashboard, storage, migration or report pipeline. The module adapter contract and lifecycle archive methods still require integration and acceptance.
