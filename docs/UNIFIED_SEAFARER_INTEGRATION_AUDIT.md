@@ -199,14 +199,14 @@ These are menu/profile architecture decisions only. They do not authorize change
 - The preview has not yet passed real-browser visual and interaction acceptance. It must not be treated as a deployable production dashboard.
 
 
-## 12. Storage architecture proposal (not implemented)
+## 12. Isolated Vault v2 implementation
 
-- Added `platform/STORAGE_ARCHITECTURE_DECISION.md` as a proposed design for a new isolated `unified-seafarer-interview` IndexedDB database.
+- Implemented `platform/unified-vault.mjs` for a new isolated `unified-seafarer-interview` IndexedDB database (`meta`, `sealedRecords`, `migrationLedger`). The implementation uses PBKDF2-HMAC-SHA-256 (650,000 iterations) to wrap a random AES-256-GCM data key and authenticates record identity through AES-GCM additional authenticated data.
 - The proposal explicitly prohibits writing to or upgrading the existing ER legacy database `engine-dept-interview-phase1` during inspection or migration preview.
 - ER CE/EOW and Master RC20 require separate migration adapters. OOW has no legacy PWA store identified in the audited package.
 - Record envelopes bind identity metadata to authenticated encryption; candidate-identifying data remains inside the encrypted payload.
 - The proposal requires preview-first migration, verified encrypted backup, explicit conflict handling and retention of all original legacy data.
-- This is an ADR for review, not executable storage code. No changes were made to `storage.js` or `vault-backup.js`.
+- The Vault is a separate implementation and does not change `storage.js` or `vault-backup.js`. It is a development foundation only; security review, unified backup/restore, migration writes, conflict-resolution execution and rollback acceptance remain open. The ADR status was updated accordingly.
 
 ## 13. Additional manifest contract tests
 
@@ -226,8 +226,8 @@ These are menu/profile architecture decisions only. They do not authorize change
 - Register and lifecycle tests use synthetic data only. The pure query/projection test suite passed in CI Run #43; the combined adapter-contract and archive lifecycle suite is being checked in Run #46.
 - Added `platform/interview-register-controller.mjs` to coordinate Vault-session unlock/lock, repository list loading, ephemeral projection refresh, module-owned record opening and archive/unarchive refresh.
 - Added controller tests for lock-time clearing, owner-module dispatch, and archive visibility refresh.
-- No CE/EOW/OOW/MST production adapter implementations currently exist in this A2 foundation, so the registry contract is enforced but module-specific projection logic remains an A3/A4 integration task.
-- The register is not connected to the production dashboard, storage, migration or report pipeline. No legacy store is read or changed.
+- All four CE/EOW/OOW/MST adapters implement `projectRegisterEntry(record)` and are covered by module-specific tests. The register controller is implemented but had not yet been connected to a user-facing production dashboard at this checkpoint.
+- The register controller is now connected to the isolated Vault through the unified workspace composition root described below. It is still not connected to a user-facing production dashboard. No legacy store is read or changed.
 
 ## Current implementation checkpoint — 15 December 2026
 
@@ -240,7 +240,7 @@ The branch now contains four independently validated module adapters and one com
 - **OOW** — `modules/oow/adapter.mjs`: two rank profiles (Second Officer / Third Officer), separate Initial / Promotion purpose, 14 sections / 700 approved active questions, 25 Knowledge Check and 25 Scenario-Based questions per section, ten Form 001 interview-point rows, Form 001 OOW Rev.1 / 09-2026.
 - **MST** — `modules/mst/adapter.mjs`: one module/profile with separate Master / Chief Officer rank choice and Newcomer / Promotion purpose; 15 Form 001 items with the audited section mapping; 658 approved questions (609 active / 49 inactive); 25 IMSBC supplement questions remain approved/inactive; manual selection can select an approved inactive question but random selection remains active-only.
 
-The common composition factory `platform/create-seafarer-module-registry.mjs` instantiates the four adapters using explicitly injected public Question Banks. It does not initialize persistence or connect the production UI.
+The common composition factory `platform/create-seafarer-module-registry.mjs` instantiates the four adapters using explicitly injected public Question Banks. `platform/create-unified-interview-workspace.mjs` now connects that registry to the isolated Vault repository, lifecycle coordinator and session-scoped Interview Register. It provides Vault create/unlock/lock, interview create/update/complete/open and module-owned report dispatch. It does not connect to the legacy production UI.
 
 ### Question Bank and private Guidance boundaries
 
@@ -252,20 +252,20 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 ### Validation checkpoint
 
-CI run: [49579083504](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49579083504) — **74 tests passed, 0 failed**. The workflow runs syntax checks and tests for the shared lifecycle, dashboard manifest, register, all four module adapters, private OOW/MST Guidance validators, MST report contract and four-module composition factory.
+Latest verified CI run: [49592668107](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49592668107) — **81 tests passed, 0 failed**. This includes the unified workspace integration test against synthetic IndexedDB data: create Vault, create all four module records, update, query register, dispatch report rendering, complete, lock, unlock and reload register.
 
 ### Not yet implemented / not yet authorized for production use
 
 - The new Dashboard and module registry are not connected to the published production entry point.
-- The new lifecycle is not yet backed by a persistent unified Vault repository.
-- The proposed isolated IndexedDB schema is still an architecture decision, not production storage code.
+- The isolated Vault repository and lifecycle are connected by the workspace composition root, but a user-facing application/editor has not yet been connected.
+- The isolated IndexedDB Vault v2 is implemented and tested with synthetic data, but has not passed security review or production acceptance.
 - CE/EOW legacy stores, MST RC20 local storage and encrypted backups have not been migrated or modified.
 - No migration has run against candidate records. No existing user data has been imported, deleted, rewritten or upgraded.
 - The MST report contract is covered by unit tests, but an actual browser-generated PDF and page-by-page visual comparison still require runtime/browser verification.
 - OOW report output requires visual comparison against the owner-approved DOCX Form 001 before treating it as a visually certified match.
 - No deployment or publication was made. GitHub Pages and `main` remain unchanged.
 
-The next safe implementation boundary is the common encrypted repository contract and read-only legacy migration adapters, followed by preview/validation and acceptance tests. Production UI activation must remain blocked until storage security, key management, backup/restore and migration rollback are verified.
+The next safe implementation boundary is the user-facing unified application shell and module-owned interview editors, followed by a versioned encrypted backup/restore path and a preview-first migration commit protocol. Production UI activation and use with real candidate data must remain blocked until storage security, key management, backup/restore and migration rollback are independently reviewed and accepted.
 
 ### Read-only legacy migration preview
 
