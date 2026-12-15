@@ -123,15 +123,15 @@ OOW legacy PWA storage в аудированном исходном пакете
 - `unified.html` доступен только в рабочей ветке; это не published Pages release.
 - Приватные Auditor Guidance CE/EOW/OOW/MST подключены через отдельный импорт, проверку покрытия/соответствия и зашифрованные Vault assets. Guidance не помещается в публичные Question Banks, записи кандидатов или Form 001 PDF. MST Guidance остаётся DRAFT / NOT APPROVED FOR OPERATIONAL RELIANCE.
 - ER и MST preview/commit реализованы. MST bank/settings сохраняются в отдельные зашифрованные архивные активы и не активируются автоматически.
-- Chromium browser smoke-test прошёл: создание/повторное открытие интервью CE, EOW, OOW, MST; ввод и autosave; замена вопроса и сброс оценки; завершение CE; поиск в реестре; lock/unlock; проверка, что имена кандидатов не находятся в plaintext IndexedDB envelope. Отдельные проверки cross-browser visual QA, печати A4 и page-by-page PDF comparison, отдельного browser-profile restore rehearsal и независимого security review остаются обязательными.
+- Функциональные сценарии всех четырёх модулей прошли в Chromium, Firefox и WebKit. Chromium/WebKit также прошли сценарии формирования MST PDF; Chromium проверил PDF CE/EOW/OOW, A4 page size, пагинацию и подпись. Проверены mobile viewport 390 px, PWA manifest/service worker и encrypted backup/restore в отдельном browser profile. Полное pixel-by-pixel сравнение каждой страницы со всеми утверждёнными оригиналами и независимый security review остаются обязательными.
 - Threat model и независимый security review Vault, backup/restore и миграции не завершены.
-- Для локальной проверки собирается отдельный ZIP через `package-unified-pwa.yml`. Запуск — через локальный HTTP server, инструкции в `UNIFIED_PWA_README_RU.md`. Service Worker, offline cache и installability acceptance для новой точки входа не завершены.
+- Для локальной проверки собирается отдельный ZIP через `package-unified-pwa.yml`. Запуск — через локальный HTTP server, инструкции в `UNIFIED_PWA_README_RU.md`. PWA manifest и Service Worker зарегистрированы; Service Worker работает строго online-only и не кэширует приложение или данные. Offline mode намеренно не поддерживается.
 - Не использовать реальные конфиденциальные данные кандидатов до отдельного письменного допуска после security и operational acceptance.
 
 ## 10. Автоматизированная проверка и пакет
 
-- Unit/integration CI: [Run #157](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615618989) — 92 теста, 0 ошибок.
-- Browser CI: [Unified PWA browser smoke Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49616198006) — Chromium smoke-test SUCCESS.
+- Unit/integration CI: [Run #233](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49630910798) — 108 тестов, 0 ошибок.
+- Browser CI: [Run #74](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259617) — Chromium и WebKit, PDF, mobile и backup/restore; [Cross-browser Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259687) — Firefox и WebKit.
 - Source package: [Unified PWA package Run #53](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49630888083) — архив создан как GitHub Actions artifact; он не является Pages deployment.
 
 ## 11. Основные правила сохранности
