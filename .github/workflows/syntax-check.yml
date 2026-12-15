@@ -5,6 +5,8 @@ on:
     paths:
       - 'app.js'
       - 'unified.html'
+      - 'manifest.webmanifest'
+      - 'service-worker.js'
       - 'unified.css'
       - 'unified-app.mjs'
       - 'ce-report.js'
@@ -33,6 +35,7 @@ jobs:
         run: |
           node --check app.js
           node --check unified-app.mjs
+          node --check service-worker.js
           node --check ce-report.js
           node --check eow-report.js
           node --check oow-report.js
