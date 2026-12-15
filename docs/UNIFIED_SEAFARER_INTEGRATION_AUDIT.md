@@ -4,7 +4,7 @@
 **ER baseline:** `main` at `c791b98006100232fe3a0ae7176cb03e9fcaf12e` (15 Dec 2026).
 **Working branch:** `unified-seafarer-integration-audit`.
 **A1 decision update:** owner-confirmed profile decisions recorded in commit to follow.
-**A2 status:** shell/lifecycle foundation scaffold committed; integration into the legacy UI remains in progress and awaits CI plus browser acceptance.
+**A2 status:** module registry, lifecycle foundation and isolated manifest-driven dashboard preview committed. The preview is not integrated into the legacy UI and has no Vault, bank, interview-launch or PDF connection. CI and browser acceptance remain required.
 **Rule:** preserve all source applications and approved data packages unchanged. Do not use real candidate data.
 
 ## 1. ER baseline inventory
@@ -175,7 +175,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 
 - **A0 — Source freeze:** retain ER baseline and approved source packages unchanged. Complete.
 - **A1 — Contract definition:** source audit and owner decisions recorded. Complete.
-- **A2 — Unified shell skeleton:** implement navigation and lifecycle abstraction without changing module behavior. In progress.
+- **A2 — Unified shell skeleton:** module registry, lifecycle abstraction and isolated dashboard preview implemented; legacy UI integration, browser acceptance and storage design remain open.
 - **A3 — Engine adapters:** integrate CE and EOW independently; run bank and report regression checks.
 - **A4 — Deck adapters:** integrate OOW, Master and Chief Officer profiles only after exact profile mapping and form acceptance.
 - **A5 — Migration:** preview-first legacy adapters and backup/restore rehearsal using synthetic records.
@@ -187,3 +187,13 @@ These are menu/profile architecture decisions only. They do not authorize change
 - No outstanding A1 profile-label decision remains.
 - Master bank baseline remains fixed at 658 Approved / 609 Active / 49 Inactive, including 25 IMSBC supplement entries remaining inactive; this decision is unchanged and remains a hard data-integrity constraint.
 - Detailed visual acceptance of the shell, lifecycle UX, migration preview and report outputs remains a later acceptance activity; A2 does not authorize production release.
+
+
+## 11. A2 dashboard preview (isolated)
+
+- Preview entry: `platform/dashboard-preview.html`; stylesheet and behavior are isolated in `platform/dashboard-preview.css` and `platform/dashboard-preview.mjs`.
+- The page loads `platform/module-manifest.json` and renders Department → Module → Rank/Profile → Purpose selections.
+- MST rank options are presented as Master and Chief Officer choices under one MST module; СПКМ remains an alias for Chief Officer in manifest metadata.
+- EOW and MST purpose labels use the audited source terminology Newcomer / Promotion. OOW uses Initial / Promotion as a separate selector for each of its two rank profiles. CE retains its four explicit source profiles.
+- This is a navigation prototype only. It does not read or modify IndexedDB/Vault, candidate records, question banks, private Guidance, interview history or PDF output. It does not alter `index.html`, `app.js` or the production entry point.
+- The preview has not yet passed real-browser visual and interaction acceptance. It must not be treated as a deployable production dashboard.
