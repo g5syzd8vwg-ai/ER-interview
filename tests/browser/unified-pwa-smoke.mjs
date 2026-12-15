@@ -85,6 +85,10 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     OOW: { pages: 3, footer: "Form 001 OOW _ Rev.1 / 09-2026" }
   };
   if (moduleId === "MST") {
+    // First isolate the Form 001 page-image renderer from the optional
+    // handwritten signature conversion path.
+    await page.locator('[data-path="interviewer.name"]').fill("Synthetic Browser Interviewer");
+    await waitSaved();
     await page.evaluate(() => {
       window.__qaReportBlobs = [];
       const createObjectURL = URL.createObjectURL.bind(URL);
@@ -123,6 +127,30 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     assert.equal(report.type, "application/pdf");
     assert.ok(report.size > 1000, "Original MST PDF engine should produce a non-empty PDF.");
     assert.equal(report.header, "%PDF-");
+    await page.locator('[data-path="interviewer.name"]').fill("Capt. Roman Fedorov");
+    await waitSaved();
+    await page.evaluate(() => {
+      window.__qaReportBlobs = [];
+      const createObjectURL = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = value => {
+        if (value instanceof Blob && value.type === "application/pdf") window.__qaReportBlobs.push(value);
+        return createObjectURL(value);
+      };
+      const toast = document.querySelector("#toast");
+      if (toast) { toast.classList.remove("show"); toast.textContent = ""; }
+    });
+    await page.locator("#generate-report").click();
+    await page.waitForFunction(() =>
+      window.__qaReportBlobs?.length > 0 ||
+      (document.querySelector("#toast")?.classList.contains("show") &&
+       Boolean(document.querySelector("#toast")?.textContent)),
+      { timeout: 30000 }
+    );
+    const signatureReportToast = await page.locator("#toast").textContent();
+    assert.ok(
+      await page.evaluate(() => window.__qaReportBlobs?.length > 0),
+      "Original MST signature rendering failed: " + signatureReportToast
+    );
   } else {
     const expected = reportTargets[moduleId];
     const popupPromise = page.waitForEvent("popup", { timeout: 15000 });
