@@ -76,7 +76,7 @@ Backup содержит уже зашифрованные записи Unified V
 
 ## 7. Перенос старых интервью ER — Preview first
 
-Панель **Engine Department Vault Migration** предназначена для переноса старых CE/EOW интервью из ER IndexedDB.
+Панель **Legacy Vault Migration** предназначена для read-only preview и контролируемого переноса старых CE/EOW интервью из ER IndexedDB и интервью Master Interview RC20.
 
 Порядок:
 1. Кнопка обнаруживает старую IndexedDB через API списка баз до открытия хранилища. Если безопасное обнаружение недоступно, база не открывается.
@@ -95,11 +95,13 @@ Backup содержит уже зашифрованные записи Unified V
 
 Legacy ER DB открывается только на чтение. Перенос не удаляет, не обновляет и не очищает старую базу. До реального использования необходимо отдельно выполнить проверку в тестовом браузерном профиле и сверить количество/содержимое записей.
 
-## 8. MST RC20 migration — пока заблокирована
+## 8. MST RC20 migration — read-only preview и encrypted retention
 
-MST preview сохраняет legacy `bank` и `settings` как отдельные auxiliary payloads. Они могут содержать custom questions, архивные IDs, revision history, private Guidance, overrides и пользовательские настройки.
+MST reader работает с исходной IndexedDB `master-interview-v1` (version 1; stores `meta` и `sealed`). Перед открытием выполняется безопасное обнаружение базы через `indexedDB.databases()`. Reader проверяет исходный четырёхзначный PIN и исходную схему PBKDF2/AES-GCM. Он не создаёт, не обновляет, не записывает и не удаляет исходную базу. Если безопасное обнаружение недоступно или схема отличается от RC20, чтение прекращается.
 
-Поскольку для этих данных ещё не реализован отдельный зашифрованный retention/import path, MST commit намеренно заблокирован, когда в исходном snapshot присутствуют `bank` или `settings`. Перенос только интервью с молчаливой потерей этих материалов запрещён.
+MST commit переносит интервью и одновременно сохраняет `bank` и `settings` как отдельные зашифрованные private assets. Они включают custom questions, archived IDs, revision history, private Guidance, overrides и пользовательские настройки. Эти активы имеют статус `retained_only_not_applied` и не заменяют утверждённый публичный Question Bank или текущие настройки.
+
+Поддерживаются только утверждённые пары Master / Newcomer и Chief Officer / Promotion. Старые rank labels нормализуются только при однозначном соответствии. Пустое назначение, Promotion to Master и несовпадающие исторические снимки вопросов получают `needs_review`; значения не выводятся автоматически. Перед commit обязателен актуальный encrypted backup Unified Vault. Исходная RC20 база остаётся неизменной.
 
 OOW legacy PWA storage в аудированном исходном пакете не определено; автоматический источник OOW не создаётся.
 
@@ -107,8 +109,8 @@ OOW legacy PWA storage в аудированном исходном пакете
 
 - `unified.html` доступен только в рабочей ветке; это не published Pages release.
 - Приватные Auditor Guidance CE/EOW/OOW/MST подключены через отдельный импорт, проверку покрытия/соответствия и зашифрованные Vault assets. Guidance не помещается в публичные Question Banks, записи кандидатов или Form 001 PDF. MST Guidance остаётся DRAFT / NOT APPROVED FOR OPERATIONAL RELIANCE.
-- ER preview/commit реализованы; MST import остаётся заблокирован при наличии auxiliary assets.
-- Chromium browser smoke-test прошёл: создание/повторное открытие интервью CE, EOW, OOW, MST; ввод и autosave; замена вопроса и сброс оценки; завершение CE; поиск в реестре; lock/unlock; проверка, что имена кандидатов не находятся в plaintext IndexedDB envelope. Это не заменяет cross-browser visual QA, проверки печати A4, PDF page-by-page comparison, мобильную приёмку и отдельный browser-profile restore rehearsal.
+- ER и MST preview/commit реализованы. MST bank/settings сохраняются в отдельные зашифрованные архивные активы и не активируются автоматически.
+- Chromium browser smoke-test прошёл: создание/повторное открытие интервью CE, EOW, OOW, MST; ввод и autosave; замена вопроса и сброс оценки; завершение CE; поиск в реестре; lock/unlock; проверка, что имена кандидатов не находятся в plaintext IndexedDB envelope. Отдельные проверки cross-browser visual QA, печати A4 и page-by-page PDF comparison, отдельного browser-profile restore rehearsal и независимого security review остаются обязательными.
 - Threat model и независимый security review Vault, backup/restore и миграции не завершены.
 - Для локальной проверки собирается отдельный ZIP через `package-unified-pwa.yml`. Запуск — через локальный HTTP server, инструкции в `UNIFIED_PWA_README_RU.md`. Service Worker, offline cache и installability acceptance для новой точки входа не завершены.
 - Не использовать реальные конфиденциальные данные кандидатов до отдельного письменного допуска после security и operational acceptance.
@@ -117,7 +119,7 @@ OOW legacy PWA storage в аудированном исходном пакете
 
 - Unit/integration CI: [Run #157](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615618989) — 92 теста, 0 ошибок.
 - Browser CI: [Unified PWA browser smoke Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49616198006) — Chromium smoke-test SUCCESS.
-- Source package: [Unified PWA package Run #2](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49615212567) — архив создан как GitHub Actions artifact; он не является Pages deployment.
+- Source package: [Unified PWA package Run #35](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626789329) — архив создан как GitHub Actions artifact; он не является Pages deployment.
 
 ## 11. Основные правила сохранности
 
