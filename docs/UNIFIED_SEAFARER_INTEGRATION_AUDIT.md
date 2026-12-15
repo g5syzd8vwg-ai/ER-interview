@@ -330,7 +330,7 @@ The original MST report engine source and original Form 001 JPEG page scans have
 
 ## Final branch checkpoint — 15 December 2026
 
-- Branch head at this checkpoint: `499b03a8f5d5739dbf558b649e0ecbff27aee7d0`.
+- Integration branch: `unified-seafarer-integration-audit`; the final package is built from the branch's deployable source and user guide.
 - Latest syntax/storage/migration/module CI Run #237: **108/108 passed**.
 - Latest Chromium/WebKit browser acceptance Run #74: **passed**, including the four modules, generated PDF reports, PWA registration, mobile layout and separate-profile encrypted backup/restore. Firefox/WebKit four-module navigation and register acceptance also passed in Cross-browser Run #4.
 - Latest standalone package Run #53: **passed**; its downloaded inner ZIP was integrity-tested and retained as the handoff package.
