@@ -23,5 +23,7 @@ jobs:
           node --check eow-report.js
           node --check storage.js
           node --check vault-backup.js
-      - name: Test encrypted backup format
-        run: node --test tests/vault-backup.test.mjs
+      - name: Install isolated IndexedDB test dependency
+        run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
+      - name: Test encrypted backup and Vault lifecycle
+        run: node --test tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs
