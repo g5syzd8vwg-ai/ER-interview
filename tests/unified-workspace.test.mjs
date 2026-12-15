@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { webcrypto } from "node:crypto";
+import "fake-indexeddb/auto";
+import { createUnifiedInterviewWorkspace } from "../platform/create-unified-interview-workspace.mjs";
+
+if (!globalThis.crypto) Object.defineProperty(globalThis, "crypto", { value: webcrypto });
+globalThis.btoa ??= value => Buffer.from(value, "binary").toString("base64");
+globalThis.atob ??= value => Buffer.from(value, "base64").toString("binary");
+
+async function bank(name) {
+  return JSON.parse(await readFile(new URL(`../data/${name}-question-bank.json`, import.meta.url), "utf8"));
+}
+
+const questionBanks = {
+  CE: await bank("ce"),
+  EOW: await bank("eow"),
+  OOW: await bank("oow"),
+  MST: await bank("mst")
+};
+
+test("unified workspace connects all four adapters to encrypted Vault, lifecycle and register", async () => {
+  let id = 0;
+  const workspace = createUnifiedInterviewWorkspace({
+    questionBanks,
+    dbName: "unified-workspace-integration-test",
+    random: () => 0.1,
+    idFactory: () => `workspace-synthetic-${++id}`,
+    clock: () => new Date("2026-12-15T16:00:00.000Z"),
+    reportRenderers: Object.fromEntries(["CE", "EOW", "OOW", "MST"].map(moduleId => [
+      moduleId,
+      async record => ({ renderedFor: record.module, recordId: record.id })
+    ]))
+  });
+
+  try {
+    await workspace.createVault("synthetic-unified-vault-passphrase");
+    assert.equal(workspace.isUnlocked, true);
+    await assert.rejects(
+      () => workspace.createVault("another-synthetic-passphrase"),
+      /already exists/
+    );
+
+    const selections = [
+      { moduleId: "CE", profileId: "CE_INITIAL", purpose: "Initial" },
+      { moduleId: "EOW", profileId: "2E_WATCH", purpose: "Newcomer" },
+      { moduleId: "OOW", profileId: "OOW_SECOND_OFFICER", purpose: "Initial" },
+      { moduleId: "MST", profileId: "MST_RANK_SELECTION", purpose: "Newcomer", initialData: { rank: "Master" } }
+    ];
+    const records = [];
+    for (const selection of selections) {
+      records.push(await workspace.createInterview(selection));
+    }
+
+    assert.deepEqual(records.map(record => record.module), ["CE", "EOW", "OOW", "MST"]);
+    assert.equal((await workspace.register.snapshot()).indexedCount, 4);
+
+    const ce = records[0];
+    await workspace.updateInterview(ce.id, {
+      candidate: { ...ce.candidate, name: "Synthetic Candidate" }
+    });
+    const result = workspace.register.setQuery("synthetic candidate");
+    assert.equal(result.total, 1);
+    assert.equal(result.entries[0].moduleId, "CE");
+
+    const report = await workspace.renderReport(records[3].id);
+    assert.deepEqual(report, { renderedFor: "MST", recordId: records[3].id });
+
+    await workspace.completeInterview(ce.id);
+    assert.equal((await workspace.openInterview(ce.id)).record.status, "Completed");
+
+    workspace.lock();
+    assert.equal(workspace.isUnlocked, false);
+    assert.throws(() => workspace.register.snapshot(), /Vault must be unlocked/);
+    await assert.rejects(() => workspace.openInterview(ce.id), /Vault is locked/);
+
+    await workspace.unlockVault("synthetic-unified-vault-passphrase");
+    assert.equal((await workspace.register.snapshot()).indexedCount, 4);
+    assert.equal(workspace.register.setQuery("synthetic candidate").total, 1);
+  } finally {
+    await workspace.close();
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase("unified-workspace-integration-test");
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error("Test database deletion was blocked."));
+    });
+  }
+});
