@@ -90,18 +90,36 @@ try {
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
 
-  const png = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
-    "base64"
-  );
+  const pngDataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 24;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#18324d";
+    context.fillRect(0, 0, 64, 24);
+    context.strokeStyle = "#ffffff";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(6, 18);
+    context.quadraticCurveTo(20, 2, 32, 16);
+    context.quadraticCurveTo(42, 24, 58, 5);
+    context.stroke();
+    return canvas.toDataURL("image/png");
+  });
+  const png = Buffer.from(pngDataUrl.split(",")[1], "base64");
   await page.locator("#mst-signature-file").setInputFiles({
     name: "synthetic-signature.png",
     mimeType: "image/png",
     buffer: png
   });
-  await page.waitForFunction(() =>
-    (document.querySelector("#mst-signature-status")?.textContent || "").startsWith("Signature encrypted in this Vault.")
-  );
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#mst-signature-status")?.textContent || "";
+    return status.startsWith("Signature encrypted in this Vault.") ||
+      status.startsWith("Signature save failed:");
+  }, { timeout: 15000 });
+  const signatureStatus = await page.locator("#mst-signature-status").textContent();
+  assert.ok(signatureStatus.startsWith("Signature encrypted in this Vault."),
+    "MST signature save failed: " + signatureStatus);
   assert.equal(await page.locator("#mst-signature-preview img").isVisible(), true);
 
   const names = [];
