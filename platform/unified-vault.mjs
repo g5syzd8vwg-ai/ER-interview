@@ -530,6 +530,9 @@ export function createUnifiedVaultRepository({
         if (!isObject(entry) || typeof entry.sourceId !== "string" ||
             typeof entry.targetId !== "string" || !entry.targetId ||
             typeof entry.moduleId !== "string" ||
+            typeof entry.sourceKey !== "string" || !entry.sourceKey ||
+            (batch.source === "ER" && !["CE", "EOW"].includes(entry.moduleId)) ||
+            (batch.source === "MST" && entry.moduleId !== "MST") ||
             !["import", "replace_existing", "import_as_copy"].includes(entry.resolution) ||
             !isObject(entry.record)) {
           throw new Error("Migration batch contains an invalid import entry.");
@@ -548,6 +551,7 @@ export function createUnifiedVaultRepository({
         prepared.push({ ...entry, sealed });
         recordMap.push({
           sourceId: entry.sourceId,
+          sourceKey: entry.sourceKey,
           targetId: entry.targetId,
           moduleId: entry.moduleId,
           resolution: entry.resolution
