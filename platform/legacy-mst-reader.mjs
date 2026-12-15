@@ -63,7 +63,7 @@ function validateLegacyBank(bank) {
     throw new Error("Legacy MST Question Bank has an unsupported structure.");
   }
   const validId = id => typeof id === "string" &&
-    /^(?:[1-9]|1[0-5])\\.\\d{2,}$/.test(id);
+    /^(?:[1-9]|1[0-5])\.\d{2,}$/.test(id);
   const ids = new Set();
   for (const question of bank.questions) {
     if (!isObject(question) || !validId(question.id) ||
@@ -170,7 +170,7 @@ export async function readLegacyMSTSnapshot(pin, {
     throw new Error("IndexedDB is unavailable; legacy MST source was not opened.");
   }
   if (!cryptoProvider?.subtle) throw new Error("Web Crypto is unavailable; legacy MST source was not opened.");
-  if (typeof pin !== "string" || !/^\\d{4}$/.test(pin)) {
+  if (typeof pin !== "string" || !/^\d{4}$/.test(pin)) {
     throw new Error("Enter the original four-digit MST Vault PIN.");
   }
   const opened = await openExistingDatabase(indexedDBProvider, dbName);
