@@ -56,7 +56,9 @@ export function createUnifiedInterviewWorkspace({
 
     async createVault(passphrase) {
       assertOpen();
-      return repository.createVault(passphrase);
+      const metadata = await repository.createVault(passphrase);
+      await register.unlock();
+      return metadata;
     },
 
     async unlockVault(passphrase) {
