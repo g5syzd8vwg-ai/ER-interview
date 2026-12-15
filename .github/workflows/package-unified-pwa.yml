@@ -42,6 +42,7 @@ jobs:
           node --check eow-report.js
           node --check oow-report.js
           node --check mst-report.mjs
+          node --check mst-pdf-core.mjs
           node --check print-common.js
           node --check storage.js
           node --check vault-backup.js
@@ -65,7 +66,7 @@ jobs:
           cp unified.html dist/Unified-Seafarer-Interview/index.html
           cp unified-app.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
           cp -R data modules platform assets dist/Unified-Seafarer-Interview/
-          cp ce-report.js eow-report.js oow-report.js mst-report.mjs print-common.js storage.js vault-backup.js dist/Unified-Seafarer-Interview/
+          cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js dist/Unified-Seafarer-Interview/
           mkdir -p dist/Unified-Seafarer-Interview/docs
           cp docs/UNIFIED_PWA_USER_GUIDE_RU.md dist/Unified-Seafarer-Interview/docs/
           test -f dist/Unified-Seafarer-Interview/index.html
@@ -74,7 +75,12 @@ jobs:
           test -f dist/Unified-Seafarer-Interview/modules/oow/adapter.mjs
           test -f dist/Unified-Seafarer-Interview/modules/mst/adapter.mjs
           test -f dist/Unified-Seafarer-Interview/platform/unified-vault.mjs
-          test -f dist/Unified-Seafarer-Interview/assets/mst-pdf-core.mjs.gz
+          test -f dist/Unified-Seafarer-Interview/platform/legacy-mst-reader.mjs
+          test -f dist/Unified-Seafarer-Interview/mst-pdf-core.mjs
+          test -f dist/Unified-Seafarer-Interview/assets/form-1.jpg
+          test -f dist/Unified-Seafarer-Interview/assets/form-2.jpg
+          test -f dist/Unified-Seafarer-Interview/assets/form-3.jpg
+          test -f dist/Unified-Seafarer-Interview/assets/annex-logo.jpg
           cd dist
           zip -qr Unified-Seafarer-Interview-PWA.zip Unified-Seafarer-Interview
       - uses: actions/upload-artifact@v4
