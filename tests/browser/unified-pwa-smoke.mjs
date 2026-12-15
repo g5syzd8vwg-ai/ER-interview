@@ -245,6 +245,21 @@ try {
   await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
+  await page.waitForFunction(async () => {
+    if (!("serviceWorker" in navigator)) return false;
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    return registrations.some(registration => registration.active?.scriptURL.endsWith("/service-worker.js"));
+  });
+  const pwaMetadata = await page.evaluate(async () => {
+    const response = await fetch("./manifest.webmanifest");
+    const manifest = await response.json();
+    return { status: response.status, startUrl: manifest.start_url, display: manifest.display,
+      icon: manifest.icons?.[0]?.src };
+  });
+  assert.equal(pwaMetadata.status, 200);
+  assert.equal(pwaMetadata.startUrl, "./unified.html");
+  assert.equal(pwaMetadata.display, "standalone");
+  assert.equal(pwaMetadata.icon, "./assets/unified-app-icon.svg");
 
   // The legacy MST reader must not create the old database when none exists.
   await page.locator("#legacy-mst-pin").fill("2468");
