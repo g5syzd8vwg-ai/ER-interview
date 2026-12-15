@@ -1,9 +1,11 @@
 {
-  "name": "Engine Department Interview PWA",
-  "short_name": "ED Interview",
-  "start_url": "./",
+  "name": "Unified Seafarer Interview — Form 001",
+  "short_name": "Seafarer Interview",
+  "id": "./unified.html",
+  "start_url": "./unified.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6f8",
+  "background_color": "#f5f7fa",
   "theme_color": "#12243a",
-  "icons": []
+  "description": "Unified online-only seafarer interview workspace. Interview records remain encrypted in the local browser Vault."
 }
