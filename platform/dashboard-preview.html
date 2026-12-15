@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b4d">
+  <title>Unified Seafarer Interview — Dashboard Preview</title>
+  <link rel="stylesheet" href="./dashboard-preview.css">
+  <script type="module" src="./dashboard-preview.mjs"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">US</div>
+      <div><p class="eyebrow">INTERVIEW PLATFORM</p><h1>Unified Seafarer Interview</h1></div>
+      <span class="status">Architecture preview</span>
+    </header>
+    <section class="intro">
+      <p class="eyebrow">WORKSPACE</p>
+      <h2>Select interview module</h2>
+      <p class="muted">Choose a department, module and applicable interview profile. Existing interview modules remain independent.</p>
+    </section>
+    <section class="workspace" aria-labelledby="selection-title">
+      <div class="panel">
+        <h3 id="selection-title">Interview setup</h3>
+        <label for="department">Department</label>
+        <select id="department"><option value="">Loading departments…</option></select>
+        <label for="module">Interview module</label>
+        <select id="module" disabled><option value="">Select department first</option></select>
+        <div id="profile-wrap" class="field" hidden>
+          <label for="profile">Rank / profile</label>
+          <select id="profile"></select>
+        </div>
+        <div id="purpose-wrap" class="field" hidden>
+          <label for="purpose">Interview purpose</label>
+          <select id="purpose"></select>
+        </div>
+        <div id="notice" class="notice" role="status" aria-live="polite">Loading module registry…</div>
+      </div>
+      <aside class="panel summary" aria-live="polite">
+        <p class="eyebrow">SELECTION SUMMARY</p>
+        <h3 id="summary-title">No module selected</h3>
+        <dl>
+          <div><dt>Department</dt><dd id="summary-department">—</dd></div>
+          <div><dt>Module</dt><dd id="summary-module">—</dd></div>
+          <div><dt>Rank / profile</dt><dd id="summary-profile">—</dd></div>
+          <div><dt>Purpose</dt><dd id="summary-purpose">—</dd></div>
+        </dl>
+        <p class="boundary">Preview only. This page does not open interviews, access question banks, read/write Vault data or generate reports.</p>
+      </aside>
+    </section>
+    <footer>Development branch · isolated preview · no candidate data</footer>
+  </main>
+</body>
+</html>
