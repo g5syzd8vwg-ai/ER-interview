@@ -59,9 +59,10 @@ th{background:#fff;text-align:left}
 .section-question{font-size:7.3pt;font-weight:400;line-height:1.12}
 .evaluation{font-weight:bold;margin-top:1mm}
 .conclusion th{height:7mm}.remarks td{height:12mm}.details td{height:7mm}
+.completed-by-header{position:relative;padding-right:25mm!important;min-height:15mm;vertical-align:top}
 .completed-by-name{position:relative;padding-right:27mm!important;overflow:visible}
 .completed-by-position{padding-right:27mm!important}
-.signature-header{position:absolute;right:1mm;top:-2mm;width:24mm;height:21mm;object-fit:contain;object-position:center;z-index:5;pointer-events:none}
+.signature-header{position:absolute;right:1mm;top:0;width:22mm;height:14mm;object-fit:contain;object-position:center;z-index:5;pointer-events:none}
 .telephone-note{font-size:7.5pt;line-height:1.2;margin-top:7mm;break-inside:avoid}
 .print-footer{position:absolute;left:13mm;right:13mm;bottom:5mm;display:flex;justify-content:space-between;font-size:8pt;color:#222;border-top:.4pt solid #777;padding-top:1.5mm}
 @media screen{body{width:210mm;margin:12mm auto;background:#fff;box-shadow:0 0 4mm #bbb}.print-page{margin-bottom:8mm}}
