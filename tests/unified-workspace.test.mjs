@@ -250,6 +250,66 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     );
     assert.equal(await workspace.repository.count(), 6);
 
+    // MST legacy auxiliary data must be retained atomically in encrypted
+    // private assets, but must not silently replace the active public bank
+    // or apply legacy user settings to the new workspace.
+    const legacyMST = await workspace.registry.get("MST").createDraft({
+      profile: workspace.registry.resolveProfile("MST", "MST_RANK_SELECTION"),
+      purpose: "Newcomer",
+      initialData: { rank: "Master" },
+      now: "2026-12-15T17:30:00.000Z"
+    });
+    delete legacyMST.module;
+    delete legacyMST.profileId;
+    delete legacyMST.formRevision;
+    delete legacyMST.archivedAt;
+    const legacyBank = {
+      revision: "synthetic-legacy-bank-r7",
+      customQuestions: [{ id: "legacy-custom-1", text: "Synthetic retained question" }],
+      archivedIds: ["10.76"],
+      privateGuidance: { "10.1": { expectedAnswer: "Synthetic private text" } }
+    };
+    const legacySettings = {
+      theme: "dark",
+      randomSelection: false,
+      interviewer: "Synthetic legacy interviewer"
+    };
+    const mstPreview = await workspace.previewMSTMigration({
+      schemaVersion: 1,
+      entries: {
+        ["interview:" + legacyMST.id]: legacyMST,
+        bank: legacyBank,
+        settings: legacySettings
+      }
+    });
+    assert.deepEqual(mstPreview.auxiliaryKeys.sort(), ["bank", "settings"]);
+    const mstBackup = await workspace.createBackup("synthetic-mst-backup-passphrase");
+    const mstBatch = await workspace.prepareLegacyMigration({
+      preview: mstPreview,
+      resolutions: { [legacyMST.id]: "import" },
+      migrationId: "synthetic-mst-migration-0001",
+      sourceDigest: "sha256:synthetic-mst-source"
+    });
+    assert.equal(mstBatch.counts.retainedAuxiliaryAssetCount, 2);
+    const mstResult = await workspace.applyLegacyMigrationBatch(
+      mstBatch,
+      mstBackup,
+      "synthetic-mst-backup-passphrase"
+    );
+    assert.equal(mstResult.recordCount, 1);
+    assert.equal(mstResult.retainedAuxiliaryAssetCount, 2);
+    assert.ok(await workspace.repository.get(legacyMST.id));
+    const retainedBank = await workspace.repository.getPrivateAsset("legacy-mst-retained:bank");
+    const retainedSettings = await workspace.repository.getPrivateAsset("legacy-mst-retained:settings");
+    assert.deepEqual(retainedBank.payload.retainedPayload, legacyBank);
+    assert.deepEqual(retainedSettings.payload.retainedPayload, legacySettings);
+    assert.equal(retainedBank.payload.activation, "retained_only_not_applied");
+    const retainedSnapshot = await workspace.repository.exportBackupSnapshot();
+    const retainedJson = JSON.stringify(retainedSnapshot.sealedPrivateAssets);
+    assert.equal(retainedJson.includes("Synthetic retained question"), false);
+    assert.equal(retainedJson.includes("Synthetic legacy interviewer"), false);
+    assert.equal((await workspace.repository.listMigrationLedger()).length, 2);
+
     await assert.rejects(
       () => inspectUnifiedVaultBackup(archive, "wrong-synthetic-backup-passphrase"),
       /Backup verification failed/
