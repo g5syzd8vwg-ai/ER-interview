@@ -36,7 +36,7 @@ jobs:
           node-version: 22
       - name: Install Playwright and Chromium
         run: |
-          npm install --no-save --no-package-lock playwright@1.57.0
+          npm install --no-save --no-package-lock playwright@1.57.0 pdf-lib@1.17.1
           npx playwright install chromium
       - name: Start local static server
         run: |
