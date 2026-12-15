@@ -67,6 +67,7 @@ const state = {
   pageSize: 25,
   saveTimer: null,
   saving: false,
+  dirty: false,
   toastTimer: null,
   initialized: false
 };
@@ -93,6 +94,10 @@ function labelPurpose(value) {
   if (value === "newcomer") return "Newcomer";
   if (value === "promotion") return "Promotion";
   return value || "—";
+}
+function profileLabel(moduleId, profileId) {
+  const profile = state.workspace.registry.get(moduleId)?.profiles.find(item => item.id === profileId);
+  return profile?.label || profileId;
 }
 function formatDate(value) {
   if (!value) return "—";
@@ -308,7 +313,7 @@ async function renderRegister() {
       return `<article class="register-row">
         <div><div class="candidate-name">${esc(entry.candidateDisplayName)}</div><small>${esc(entry.moduleId)} · ${esc(entry.purposeLabel)}</small></div>
         <div class="row-rank"><span class="module-tag">${esc(entry.rankLabel)}</span><small>${esc(entry.interviewerLabel || "Interviewer not entered")}</small></div>
-        <div class="row-purpose">${esc(entry.profileId)}<small>Profile ID</small></div>
+        <div class="row-purpose">${esc(profileLabel(entry.moduleId, entry.profileId))}<small>Rank / profile</small></div>
         <div class="row-date">${esc(formatDate(entry.interviewDate))}<small>Interview date</small></div>
         <div class="row-actions">
           <span class="status-pill ${entry.status === "Completed" ? "completed" : ""} ${archived ? "archived" : ""}">${archived ? "Archived" : esc(entry.status)}</span>
@@ -515,6 +520,7 @@ function questionsMarkup(record, adapter) {
 function renderEditor(record, adapter) {
   state.activeRecord = clone(record);
   state.activeAdapter = adapter;
+  state.dirty = false;
   const readOnly = readOnlyRecord(record);
   const profile = adapter.profiles.find(item => item.id === record.profileId);
   const profileLabel = profile?.label || record.profileId;
@@ -553,12 +559,28 @@ function editablePatch(record) {
 }
 async function saveCurrent(showMessage = false) {
   if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return state.activeRecord;
-  if (state.saving) return state.activeRecord;
+  if (showMessage) state.dirty = true;
+  if (state.saving) {
+    state.dirty = true;
+    return state.activeRecord;
+  }
+  if (!state.dirty) return state.activeRecord;
   state.saving = true;
   $("#save-status").textContent = "Saving…";
   try {
-    const saved = await state.workspace.updateInterview(state.activeRecord.id, editablePatch(state.activeRecord));
-    state.activeRecord = saved;
+    let saved = state.activeRecord;
+    do {
+      state.dirty = false;
+      const snapshot = clone(state.activeRecord);
+      saved = await state.workspace.updateInterview(snapshot.id, editablePatch(snapshot));
+      if (state.dirty) {
+        // A newer edit arrived while the previous write was in flight. Keep
+        // the newer in-memory form and repeat the write with that snapshot.
+        state.activeRecord.updatedAt = saved.updatedAt;
+      } else {
+        state.activeRecord = saved;
+      }
+    } while (state.dirty);
     $("#save-status").textContent = "Saved " + new Date().toLocaleTimeString();
     if (showMessage) showToast("Draft saved.");
     return saved;
@@ -568,6 +590,7 @@ async function saveCurrent(showMessage = false) {
 }
 function queueSave() {
   if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
+  state.dirty = true;
   clearTimeout(state.saveTimer);
   $("#save-status").textContent = "Unsaved changes…";
   state.saveTimer = setTimeout(() => saveCurrent().catch(error => {
