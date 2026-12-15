@@ -78,6 +78,54 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     assert.equal(await page.locator('[data-path="candidate.vessel"]').inputValue(), completedVessel);
     assert.equal(await page.locator("#editor-status").textContent(), "Completed");
   }
+
+  const reportTargets = {
+    CE: { pages: 3, footer: "Form 001 CE - Rev.2 / Dec.2026" },
+    EOW: { pages: 2, footer: "Form 001 EOW – Rev.2 / 12-2026" },
+    OOW: { pages: 3, footer: "Form 001 OOW _ Rev.1 / 09-2026" }
+  };
+  if (moduleId === "MST") {
+    await page.evaluate(() => {
+      window.__qaReportBlobs = [];
+      const createObjectURL = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = value => {
+        if (value instanceof Blob && value.type === "application/pdf") {
+          window.__qaReportBlobs.push(value);
+        }
+        return createObjectURL(value);
+      };
+    });
+    await page.locator("#generate-report").click();
+    await page.waitForFunction(() => window.__qaReportBlobs?.length > 0, { timeout: 30000 });
+    const report = await page.evaluate(async () => {
+      const blob = window.__qaReportBlobs.at(-1);
+      const header = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+      return {
+        type: blob.type,
+        size: blob.size,
+        header: new TextDecoder().decode(header)
+      };
+    });
+    assert.equal(report.type, "application/pdf");
+    assert.ok(report.size > 1000, "Original MST PDF engine should produce a non-empty PDF.");
+    assert.equal(report.header, "%PDF-");
+  } else {
+    const expected = reportTargets[moduleId];
+    const popupPromise = page.waitForEvent("popup", { timeout: 15000 });
+    await page.locator("#generate-report").click();
+    const reportPage = await popupPromise;
+    await reportPage.waitForFunction(
+      count => document.querySelectorAll(".print-page").length === count,
+      expected.pages,
+      { timeout: 15000 }
+    );
+    const footerText = (await reportPage.locator(".print-footer").allTextContents()).join(" ");
+    assert.ok(footerText.includes(expected.footer),
+      moduleId + " report must retain its approved Form 001 revision footer: " + footerText);
+    assert.equal(await reportPage.locator(".print-page").count(), expected.pages);
+    await reportPage.close();
+  }
+
   await page.locator("#editor-back").click();
   await visible("#dashboard-view");
   return name;
@@ -156,10 +204,16 @@ try {
       request.onerror = () => reject(request.error);
     });
     const values = await new Promise((resolve, reject) => {
-      const tx = db.transaction("sealedRecords", "readonly");
-      const request = tx.objectStore("sealedRecords").getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+      const tx = db.transaction(["sealedRecords", "privateAssets"], "readonly");
+      const result = {};
+      let completed = 0;
+      const finish = () => { completed += 1; if (completed === 2) resolve(result); };
+      const recordsRequest = tx.objectStore("sealedRecords").getAll();
+      const assetsRequest = tx.objectStore("privateAssets").getAll();
+      recordsRequest.onsuccess = () => { result.records = recordsRequest.result; finish(); };
+      assetsRequest.onsuccess = () => { result.assets = assetsRequest.result; finish(); };
+      recordsRequest.onerror = () => reject(recordsRequest.error);
+      assetsRequest.onerror = () => reject(assetsRequest.error);
     });
     db.close();
     return values;
