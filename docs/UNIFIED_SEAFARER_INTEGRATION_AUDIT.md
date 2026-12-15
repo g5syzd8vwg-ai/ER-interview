@@ -141,7 +141,7 @@ Shared platform services may provide navigation, register/search, common lifecyc
 4. **Versioned encrypted storage:** module-tagged records, schema versions, authenticated encryption, backup/restore and explicit migration adapters.
 5. **Private material boundary:** encrypted Guidance records, interviewer-only display and no public distribution.
 6. **Independent report pipeline:** CE, EOW, OOW and Master/Chief Officer renderers remain separate. Common print utilities may be shared.
-7. **Validation/release gates:** schema tests, bank integrity, migration round-trip, browser acceptance, PDF visual comparison, mobile layout, security review and PWA installability/offline checks.
+7. **Validation/release gates:** schema tests, bank integrity, migration round-trip, browser acceptance, PDF visual comparison, mobile layout, security review and PWA installability checks; offline use is intentionally not supported (online-only).
 
 ## 6. Migration and data safety requirements
 
@@ -157,7 +157,7 @@ Shared platform services may provide navigation, register/search, common lifecyc
 
 ## 7. ER release blockers inherited by any reuse
 
-The ER Stage 3 acceptance report leaves open real-browser UI regression, separate-browser-profile restore, CE/EOW end-to-end workflows, visual PDF acceptance, mobile layout, Service Worker/offline support, manifest icons/installability and local font strategy. Automated tests use synthetic data and fake IndexedDB; they do not prove browser UI, browser-profile restore, print rendering, service-worker behavior or installability. The baseline remains **pre-release**, not production-accepted.
+Historical ER Stage 3 findings were subsequently addressed by the Unified branch: Chromium browser tests now cover four module workflows, PDF generation, mobile layout, manifest/service-worker registration and independent browser-profile backup/restore. Offline use remains intentionally unsupported. Cross-browser acceptance beyond Chromium and independent security review remain open. The baseline remains **pre-release**, not production-accepted.
 
 Master RC20 also requires independent review of its weak PIN design, legacy storage and PDF/browser behavior before any migration or reuse. Do not use its local vault as the unified security baseline.
 
@@ -179,7 +179,7 @@ These are menu/profile architecture decisions only. They do not authorize change
 - **A3 — Engine adapters:** integrate CE and EOW independently; run bank and report regression checks.
 - **A4 — Deck adapters:** integrate OOW, Master and Chief Officer profiles only after exact profile mapping and form acceptance.
 - **A5 — Migration:** preview-first legacy adapters and backup/restore rehearsal using synthetic records.
-- **A6 — Acceptance:** browser, separate-profile restore, PDF visual, mobile, security and PWA installability/offline gates.
+- **A6 — Acceptance:** Chromium browser, separate-profile restore, PDF visual, mobile and PWA installability gates; cross-browser and independent security review remain outstanding. Offline use is not a release target.
 - **A7 — Release:** explicit owner approval only; do not merge into the ER baseline as an unreviewed replacement.
 
 ## 10. Remaining owner decisions / confirmations
@@ -252,7 +252,7 @@ The common composition factory `platform/create-seafarer-module-registry.mjs` in
 
 ### Validation checkpoint
 
-Latest verified unit/integration CI: [Run #211](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49628185625) — **99 tests passed, 0 failed**. Real-browser Chromium acceptance: [Browser Run #61](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49628980567) — desktop and 390px mobile viewport.
+Latest verified unit/integration CI: [Run #225](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290576) — **104 tests passed, 0 failed**. Real-browser Chromium acceptance: [Browser Run #63](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290334) — desktop, 390px mobile viewport, PWA installability and independent-profile backup/restore.
 
 ### Not yet implemented / not yet authorized for production use
 
@@ -287,7 +287,7 @@ The original MST report engine source and original Form 001 JPEG page scans have
 
 - Added `tests/browser/unified-pwa-smoke.mjs` and `.github/workflows/unified-browser-smoke.yml`. The test serves the branch source over local HTTP and drives Chromium through the actual `unified.html` entry point using only synthetic candidate data.
 - Browser Run #51 completed successfully: [49626699130](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626699130). It exercises all four modules, autosave, replacement, editable completion, register search, encrypted signature asset, lock/unlock, original MST JPEG decoding and PDF generation, verifies no legacy MST database is created when absent, and checks dashboard/editor overflow at a 390px mobile viewport.
-- Unit/integration Run #211 passed all 99 tests: [49626699007](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626699007).
+- Unit/integration Run #225 passed all 104 tests: [49629290576](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49629290576).
 - Added `.github/workflows/package-unified-pwa.yml` and `UNIFIED_PWA_README_RU.md`. Package Run #44 succeeded and produced the updated standalone source ZIP as a GitHub Actions artifact: [49629018007](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49626954974). The package workflow validates the required Unified entry point, four public Question Banks, four adapters, private Guidance validators, Vault services, original MST PDF source/JPEG assets and Russian operating guide before creating the ZIP. Private Guidance data is not included.
 - This package is intended for local HTTP testing only. It is not a Pages deployment and does not change `main`.
 - The Unified workspace exposes `listRetainedMSTAuxiliary()` and `getRetainedMSTAuxiliary()` for future controlled review/import of the encrypted legacy assets. Retrieval is blocked while the Vault is locked. The assets remain inactive and are included in complete encrypted backups.
@@ -302,13 +302,13 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - MST legacy `bank` and `settings` payloads are atomically encrypted into private assets `legacy-mst-retained:bank` and `legacy-mst-retained:settings`. The payloads include custom bank entries, archived IDs, revisions, private Guidance, overrides and user settings. They are not activated or merged into the current bank/settings. The workspace provides unlocked-only retrieval methods; complete Vault backups include these assets.
 - The original MST PDF engine source was restored as `mst-pdf-core.mjs` from the source Master-Interview-PWA repository, together with the original `assets/form-1.jpg`, `form-2.jpg`, `form-3.jpg` and `annex-logo.jpg`. The renderer now loads the original source JPEGs directly rather than the corrupted PNG derivatives.
 - Browser Run #61 passed on synthetic data: CE, EOW, OOW and MST create/edit/autosave/complete/report flows, original MST page asset decoding, PDF generation with and without private signature, encrypted register persistence, lock/unlock, no-source-database migration safety, and 390px mobile dashboard/editor layout.
-- Latest completed syntax/test CI Run #211 passed all 99 tests with zero failures. Package Run #37 succeeded and produced the updated standalone ZIP artifact.
-- No real candidate data or actual legacy Vault has been migrated. Production activation remains blocked pending separate-profile backup/restore rehearsal, independent threat model/security review and explicit owner release approval.
+- Latest completed syntax/test CI Run #225 passed all 104 tests with zero failures. Package Run #46 succeeded and produced the standalone ZIP artifact with PWA manifest and service worker.
+- No real candidate data or actual legacy Vault has been migrated. Production activation remains blocked pending cross-browser acceptance beyond Chromium, independent threat model/security review and explicit owner release approval.
 
 
 ## PWA installability and final artifact verification — 15 December 2026
 
-- Added `manifest.webmanifest`, a scalable app icon and `service-worker.js`; Unified entry page registers the service worker. Browser Run #61 exercises manifest retrieval and active service-worker registration.
+- Added `manifest.webmanifest`, a scalable app icon and `service-worker.js`; Unified entry page registers the service worker. Browser Run #62 exercises manifest retrieval and active service-worker registration.
 - PWA runtime remains **online-only by design**. The service worker is pass-through and does not cache the shell, JavaScript, question banks or interview data. This follows the existing Master Interview PWA operating model and avoids stale approved banks or app code. Offline use is not claimed.
 - Package Run #44 includes the manifest, service worker and app icon. Its package step rewrites the manifest start URL to `./index.html`, matching the standalone package entry point.
 - Latest full syntax/storage/migration/module test run #219: **104 passed, 0 failed**.
