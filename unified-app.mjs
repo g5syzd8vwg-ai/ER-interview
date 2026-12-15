@@ -971,8 +971,42 @@ function bindUI() {
       $("#backup-message").style.color = "#a33d3d";
     } finally { button.disabled = false; }
   });
+  $("#preview-er-migration").addEventListener("click", async () => {
+    const button = $("#preview-er-migration");
+    button.disabled = true;
+    try {
+      await inspectLegacyERVault();
+    } catch (error) {
+      $("#legacy-preview-message").textContent = error.message || String(error);
+      $("#legacy-preview-message").style.color = "#a33d3d";
+    } finally { button.disabled = false; }
+  });
+  $("#legacy-preview-items").addEventListener("change", event => {
+    if (event.target.matches("[data-legacy-resolution]")) updateMigrationApplyAvailability();
+  });
+  $("#legacy-backup-file").addEventListener("change", updateMigrationApplyAvailability);
+  $("#legacy-backup-passphrase").addEventListener("input", updateMigrationApplyAvailability);
+  $("#legacy-migration-apply-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("#apply-legacy-migration");
+    button.disabled = true;
+    $("#legacy-apply-message").textContent = "Verifying the pre-migration backup and committing the selected records atomically…";
+    $("#legacy-apply-message").style.color = "";
+    try {
+      const result = await commitLegacyERMigration();
+      $("#legacy-apply-message").textContent =
+        `Migration committed: ${result.importedCount} imported, ${result.replacedCount} replaced, ${result.copiedCount} copied, ${result.skippedCount} skipped. Legacy ER source was not changed.`;
+      showToast("Legacy ER migration committed and verified.");
+    } catch (error) {
+      $("#legacy-apply-message").textContent = error.message || String(error);
+      $("#legacy-apply-message").style.color = "#a33d3d";
+    } finally {
+      updateMigrationApplyAvailability();
+    }
+  });
   $("#lock-button").addEventListener("click", () => {
     clearTimeout(state.saveTimer);
+    clearLegacyMigrationMemory();
     state.workspace.lock();
     state.activeRecord = null;
     state.activeAdapter = null;
