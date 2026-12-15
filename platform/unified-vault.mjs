@@ -554,6 +554,20 @@ export function createUnifiedVaultRepository({
         });
       }
 
+      const baselineById = new Map(baselineSnapshot.sealedRecords.map(item => [item.id, item]));
+      for (const entry of prepared) {
+        if (entry.resolution !== "replace_existing") continue;
+        const existing = baselineById.get(entry.targetId);
+        if (!existing || existing.module !== entry.moduleId) {
+          throw new Error("Replace Existing target is missing or belongs to another module: " + entry.targetId);
+        }
+        const oldPlain = await decryptRecord(existing);
+        if (oldPlain.profileId !== entry.record.profileId ||
+            oldPlain.createdAt !== entry.record.createdAt) {
+          throw new Error("Replace Existing cannot change profile or creation identity: " + entry.targetId);
+        }
+      }
+
       const ledger = {
         id: batch.migrationId,
         format: "UNIFIED-SEAFARER-MIGRATION-LEDGER",
@@ -623,15 +637,7 @@ export function createUnifiedVaultRepository({
               if (!existing || existing.module !== entry.moduleId) {
                 throw new Error("Replace Existing target is missing or belongs to another module: " + entry.targetId);
               }
-              // The old record is authenticated and adapter-validated before
-              // replacement so its immutable module/profile/creation identity
-              // cannot be silently changed by a source archive.
-              const oldPlain = await decryptRecord(existing);
-              const replacementPlain = entry.record;
-              if (oldPlain.profileId !== replacementPlain.profileId ||
-                  oldPlain.createdAt !== replacementPlain.createdAt) {
-                throw new Error("Replace Existing cannot change profile or creation identity: " + entry.targetId);
-              }
+
             } else if (existing) {
               throw new Error("Import target ID already exists: " + entry.targetId);
             }
