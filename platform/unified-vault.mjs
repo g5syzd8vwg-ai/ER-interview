@@ -503,6 +503,170 @@ export function createUnifiedVaultRepository({
       return Object.freeze({ recordCount: snapshot.sealedRecords.length, restored: true });
     },
 
+    async applyMigrationBatch(batch, baselineSnapshot) {
+      requireUnlocked();
+      if (!isObject(batch) ||
+          batch.format !== "UNIFIED-SEAFARER-MIGRATION-BATCH" ||
+          batch.version !== 1 ||
+          typeof batch.migrationId !== "string" || !batch.migrationId.trim() ||
+          !["ER", "MST"].includes(batch.source) ||
+          typeof batch.sourceDigest !== "string" || !batch.sourceDigest.trim() ||
+          !Array.isArray(batch.entries)) {
+        throw new Error("A validated and explicitly resolved legacy migration batch is required.");
+      }
+      if (!isObject(baselineSnapshot) ||
+          baselineSnapshot.format !== "UNIFIED-SEAFARER-VAULT-SNAPSHOT" ||
+          baselineSnapshot.version !== 1 ||
+          !isObject(baselineSnapshot.vaultMeta) ||
+          !Array.isArray(baselineSnapshot.sealedRecords)) {
+        throw new Error("A verified pre-migration Unified Vault backup is required.");
+      }
+
+      const sourceIds = new Set();
+      const targetIds = new Set();
+      const prepared = [];
+      const recordMap = [];
+      for (const entry of batch.entries) {
+        if (!isObject(entry) || typeof entry.sourceId !== "string" ||
+            typeof entry.targetId !== "string" || !entry.targetId ||
+            typeof entry.moduleId !== "string" ||
+            !["import", "replace_existing", "import_as_copy"].includes(entry.resolution) ||
+            !isObject(entry.record)) {
+          throw new Error("Migration batch contains an invalid import entry.");
+        }
+        if (sourceIds.has(entry.sourceId) || targetIds.has(entry.targetId)) {
+          throw new Error("Migration batch contains duplicate source or target IDs.");
+        }
+        sourceIds.add(entry.sourceId);
+        targetIds.add(entry.targetId);
+        if (entry.record.id !== entry.targetId || entry.record.module !== entry.moduleId) {
+          throw new Error("Migration entry identity does not match its encrypted target record.");
+        }
+        const adapter = validateModuleRecord(entry.record, registry);
+        await adapter.validateRecord(entry.record);
+        const sealed = await encryptRecord(entry.record);
+        prepared.push({ ...entry, sealed });
+        recordMap.push({
+          sourceId: entry.sourceId,
+          targetId: entry.targetId,
+          moduleId: entry.moduleId,
+          resolution: entry.resolution
+        });
+      }
+
+      const ledger = {
+        id: batch.migrationId,
+        format: "UNIFIED-SEAFARER-MIGRATION-LEDGER",
+        version: 1,
+        source: batch.source,
+        sourceDigest: batch.sourceDigest,
+        committedAt: nowIso(),
+        importedCount: prepared.filter(item => item.resolution === "import").length,
+        replacedCount: prepared.filter(item => item.resolution === "replace_existing").length,
+        copiedCount: prepared.filter(item => item.resolution === "import_as_copy").length,
+        skippedCount: Number(batch.counts?.skipped || 0),
+        recordMap
+      };
+
+      function sameEnvelopeSet(current, baseline) {
+        const normalize = values => values
+          .map(item => ({
+            id: item.id,
+            module: item.module,
+            schemaVersion: item.schemaVersion,
+            iv: item.iv,
+            cipher: item.cipher,
+            updatedAt: item.updatedAt
+          }))
+          .sort((a, b) => a.id.localeCompare(b.id));
+        return JSON.stringify(normalize(current)) === JSON.stringify(normalize(baseline));
+      }
+
+      const db = await openDatabase();
+      const tx = db.transaction(["meta", "sealedRecords", "migrationLedger"], "readwrite");
+      let abortReason = null;
+      const done = new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(abortReason || tx.error || new Error("Migration transaction failed."));
+        tx.onabort = () => reject(abortReason || tx.error || new Error("Migration transaction aborted."));
+      });
+      const abort = error => {
+        abortReason = error instanceof Error ? error : new Error(String(error));
+        try { tx.abort(); } catch { /* transaction may already have completed */ }
+      };
+
+      const metaStore = tx.objectStore("meta");
+      const recordsStore = tx.objectStore("sealedRecords");
+      const ledgerStore = tx.objectStore("migrationLedger");
+      const metaRequest = metaStore.get(META_KEY);
+      const recordsRequest = recordsStore.getAll();
+      const ledgerRequest = ledgerStore.get(batch.migrationId);
+      let metaValue;
+      let currentRecords;
+      let existingLedger;
+      let readCount = 0;
+      const onRead = () => {
+        readCount += 1;
+        if (readCount !== 3 || abortReason) return;
+        try {
+          if (existingLedger) {
+            throw new Error("This migration ID has already been committed. No records were written.");
+          }
+          if (JSON.stringify(metaValue) !== JSON.stringify(baselineSnapshot.vaultMeta) ||
+              !sameEnvelopeSet(currentRecords, baselineSnapshot.sealedRecords)) {
+            throw new Error("Unified Vault changed after the pre-migration backup. Create and verify a fresh backup and preview.");
+          }
+          const existingById = new Map(currentRecords.map(record => [record.id, record]));
+          for (const entry of prepared) {
+            const existing = existingById.get(entry.targetId);
+            if (entry.resolution === "replace_existing") {
+              if (!existing || existing.module !== entry.moduleId) {
+                throw new Error("Replace Existing target is missing or belongs to another module: " + entry.targetId);
+              }
+              // The old record is authenticated and adapter-validated before
+              // replacement so its immutable module/profile/creation identity
+              // cannot be silently changed by a source archive.
+              const oldPlain = await decryptRecord(existing);
+              const replacementPlain = entry.record;
+              if (oldPlain.profileId !== replacementPlain.profileId ||
+                  oldPlain.createdAt !== replacementPlain.createdAt) {
+                throw new Error("Replace Existing cannot change profile or creation identity: " + entry.targetId);
+              }
+            } else if (existing) {
+              throw new Error("Import target ID already exists: " + entry.targetId);
+            }
+          }
+          for (const entry of prepared) {
+            if (entry.resolution === "replace_existing") {
+              recordsStore.put(entry.sealed);
+            } else {
+              recordsStore.add(entry.sealed);
+            }
+          }
+          ledgerStore.add(ledger);
+        } catch (error) {
+          abort(error);
+        }
+      };
+      metaRequest.onsuccess = () => { metaValue = metaRequest.result; onRead(); };
+      recordsRequest.onsuccess = () => { currentRecords = recordsRequest.result; onRead(); };
+      ledgerRequest.onsuccess = () => { existingLedger = ledgerRequest.result; onRead(); };
+      metaRequest.onerror = () => abort(metaRequest.error || new Error("Unable to validate Vault metadata before migration."));
+      recordsRequest.onerror = () => abort(recordsRequest.error || new Error("Unable to validate existing records before migration."));
+      ledgerRequest.onerror = () => abort(ledgerRequest.error || new Error("Unable to inspect migration history."));
+
+      await done;
+      return Object.freeze({
+        migrationId: ledger.id,
+        source: ledger.source,
+        importedCount: ledger.importedCount,
+        replacedCount: ledger.replacedCount,
+        copiedCount: ledger.copiedCount,
+        skippedCount: ledger.skippedCount,
+        recordCount: prepared.length
+      });
+    },
+
     async count() {
       const db = await openDatabase();
       const tx = db.transaction("sealedRecords", "readonly");
