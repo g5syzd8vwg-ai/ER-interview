@@ -130,9 +130,9 @@ OOW legacy PWA storage в аудированном исходном пакете
 
 ## 10. Автоматизированная проверка и пакет
 
-- Unit/integration CI: [Run #233](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49630910798) — 108 тестов, 0 ошибок.
-- Browser CI: [Run #74](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259617) — Chromium и WebKit, PDF, mobile и backup/restore; [Cross-browser Run #3](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631259687) — Firefox и WebKit.
-- Source package: [Unified PWA package Run #53](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49630888083) — архив создан как GitHub Actions artifact; он не является Pages deployment.
+- Unit/integration CI: [Run #237](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929539) — 108 тестов, 0 ошибок.
+- Browser CI: [Run #75](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929663) — Chromium и WebKit, PDF, mobile и backup/restore; [Cross-browser Run #4](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929520) — Firefox и WebKit.
+- Source package: [Unified PWA package Run #61](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49632777674) — архив создан как GitHub Actions artifact; он не является Pages deployment.
 
 ## 11. Основные правила сохранности
 
