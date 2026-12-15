@@ -44,12 +44,42 @@ export async function prepareLegacyMigrationBatch({
       !["ER", "MST"].includes(preview.source) || !Array.isArray(preview.items)) {
     throw new Error("A valid read-only ER or MST migration preview is required.");
   }
-  if (preview.source === "MST" && Array.isArray(preview.auxiliaryKeys) && preview.auxiliaryKeys.length > 0) {
-    throw new Error(
-      "MST migration is blocked while legacy auxiliary data exists (" +
-      preview.auxiliaryKeys.join(", ") +
-      "). Bank, revisions, private Guidance and settings require a separate encrypted retention path."
-    );
+  const auxiliaryAssets = [];
+  if (preview.source === "MST") {
+    const keys = Array.isArray(preview.auxiliaryKeys) ? [...preview.auxiliaryKeys] : [];
+    const auxiliary = isObject(preview.auxiliary) ? preview.auxiliary : {};
+    const actualKeys = Object.keys(auxiliary).sort();
+    const expectedKeys = [...keys].sort();
+    if (JSON.stringify(actualKeys) !== JSON.stringify(expectedKeys) ||
+        keys.some(key => !["bank", "settings"].includes(key))) {
+      throw new Error("MST auxiliary preview is incomplete or contains unsupported source keys.");
+    }
+    let totalBytes = 0;
+    for (const sourceKey of keys) {
+      const value = auxiliary[sourceKey];
+      const serialized = JSON.stringify(value);
+      if (serialized === undefined) throw new Error("MST auxiliary payload is not JSON serializable: " + sourceKey);
+      const size = new TextEncoder().encode(serialized).length;
+      if (size > 16 * 1024 * 1024) throw new Error("MST auxiliary payload exceeds the 16 MB per-asset limit: " + sourceKey);
+      totalBytes += size;
+      auxiliaryAssets.push(Object.freeze({
+        id: "legacy-mst-retained:" + sourceKey,
+        module: "MST",
+        schemaVersion: 1,
+        payload: Object.freeze({
+          format: "UNIFIED-LEGACY-MST-AUXILIARY-RETENTION",
+          version: 1,
+          sourceKey,
+          sourceSchemaVersion: 1,
+          sourceDigest,
+          activation: "retained_only_not_applied",
+          retainedPayload: JSON.parse(serialized)
+        })
+      }));
+    }
+    if (totalBytes > 24 * 1024 * 1024) {
+      throw new Error("Combined MST auxiliary payloads exceed the 24 MB retention limit.");
+    }
   }
   if (!isObject(resolutions)) throw new TypeError("Explicit per-record migration resolutions are required.");
   if (!registry || typeof registry.get !== "function") throw new TypeError("A target module registry is required.");
@@ -165,8 +195,14 @@ export async function prepareLegacyMigrationBatch({
     source: preview.source,
     sourceDigest,
     preparedAt: new Date().toISOString(),
-    counts: Object.freeze({ ...counts, total: preview.items.length, executable: executable.length }),
+    counts: Object.freeze({
+      ...counts,
+      total: preview.items.length,
+      executable: executable.length,
+      retainedAuxiliaryAssetCount: auxiliaryAssets.length
+    }),
     entries: Object.freeze(executable.map(entry => Object.freeze({ ...entry, record: Object.freeze(entry.record) }))),
+    auxiliaryAssets: Object.freeze(auxiliaryAssets),
     skippedEntries: Object.freeze(entries.filter(entry => !entry.record))
   });
 }
