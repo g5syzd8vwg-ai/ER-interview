@@ -54,7 +54,7 @@
               "label": "Second Engineer — Watchkeeping",
               "rank": "Second Engineer",
               "purposes": [
-                "Initial",
+                "Newcomer",
                 "Promotion"
               ]
             },
@@ -63,7 +63,7 @@
               "label": "Third Engineer — Watchkeeping",
               "rank": "Third Engineer",
               "purposes": [
-                "Initial",
+                "Newcomer",
                 "Promotion"
               ]
             },
@@ -72,7 +72,7 @@
               "label": "Fourth Engineer — Watchkeeping",
               "rank": "Fourth Engineer",
               "purposes": [
-                "Initial",
+                "Newcomer",
                 "Promotion"
               ]
             }
@@ -120,7 +120,7 @@
                 "Chief Officer"
               ],
               "purposes": [
-                "Initial",
+                "Newcomer",
                 "Promotion"
               ],
               "positionAliasMap": {
