@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import { chromium } from "playwright";
 import { PDFDocument } from "pdf-lib";
 
 const baseUrl = process.env.UNIFIED_PWA_BASE_URL || "http://127.0.0.1:4173/unified.html";
+await fs.mkdir("artifacts", { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
@@ -159,7 +161,9 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     assert.equal(report.type, "application/pdf");
     assert.ok(report.size > 1000, "Original MST PDF engine should produce a non-empty PDF.");
     assert.equal(report.header, "%PDF-");
-    const parsedMSTPdf = await PDFDocument.load(Buffer.from(report.base64, "base64"));
+    const mstPdfBytes = Buffer.from(report.base64, "base64");
+    await fs.writeFile(`artifacts/${moduleId}${rank ? "-" + rank.replace(/[^A-Za-z0-9]+/g, "-") : ""}.pdf`, mstPdfBytes);
+    const parsedMSTPdf = await PDFDocument.load(mstPdfBytes);
     assert.equal(parsedMSTPdf.getPageCount(), 3, "Original MST Form 001 report must contain exactly three pages.");
     for (const [index, pdfPage] of parsedMSTPdf.getPages().entries()) {
       const size = pdfPage.getSize();
@@ -199,7 +203,9 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
       }
       return btoa(binary);
     });
-    const signedMSTPdf = await PDFDocument.load(Buffer.from(signedMSTPdfBase64, "base64"));
+    const signedMSTPdfBytes = Buffer.from(signedMSTPdfBase64, "base64");
+    await fs.writeFile(`artifacts/${moduleId}${rank ? "-" + rank.replace(/[^A-Za-z0-9]+/g, "-") : ""}-signed.pdf`, signedMSTPdfBytes);
+    const signedMSTPdf = await PDFDocument.load(signedMSTPdfBytes);
     assert.equal(signedMSTPdf.getPageCount(), 3, "Signed MST Form 001 report must retain the same three-page layout.");
   } else {
     const expected = reportTargets[moduleId];
@@ -215,6 +221,16 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     assert.ok(footerText.includes(expected.footer),
       moduleId + " report must retain its approved Form 001 revision footer: " + footerText);
     assert.equal(await reportPage.locator(".print-page").count(), expected.pages);
+    const printPdfBytes = await reportPage.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
+    const parsedPrintPdf = await PDFDocument.load(printPdfBytes);
+    assert.equal(parsedPrintPdf.getPageCount(), expected.pages,
+      moduleId + " printed PDF page count must match the approved Form 001 layout.");
+    for (const [index, pdfPage] of parsedPrintPdf.getPages().entries()) {
+      const size = pdfPage.getSize();
+      assert.ok(Math.abs(size.width - 595.28) < 1, moduleId + " page " + (index + 1) + " must retain A4 width.");
+      assert.ok(Math.abs(size.height - 841.89) < 1, moduleId + " page " + (index + 1) + " must retain A4 height.");
+    }
+    await fs.writeFile(`artifacts/${moduleId}.pdf`, printPdfBytes);
     await reportPage.close();
   }
 
