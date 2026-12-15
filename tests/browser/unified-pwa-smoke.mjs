@@ -211,6 +211,12 @@ try {
   assert.ok(signatureStatus.startsWith("Signature encrypted in this Vault."),
     "MST signature save failed: " + signatureStatus);
   assert.equal(await page.locator("#mst-signature-preview img").isVisible(), true);
+  const initialSignatureImage = await page.locator("#mst-signature-preview img").evaluate(async image => {
+    await image.decode();
+    return { width: image.naturalWidth, height: image.naturalHeight, dataUrlLength: image.currentSrc.length };
+  });
+  assert.equal(initialSignatureImage.width, 64);
+  assert.equal(initialSignatureImage.height, 24);
 
   const names = [];
   names.push(await createAndEdit({
@@ -281,6 +287,11 @@ try {
     (document.querySelector("#mst-signature-status")?.textContent || "").startsWith("Signature is encrypted in this Vault.")
   );
   assert.equal(await page.locator("#mst-signature-preview img").isVisible(), true);
+  const restoredSignatureImage = await page.locator("#mst-signature-preview img").evaluate(async image => {
+    await image.decode();
+    return { width: image.naturalWidth, height: image.naturalHeight, dataUrlLength: image.currentSrc.length };
+  });
+  assert.deepEqual(restoredSignatureImage, initialSignatureImage);
   for (const name of names) {
     await page.locator("#register-search").fill(name);
     await page.waitForFunction(() => document.querySelectorAll("#register-list .register-row").length === 1);
