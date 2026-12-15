@@ -317,7 +317,7 @@ export function createMSTAdapter({
         legacySnapshot.text === selected.questionText &&
         legacySnapshot.revision === selected.questionRevision;
       if (!currentMatch && !legacyMatch) {
-        throw new Error(`MST question snapshot does not match the current approved bank or a verified retained legacy bank entry for item ${formSection.formNo}.`);
+        throw new Error(`MST question snapshot does not match an approved source record in the current bank or a verified retained legacy bank entry for item ${formSection.formNo}.`);
       }
       requireString(selected.comment, `sections[${formSection.formNo}].comment`);
       requireString(selected.grade, `sections[${formSection.formNo}].grade`);
