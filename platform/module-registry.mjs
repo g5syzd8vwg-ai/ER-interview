@@ -8,7 +8,8 @@
 const REQUIRED_ADAPTER_METHODS = Object.freeze([
   "createDraft",
   "validateRecord",
-  "renderReport"
+  "renderReport",
+  "projectRegisterEntry"
 ]);
 
 function assertNonEmpty(value, label) {
