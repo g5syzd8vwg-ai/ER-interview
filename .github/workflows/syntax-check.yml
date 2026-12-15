@@ -39,6 +39,8 @@ jobs:
           node --check modules/mst/guidance.mjs
           node --check tests/mst-adapter.test.mjs
           node --check tests/mst-guidance.test.mjs
+          node --check mst-report.mjs
+          node --check tests/mst-report.test.mjs
           node --check oow-report.js
           node --check tests/ce-adapter.test.mjs
           node --check tests/eow-adapter.test.mjs
