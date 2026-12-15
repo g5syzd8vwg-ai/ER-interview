@@ -1,0 +1,765 @@
+import { createUnifiedInterviewWorkspace } from "./platform/create-unified-interview-workspace.mjs";
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const GRADES = ["", "Excellent", "Very Good", "Good", "Satisfactory", "Below Satisfactory"];
+const METHOD_EOW = ["Face to Face", "Web Camera", "Telephone"];
+const METHOD_OOW = ["Office (Face to Face)", "Web Camera", "Telephone"];
+const METHOD_MST = [
+  { value: "", label: "Not selected" },
+  { value: "office", label: "Office" },
+  { value: "camera", label: "Web Camera" },
+  { value: "telephone", label: "Telephone" }
+];
+const CE_EXPERIENCE = [
+  "Ship Type Experience",
+  "Trading Area Experience",
+  "2 Stroke / 4 Stroke Experience",
+  "Main Engine Experience",
+  "Auxiliary Engine Experience"
+];
+const CE_INSPECTIONS = [
+  "Paris MOU, Tokyo MOU, etc.",
+  "USCG",
+  "RightShip",
+  "Classification attendance",
+  "Dry Dock experience — specify shipyard / vessel age",
+  "Delivery of newbuilding — specify shipyard",
+  "Experience with multinational crew"
+];
+const EOW_EXPERIENCE = [
+  ...CE_EXPERIENCE,
+  "Spoken English by nominated assessor. Practical scenarios; specify details."
+];
+const MST_INITIAL = [
+  ["shipType", "Ship Type Experience"],
+  ["tradingArea", "Trading Area Experience"],
+  ["cargo", "Cargo Experience"],
+  ["mixedCrew", "Mixed Crew Experience"],
+  ["english", "English Language"]
+];
+const MST_INSPECTIONS = [
+  "Paris MOU, Tokyo MOU, USCG",
+  "Rightship, IDWAL",
+  "ISM / ISPS / MLC audit",
+  "Classification attendance",
+  "Dry Dock experience",
+  "Delivery of newbuilding",
+  "Ice Navigation Experience",
+  "Ballast Management / BWTS",
+  "Anchorage Loading / STS",
+  "Grain Loading / NCB Survey",
+  "BLUCODE",
+  "Self-pilotage",
+  "Familiar with e-log"
+];
+
+const state = {
+  banks: {},
+  manifest: null,
+  workspace: null,
+  selectedModule: null,
+  selectedProfile: null,
+  activeRecord: null,
+  activeAdapter: null,
+  filters: { moduleId: "All", status: "All", archive: "Active", dateFrom: "", dateTo: "" },
+  page: 1,
+  pageSize: 25,
+  saveTimer: null,
+  saving: false,
+  toastTimer: null,
+  initialized: false
+};
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char]));
+}
+function clone(value) { return structuredClone(value); }
+function showToast(message, isError = false) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.toggle("error", isError);
+  toast.classList.add("show");
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+}
+function setVaultMessage(message, isError = false) {
+  $("#vault-message").textContent = message;
+  $("#vault-message").style.color = isError ? "#a33d3d" : "";
+}
+function labelPurpose(value) {
+  if (value === "newcomer") return "Newcomer";
+  if (value === "promotion") return "Promotion";
+  return value || "—";
+}
+function formatDate(value) {
+  if (!value) return "—";
+  const match = String(value).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : value;
+}
+function plural(count, one, many = one + "s") { return `${count} ${count === 1 ? one : many}`; }
+function inputField(label, path, value, type = "text", readOnly = false, extraClass = "") {
+  return `<label class="${extraClass}">${esc(label)}<input type="${type}" data-path="${esc(path)}" value="${esc(value)}" ${readOnly ? "disabled" : ""}></label>`;
+}
+function textareaField(label, path, value, readOnly = false, extraClass = "") {
+  return `<label class="${extraClass}">${esc(label)}<textarea data-path="${esc(path)}" rows="3" ${readOnly ? "disabled" : ""}>${esc(value)}</textarea></label>`;
+}
+function normalizeOptions(options) {
+  return options.map(option => typeof option === "string"
+    ? { value: option, label: option || "Not selected" }
+    : option);
+}
+function selectField(label, path, value, options, readOnly = false, extraClass = "") {
+  const normalized = normalizeOptions(options);
+  return `<label class="${extraClass}">${esc(label)}<select data-path="${esc(path)}" ${readOnly ? "disabled" : ""}>${normalized.map(option =>
+    `<option value="${esc(option.value)}" ${String(option.value) === String(value ?? "") ? "selected" : ""}>${esc(option.label)}</option>`
+  ).join("")}</select></label>`;
+}
+function section(title, content, note = "") {
+  return `<section class="form-section"><h2>${esc(title)}</h2>${note ? `<p class="section-note">${esc(note)}</p>` : ""}${content}</section>`;
+}
+function setPath(target, path, value) {
+  const parts = path.replace(/\[(\d+)\]/g, ".$1").split(".");
+  let node = target;
+  for (const part of parts.slice(0, -1)) {
+    if (node == null || !(part in node)) throw new Error("Unknown form field: " + path);
+    node = node[part];
+  }
+  const last = parts[parts.length - 1];
+  if (!node || !(last in node)) throw new Error("Unknown form field: " + path);
+  node[last] = value;
+}
+function getPath(target, path) {
+  return path.replace(/\[(\d+)\]/g, ".$1").split(".").reduce((value, part) => value?.[part], target);
+}
+function readOnlyRecord(record) {
+  return record.status === "Completed" || Boolean(record.archivedAt);
+}
+
+async function loadSources() {
+  const [manifestResponse, ce, eow, oow, mst] = await Promise.all([
+    fetch("./platform/module-manifest.json"),
+    fetch("./data/ce-question-bank.json"),
+    fetch("./data/eow-question-bank.json"),
+    fetch("./data/oow-question-bank.json"),
+    fetch("./data/mst-question-bank.json")
+  ]);
+  if (![manifestResponse, ce, eow, oow, mst].every(response => response.ok)) {
+    throw new Error("A module manifest or public Question Bank could not be loaded.");
+  }
+  [state.manifest, state.banks.CE, state.banks.EOW, state.banks.OOW, state.banks.MST] =
+    await Promise.all([manifestResponse.json(), ce.json(), eow.json(), oow.json(), mst.json()]);
+  state.workspace = createUnifiedInterviewWorkspace({ questionBanks: state.banks });
+}
+
+async function initialize() {
+  try {
+    await loadSources();
+    const status = await state.workspace.getStatus();
+    state.initialized = status.initialized;
+    $("#vault-heading").textContent = status.initialized ? "Unlock your interview Vault" : "Create a new interview Vault";
+    $("#vault-description").textContent = status.initialized
+      ? `An encrypted Vault is already present in this browser. Stored interview records: ${status.recordCount}.`
+      : "Set a strong passphrase of at least 12 characters. It cannot be recovered if lost.";
+    $("#vault-submit").textContent = status.initialized ? "Unlock Vault" : "Create Encrypted Vault";
+    $("#vault-passphrase").autocomplete = status.initialized ? "current-password" : "new-password";
+  } catch (error) {
+    $("#vault-heading").textContent = "Workspace initialization failed";
+    $("#vault-description").textContent = error.message || String(error);
+    $("#vault-submit").disabled = true;
+  }
+}
+
+async function unlockWorkspace(passphrase) {
+  if (state.initialized) await state.workspace.unlockVault(passphrase);
+  else {
+    await state.workspace.createVault(passphrase);
+    state.initialized = true;
+  }
+  $("#vault-passphrase").value = "";
+  $("#vault-screen").hidden = true;
+  $("#app-screen").hidden = false;
+  $("#lock-button").hidden = false;
+  $("#vault-state").textContent = "Vault unlocked";
+  await renderDashboard();
+}
+
+function selectedManifestModule(moduleId) {
+  for (const department of state.manifest.departments) {
+    const found = department.modules.find(module => module.moduleId === moduleId);
+    if (found) return { department, module: found };
+  }
+  return null;
+}
+function adapterFor(moduleId) { return state.workspace.registry.get(moduleId); }
+function selectedProfile() {
+  return state.selectedProfile?.profiles.find(profile => profile.id === $("#profile-select").value) || null;
+}
+function updatePurposeChoices() {
+  const profile = selectedProfile();
+  if (!profile) return;
+  let purposes = [...profile.purposes];
+  let selected = $("#purpose-select").value;
+  if (state.selectedModule === "MST") {
+    const rank = $("#rank-select").value || "Master";
+    purposes = [rank === "Master" ? "Newcomer" : "Promotion"];
+    selected = purposes[0];
+  }
+  $("#purpose-select").innerHTML = purposes.map(value =>
+    `<option value="${esc(value)}">${esc(value)}</option>`
+  ).join("");
+  $("#purpose-select").value = purposes.includes(selected) ? selected : purposes[0];
+}
+function openSelection(moduleId) {
+  const selection = selectedManifestModule(moduleId);
+  if (!selection) return;
+  state.selectedModule = moduleId;
+  state.selectedProfile = adapterFor(moduleId);
+  $("#selection-title").textContent = selection.module.label + " — New Interview";
+  $("#selection-revision").textContent = "Source: " + state.selectedProfile.sourceRevision;
+  $("#profile-select").innerHTML = state.selectedProfile.profiles.map(profile =>
+    `<option value="${esc(profile.id)}">${esc(profile.label)}</option>`
+  ).join("");
+  const profile = state.selectedProfile.profiles[0];
+  if (moduleId === "MST") {
+    $("#rank-field").hidden = false;
+    $("#rank-select").innerHTML = profile.rankOptions.map(rank =>
+      `<option value="${esc(rank)}">${esc(rank === "Chief Officer" ? "CO — Chief Officer" : rank)}</option>`
+    ).join("");
+  } else {
+    $("#rank-field").hidden = true;
+  }
+  updatePurposeChoices();
+  $("#selection-help").textContent = "Questions are selected automatically according to this module's approved eligibility rules.";
+  $("#selection-panel").hidden = false;
+  $("#selection-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function closeSelection() {
+  $("#selection-panel").hidden = true;
+  state.selectedModule = null;
+  state.selectedProfile = null;
+}
+async function createInterview() {
+  const profile = selectedProfile();
+  if (!state.selectedModule || !profile) throw new Error("Select an interview profile.");
+  const purpose = $("#purpose-select").value;
+  const initialData = state.selectedModule === "MST"
+    ? { rank: $("#rank-select").value }
+    : {};
+  const record = await state.workspace.createInterview({
+    moduleId: state.selectedModule,
+    profileId: profile.id,
+    purpose,
+    initialData
+  });
+  closeSelection();
+  await openEditor(record.id);
+  showToast("New " + record.module + " interview created.");
+}
+
+function registerFilters() {
+  return {
+    ...state.filters,
+    search: $("#register-search").value,
+    page: state.page,
+    pageSize: state.pageSize
+  };
+}
+async function renderRegister() {
+  const result = state.workspace.register.setQuery($("#register-search").value, registerFilters());
+  const snapshot = state.workspace.register.snapshot();
+  $("#register-count").textContent = `${result.total} ${result.total === 1 ? "interview" : "interviews"}`;
+  $("#register-unavailable").textContent = snapshot.unavailableCount
+    ? `${snapshot.unavailableCount} unavailable record(s) require review`
+    : "";
+  $("#vault-record-count").textContent = plural(snapshot.totalStoredEntries, "interview");
+  if (!result.entries.length) {
+    $("#register-list").innerHTML = '<div class="empty-state">No interviews match the selected filters.</div>';
+  } else {
+    $("#register-list").innerHTML = result.entries.map(entry => {
+      const archived = Boolean(entry.archivedAt);
+      return `<article class="register-row">
+        <div><div class="candidate-name">${esc(entry.candidateDisplayName)}</div><small>${esc(entry.moduleId)} · ${esc(entry.purposeLabel)}</small></div>
+        <div class="row-rank"><span class="module-tag">${esc(entry.rankLabel)}</span><small>${esc(entry.interviewerLabel || "Interviewer not entered")}</small></div>
+        <div class="row-purpose">${esc(entry.profileId)}<small>Profile ID</small></div>
+        <div class="row-date">${esc(formatDate(entry.interviewDate))}<small>Interview date</small></div>
+        <div class="row-actions">
+          <span class="status-pill ${entry.status === "Completed" ? "completed" : ""} ${archived ? "archived" : ""}">${archived ? "Archived" : esc(entry.status)}</span>
+          <button class="button button-secondary" type="button" data-open-record="${esc(entry.id)}">Open</button>
+          <button class="button button-quiet" type="button" data-archive-record="${esc(entry.id)}" data-archived="${archived}">${archived ? "Restore" : "Archive"}</button>
+        </div>
+      </article>`;
+    }).join("");
+  }
+  let pager = $("#register-pagination");
+  if (!pager) {
+    pager = document.createElement("div");
+    pager.id = "register-pagination";
+    pager.className = "register-summary";
+    $("#register-list").after(pager);
+  }
+  pager.innerHTML = `<span>Page ${result.page} of ${Math.max(1, result.pageCount)}</span>
+    <div><button class="button button-secondary" type="button" data-page="prev" ${result.page <= 1 ? "disabled" : ""}>Previous</button>
+    <button class="button button-secondary" type="button" data-page="next" ${result.page >= result.pageCount ? "disabled" : ""}>Next</button></div>`;
+}
+
+async function renderDashboard() {
+  $("#dashboard-view").hidden = false;
+  $("#editor-view").hidden = true;
+  await renderRegister();
+}
+
+function contractsMarkup(record, readOnly) {
+  return section("Previous Experience — Last Three Contracts",
+    record.contracts.map((contract, index) => `<div class="contract-grid">
+      <div class="contract-title">Contract ${index + 1}</div>
+      ${inputField("Company name", `contracts[${index}].company`, contract.company, "text", readOnly)}
+      ${inputField("Vessel name / type / engine", `contracts[${index}].vessel`, contract.vessel, "text", readOnly)}
+      ${inputField("Rank / Period", `contracts[${index}].rankPeriod`, contract.rankPeriod, "text", readOnly)}
+    </div>`).join(""));
+}
+function candidateMarkup(record, readOnly) {
+  const c = record.candidate;
+  return section("Candidate Details", `<div class="form-grid cols-3">
+    ${inputField("Interview date", "candidate.date", c.date, "date", readOnly)}
+    ${inputField("Rank", "candidate.rank", c.rank, "text", true)}
+    ${inputField("Candidate name", "candidate.name", c.name, "text", readOnly)}
+    ${inputField("ID number", "candidate.idNumber", c.idNumber, "text", readOnly)}
+    ${inputField("Vessel", "candidate.vessel", c.vessel, "text", readOnly)}
+    ${inputField("Form revision", "formRevision", record.formRevision, "text", true)}
+  </div>`);
+}
+function ceModuleFields(record, readOnly) {
+  const exp = record.experienceAssessment.map((item, index) =>
+    `<div class="repeat-row"><div class="repeat-label">${esc(CE_EXPERIENCE[index])}</div>${textareaField("Remarks", `experienceAssessment[${index}].remarks`, item.remarks, readOnly)}</div>`
+  ).join("");
+  const inspections = record.inspectionExperience.map((item, index) => {
+    const value = item.yes ? "YES" : item.no ? "NO" : "";
+    return `<div class="repeat-row">
+      <div class="repeat-label">${esc(CE_INSPECTIONS[index])}</div>
+      <div class="form-grid">
+        ${selectField("Experience", `inspectionExperience[${index}].choice`, value,
+          [{ value: "", label: "Not selected" }, { value: "YES", label: "Yes" }, { value: "NO", label: "No" }], readOnly, "span-all")}
+        ${textareaField("Comments", `inspectionExperience[${index}].comments`, item.comments, readOnly, "span-all")}
+      </div>
+    </div>`;
+  }).join("");
+  return section("A. Experience Assessment", `<div class="repeat-grid">${exp}</div>`) +
+    section("B. Inspection / Operational Experience", `<div class="repeat-grid">${inspections}</div>`) +
+    section("C. Overall Assessment", `<div class="form-grid">
+      ${textareaField("Overall assessment comments", "overallAssessmentComments", record.overallAssessmentComments, readOnly, "span-all")}
+      ${selectField("Candidate acceptable", "acceptable", record.acceptable,
+        [{ value: "", label: "Not selected" }, "YES", "NO"], readOnly)}
+      ${inputField("Interviewer name", "interviewer.name", record.interviewer.name, "text", readOnly)}
+      ${inputField("Interviewer position", "interviewer.position", record.interviewer.position, "text", readOnly)}
+      ${inputField("Interviewer date", "interviewer.date", record.interviewer.date, "date", readOnly)}
+      ${textareaField("Remarks", "remarks", record.remarks, readOnly, "span-all")}
+    </div>`);
+}
+function eowModuleFields(record, readOnly) {
+  const experience = record.experience.map((value, index) =>
+    `<div class="repeat-row"><div class="repeat-label">${esc(EOW_EXPERIENCE[index])}</div>${textareaField("Remarks", `experience[${index}]`, value, readOnly)}</div>`
+  ).join("");
+  return section("A. Experience Assessment", `<div class="repeat-grid">${experience}</div>`) +
+    section("C. Conclusion and Interview Details", `<div class="form-grid cols-3">
+      ${selectField("Candidate acceptable", "conclusion.acceptable", record.conclusion.acceptable,
+        [{ value: "", label: "Not selected" }, "YES", "NO"], readOnly)}
+      ${selectField("Interview method", "interviewDetails.officeMode", record.interviewDetails.officeMode, METHOD_EOW, readOnly)}
+      ${inputField("Purpose", "interviewDetails.purpose", labelPurpose(record.interviewDetails.purpose), "text", true)}
+      ${inputField("Completed by — name", "interviewDetails.completedByName", record.interviewDetails.completedByName, "text", readOnly)}
+      ${inputField("Completed by — position", "interviewDetails.completedByPosition", record.interviewDetails.completedByPosition, "text", readOnly)}
+      ${inputField("Completed by — date", "interviewDetails.completedByDate", record.interviewDetails.completedByDate, "date", readOnly)}
+      ${textareaField("Remarks", "remarks", record.remarks, readOnly, "span-all")}
+    </div>`);
+}
+function oowModuleFields(record, readOnly) {
+  const points = record.interviewPoints.map((point, index) =>
+    `<div class="repeat-row"><div class="repeat-label">${esc(point.area)}${point.references ? `<small class="small-help">${esc(point.references)}</small>` : ""}</div>${textareaField("Remarks", `interviewPoints[${index}].comments`, point.comments, readOnly)}</div>`
+  ).join("");
+  return section("A. Interview Points", `<div class="repeat-grid">${points}</div>`) +
+    section("C. Conclusion and Interview Details", `<div class="form-grid cols-3">
+      ${selectField("Candidate acceptable", "conclusion.acceptable", record.conclusion.acceptable,
+        [{ value: "", label: "Not selected" }, "YES", "NO"], readOnly)}
+      ${selectField("Interview method", "interviewDetails.method", record.interviewDetails.method, METHOD_OOW, readOnly)}
+      ${inputField("Purpose", "interviewDetails.purpose", labelPurpose(record.interviewDetails.purpose), "text", true)}
+      ${inputField("Completed by — name", "interviewDetails.completedByName", record.interviewDetails.completedByName, "text", readOnly)}
+      ${inputField("Completed by — position", "interviewDetails.completedByPosition", record.interviewDetails.completedByPosition, "text", readOnly)}
+      ${inputField("Completed by — date", "interviewDetails.completedByDate", record.interviewDetails.completedByDate, "date", readOnly)}
+      ${textareaField("Remarks", "remarks", record.remarks, readOnly, "span-all")}
+    </div>`);
+}
+function mstModuleFields(record, readOnly) {
+  const initial = MST_INITIAL.map(([key, label]) =>
+    textareaField(label, `initial.${key}`, record.initial[key], readOnly)
+  ).join("");
+  const inspections = record.inspections.map((item, index) =>
+    `<div class="repeat-row"><div class="repeat-label">${esc(MST_INSPECTIONS[index])}</div>
+      <div class="form-grid">
+        ${selectField("Result", `inspections[${index}].choice`, item.choice,
+          [{ value: "", label: "Not selected" }, { value: "yes", label: "Yes" }, { value: "no", label: "No" }], readOnly)}
+        ${textareaField("Comments", `inspections[${index}].comments`, item.comments, readOnly)}
+      </div>
+    </div>`
+  ).join("");
+  const purpose = labelPurpose(record.purpose);
+  return section("A. Initial Assessment", `<div class="form-grid">${initial}</div>`) +
+    section("B. Inspection / Operational Experience", `<div class="repeat-grid">${inspections}</div>`) +
+    section("C. Conclusion and Interview Details", `<div class="form-grid cols-3">
+      ${selectField("Candidate acceptable", "acceptable", record.acceptable,
+        [{ value: "", label: "Not selected" }, { value: "yes", label: "Yes" }, { value: "no", label: "No" }], readOnly)}
+      ${selectField("Interview method", "method", record.method, METHOD_MST, readOnly)}
+      ${inputField("Purpose", "purpose_display", purpose, "text", true)}
+      ${inputField("Interviewer name", "interviewer.name", record.interviewer.name, "text", readOnly)}
+      ${inputField("Interviewer position", "interviewer.position", record.interviewer.position, "text", readOnly)}
+      ${inputField("Interviewer date", "interviewer.date", record.interviewer.date, "date", readOnly)}
+      ${textareaField("Remarks", "remarks", record.remarks, readOnly, "span-all")}
+      <label class="inline-select">Detailed annex in PDF report<input id="mst-annex" type="checkbox" ${readOnly ? "disabled" : ""}></label>
+    </div>`);
+}
+
+function questionTypeLabel(snapshot) {
+  const type = snapshot.question_type;
+  if (type === "knowledge_check" || type === "Knowledge Check") return "Knowledge Check";
+  if (type === "scenario_based" || type === "Scenario-Based") return "Scenario-Based";
+  if (type === "Fault Identification") return "Fault Identification";
+  return type || "Question";
+}
+function questionChoices(record, adapter, sectionNumber) {
+  if (record.module === "EOW") return adapter.eligibleQuestions(sectionNumber, record.candidate.rank);
+  return adapter.eligibleQuestions(sectionNumber);
+}
+function renderQuestionCard(record, adapter, snapshot, index, formNo = null) {
+  const isMST = record.module === "MST";
+  const currentId = isMST ? snapshot.questionId : snapshot.question_id;
+  const currentText = isMST ? snapshot.questionText : snapshot.question_text;
+  const commentPath = isMST ? `sections.${formNo}.comment` : `questions[${index}].comment`;
+  const gradePath = isMST ? `sections.${formNo}.grade` : `questions[${index}].evaluation`;
+  let choices;
+  if (isMST) choices = adapter.approvedQuestionsForForm(formNo);
+  else choices = questionChoices(record, adapter, snapshot.section_number);
+  const choiceOptions = choices
+    .filter(question => question.id !== currentId)
+    .map(question => {
+      const text = isMST ? question.text : question.question;
+      const inactive = isMST && question.active === false ? " · approved / inactive" : "";
+      return { value: question.id, label: `${question.id}${inactive} · ${String(text).slice(0, 105)}` };
+    });
+  const title = isMST
+    ? adapter.formSections.find(item => item.formNo === formNo)?.title
+    : snapshot.section_title;
+  const sectionId = isMST ? `Form item ${formNo}` : snapshot.section_id;
+  const type = isMST ? "Question Bank snapshot" : questionTypeLabel(snapshot);
+  const questionIdLabel = currentId + (isMST ? ` · ${snapshot.questionRevision || ""}` : "");
+  return `<details class="question-card" ${index < 2 ? "open" : ""}>
+    <summary>
+      <div class="question-top">
+        <div><div class="question-label">${esc(sectionId)} · ${esc(questionIdLabel)}</div><div class="question-title">${esc(title)}</div><div class="question-meta">${esc(type)}</div></div>
+        <span class="status-pill">Selected</span>
+      </div>
+    </summary>
+    <p class="question-text">${esc(currentText)}</p>
+    <div class="question-controls">
+      <select data-question-replacement="${isMST ? formNo : snapshot.section_number}">
+        <option value="">Select an approved replacement question…</option>
+        ${choiceOptions.map(option => `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}
+      </select>
+      <button class="button button-secondary" type="button" data-question-random="${isMST ? formNo : snapshot.section_number}">Random replacement</button>
+    </div>
+    <div class="question-assessment">
+      ${textareaField("Comments on reply", commentPath, snapshot.comment, readOnlyRecord(record))}
+      ${selectField(isMST ? "Grade" : "Evaluation", gradePath, isMST ? snapshot.grade : (snapshot.evaluation || snapshot.grade),
+        GRADES.map(value => ({ value, label: value || "Not assessed" })), readOnlyRecord(record), "grade-field")}
+    </div>
+    ${isMST ? "" : `<p class="small-help">Recommended answer time: ${snapshot.answer_time_seconds ? esc(snapshot.answer_time_seconds + " sec") : "As defined by the module source"}.</p>`}
+  </details>`;
+}
+function questionsMarkup(record, adapter) {
+  const cards = record.module === "MST"
+    ? adapter.formSections.map((item, index) =>
+      renderQuestionCard(record, adapter, record.sections[String(item.formNo)], index, item.formNo)
+    ).join("")
+    : record.questions.map((snapshot, index) => renderQuestionCard(record, adapter, snapshot, index)).join("");
+  const count = record.module === "MST" ? Object.keys(record.sections).length : record.questions.length;
+  return section("Questionnaire — " + count + " selected questions",
+    `<div class="question-list">${cards}</div>`,
+    "Question replacement follows the module's approved eligibility rules. Replacing a question clears that question's previous comment and grade.");
+}
+function renderEditor(record, adapter) {
+  state.activeRecord = clone(record);
+  state.activeAdapter = adapter;
+  const readOnly = readOnlyRecord(record);
+  const profile = adapter.profiles.find(item => item.id === record.profileId);
+  const profileLabel = profile?.label || record.profileId;
+  $("#dashboard-view").hidden = true;
+  $("#editor-view").hidden = false;
+  $("#editor-module-label").textContent = record.module + " · " + profileLabel;
+  $("#editor-title").textContent = `${record.candidate.rank} Interview`;
+  $("#editor-meta").textContent = `${record.formRevision} · ${record.purpose ? labelPurpose(record.purpose) : "Purpose not set"} · ${record.id}`;
+  $("#editor-status").textContent = record.archivedAt ? "Archived" : record.status;
+  $("#editor-status").className = "status-pill " + (record.status === "Completed" ? "completed" : "") + (record.archivedAt ? " archived" : "");
+  $("#editor-readonly-note").hidden = !readOnly;
+  $("#save-draft").disabled = readOnly;
+  $("#complete-interview").disabled = readOnly;
+  let html = candidateMarkup(record, readOnly) + contractsMarkup(record, readOnly);
+  if (record.module === "CE") html += ceModuleFields(record, readOnly);
+  if (record.module === "EOW") html += eowModuleFields(record, readOnly);
+  if (record.module === "OOW") html += oowModuleFields(record, readOnly);
+  if (record.module === "MST") html += mstModuleFields(record, readOnly);
+  html += questionsMarkup(record, adapter);
+  $("#editor-content").innerHTML = html;
+  $("#save-status").textContent = readOnly ? "Read-only" : "Changes are autosaved";
+  $("#generate-report").disabled = false;
+}
+
+async function openEditor(id) {
+  clearTimeout(state.saveTimer);
+  const opened = await state.workspace.openInterview(id);
+  if (!opened) throw new Error("Interview not found: " + id);
+  renderEditor(opened.record, opened.adapter);
+  $("#editor-view").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function editablePatch(record) {
+  const copy = clone(record);
+  for (const field of ["id", "module", "profileId", "status", "createdAt", "archivedAt", "updatedAt"]) delete copy[field];
+  return copy;
+}
+async function saveCurrent(showMessage = false) {
+  if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return state.activeRecord;
+  if (state.saving) return state.activeRecord;
+  state.saving = true;
+  $("#save-status").textContent = "Saving…";
+  try {
+    const saved = await state.workspace.updateInterview(state.activeRecord.id, editablePatch(state.activeRecord));
+    state.activeRecord = saved;
+    $("#save-status").textContent = "Saved " + new Date().toLocaleTimeString();
+    if (showMessage) showToast("Draft saved.");
+    return saved;
+  } finally {
+    state.saving = false;
+  }
+}
+function queueSave() {
+  if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
+  clearTimeout(state.saveTimer);
+  $("#save-status").textContent = "Unsaved changes…";
+  state.saveTimer = setTimeout(() => saveCurrent().catch(error => {
+    $("#save-status").textContent = "Save failed: " + error.message;
+    showToast("Autosave failed: " + error.message, true);
+  }), 650);
+}
+function applyEditorField(target) {
+  if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
+  const path = target.dataset.path;
+  if (!path || path === "purpose_display" || path === "formRevision") return;
+  const value = target.type === "checkbox" ? target.checked : target.value;
+  setPath(state.activeRecord, path, value);
+  if (/^questions\[\d+\]\.evaluation$/.test(path)) {
+    const index = Number(path.match(/^questions\[(\d+)\]/)[1]);
+    state.activeRecord.questions[index].grade = value;
+  }
+  queueSave();
+}
+async function saveAndReturn() {
+  if (state.activeRecord && !readOnlyRecord(state.activeRecord)) {
+    clearTimeout(state.saveTimer);
+    await saveCurrent();
+  }
+  state.activeRecord = null;
+  state.activeAdapter = null;
+  await renderDashboard();
+}
+async function completeCurrent() {
+  clearTimeout(state.saveTimer);
+  if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
+  await saveCurrent();
+  const completed = await state.workspace.completeInterview(state.activeRecord.id);
+  state.activeRecord = completed;
+  renderEditor(completed, state.activeAdapter);
+  await renderRegister();
+  showToast("Interview marked as Completed. The record is now read-only.");
+}
+async function replaceQuestion(sectionNumber, questionId = "") {
+  if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
+  clearTimeout(state.saveTimer);
+  await saveCurrent();
+  const updated = await state.workspace.replaceQuestion(state.activeRecord.id, Number(sectionNumber), questionId);
+  state.activeRecord = updated;
+  renderEditor(updated, state.activeAdapter);
+  await renderRegister();
+  showToast("Question replaced. Previous assessment for this question was cleared.");
+}
+
+async function generateReport() {
+  if (!state.activeRecord) return;
+  clearTimeout(state.saveTimer);
+  if (!readOnlyRecord(state.activeRecord)) await saveCurrent();
+  const record = state.activeRecord;
+  let targetWindow = null;
+  const options = {};
+  if (record.module === "MST") {
+    options.includeAnnex = $("#mst-annex")?.checked === true;
+  } else {
+    targetWindow = window.open("about:blank", "_blank");
+    if (!targetWindow) throw new Error("Allow pop-ups to generate the Form 001 report.");
+    options.targetWindow = targetWindow;
+  }
+  if (record.module === "EOW") {
+    options.interviewerProfile = {
+      name: record.interviewDetails.completedByName,
+      position: record.interviewDetails.completedByPosition
+    };
+  }
+  try {
+    const output = await state.workspace.renderReport(record.id, options);
+    if (record.module === "MST") {
+      let blob = null;
+      if (output instanceof Blob) blob = output;
+      else if (output instanceof ArrayBuffer || ArrayBuffer.isView(output)) {
+        blob = new Blob([output], { type: "application/pdf" });
+      } else if (output?.blob instanceof Blob) blob = output.blob;
+      else if (typeof output === "string" && output.startsWith("data:application/pdf")) {
+        const response = await fetch(output);
+        blob = await response.blob();
+      }
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const opened = window.open(url, "_blank");
+        if (!opened) {
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = "MST-Form-001-Report.pdf";
+          anchor.click();
+        }
+      } else if (output?.url && typeof output.url === "string") {
+        window.open(output.url, "_blank");
+      } else {
+        showToast("MST report renderer executed. Check the browser download or report output.");
+      }
+    } else {
+      showToast("Form 001 report opened in a new tab. Use the browser print dialog to save as PDF.");
+    }
+  } catch (error) {
+    if (targetWindow && !targetWindow.closed) targetWindow.close();
+    throw error;
+  }
+}
+
+async function handleRegisterClick(event) {
+  const openButton = event.target.closest("[data-open-record]");
+  const archiveButton = event.target.closest("[data-archive-record]");
+  const pageButton = event.target.closest("[data-page]");
+  if (openButton) {
+    await openEditor(openButton.dataset.openRecord);
+    return;
+  }
+  if (archiveButton) {
+    const id = archiveButton.dataset.archiveRecord;
+    if (archiveButton.dataset.archived === "true") await state.workspace.unarchiveInterview(id);
+    else await state.workspace.archiveInterview(id);
+    await renderRegister();
+    showToast(archiveButton.dataset.archived === "true" ? "Interview restored." : "Interview archived. No data was deleted.");
+    return;
+  }
+  if (pageButton) {
+    state.page = pageButton.dataset.page === "next" ? state.page + 1 : Math.max(1, state.page - 1);
+    await renderRegister();
+  }
+}
+function registerFilterChanged() {
+  state.page = 1;
+  state.filters = {
+    moduleId: $("#filter-module").value,
+    status: $("#filter-status").value,
+    archive: $("#filter-archive").value,
+    dateFrom: $("#filter-from").value,
+    dateTo: $("#filter-to").value
+  };
+  renderRegister().catch(error => showToast(error.message, true));
+}
+function bindUI() {
+  $("#vault-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("#vault-submit");
+    button.disabled = true;
+    try {
+      const passphrase = $("#vault-passphrase").value;
+      if (passphrase.length < 12) throw new Error("Passphrase must contain at least 12 characters.");
+      await unlockWorkspace(passphrase);
+    } catch (error) {
+      setVaultMessage(error.message || String(error), true);
+    } finally { button.disabled = false; }
+  });
+  $("#lock-button").addEventListener("click", () => {
+    clearTimeout(state.saveTimer);
+    state.workspace.lock();
+    state.activeRecord = null;
+    state.activeAdapter = null;
+    $("#app-screen").hidden = true;
+    $("#vault-screen").hidden = false;
+    $("#lock-button").hidden = true;
+    $("#vault-state").textContent = "Vault locked";
+    $("#vault-heading").textContent = "Unlock your interview Vault";
+    $("#vault-description").textContent = "The Vault is locked. Encrypted records remain in this browser.";
+    $("#vault-submit").textContent = "Unlock Vault";
+    state.initialized = true;
+    showToast("Vault locked. In-memory register data was cleared.");
+  });
+  $$(".module-button").forEach(button => button.addEventListener("click", () => openSelection(button.dataset.module)));
+  $("#profile-select").addEventListener("change", updatePurposeChoices);
+  $("#rank-select").addEventListener("change", updatePurposeChoices);
+  $("#selection-close").addEventListener("click", closeSelection);
+  $("#create-interview").addEventListener("click", () => createInterview().catch(error => showToast(error.message, true)));
+  $("#refresh-register").addEventListener("click", () => renderRegister().catch(error => showToast(error.message, true)));
+  $("#register-list").addEventListener("click", event => handleRegisterClick(event).catch(error => showToast(error.message, true)));
+  $("#register-pagination")?.addEventListener("click", event => handleRegisterClick(event).catch(error => showToast(error.message, true)));
+  $("#register-list").addEventListener("change", event => {
+    const replacement = event.target.closest("[data-question-replacement]");
+    if (replacement && replacement.value) {
+      replaceQuestion(replacement.dataset.questionReplacement, replacement.value)
+        .catch(error => showToast(error.message, true));
+    }
+  });
+  $("#register-search").addEventListener("input", () => {
+    state.page = 1;
+    renderRegister().catch(error => showToast(error.message, true));
+  });
+  ["filter-module", "filter-status", "filter-archive", "filter-from", "filter-to"].forEach(id =>
+    $("#" + id).addEventListener("change", registerFilterChanged)
+  );
+  $("#editor-back").addEventListener("click", () => saveAndReturn().catch(error => showToast(error.message, true)));
+  $("#editor-content").addEventListener("input", event => {
+    if (event.target.matches("[data-path]")) applyEditorField(event.target);
+  });
+  $("#editor-content").addEventListener("change", event => {
+    const inspection = event.target.closest("[data-inspection]");
+    if (inspection && state.activeRecord?.module === "CE") {
+      const item = state.activeRecord.inspectionExperience[Number(inspection.dataset.inspection)];
+      item.yes = inspection.value === "YES";
+      item.no = inspection.value === "NO";
+      queueSave();
+      return;
+    }
+    const replacement = event.target.closest("[data-question-replacement]");
+    if (replacement && replacement.value) {
+      replaceQuestion(replacement.dataset.questionReplacement, replacement.value)
+        .catch(error => showToast(error.message, true));
+      return;
+    }
+    if (event.target.matches("[data-path]")) applyEditorField(event.target);
+  });
+  $("#editor-content").addEventListener("click", event => {
+    const random = event.target.closest("[data-question-random]");
+    if (random) replaceQuestion(random.dataset.questionRandom, "").catch(error => showToast(error.message, true));
+  });
+  $("#save-draft").addEventListener("click", () => {
+    clearTimeout(state.saveTimer);
+    saveCurrent(true).catch(error => showToast("Save failed: " + error.message, true));
+  });
+  $("#complete-interview").addEventListener("click", () => completeCurrent().catch(error => showToast("Could not complete interview: " + error.message, true)));
+  $("#generate-report").addEventListener("click", () => generateReport().catch(error => showToast("Report generation failed: " + error.message, true)));
+}
+
+bindUI();
+initialize();
