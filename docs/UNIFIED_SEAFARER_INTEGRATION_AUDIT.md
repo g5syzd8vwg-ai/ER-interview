@@ -197,3 +197,20 @@ These are menu/profile architecture decisions only. They do not authorize change
 - EOW and MST purpose labels use the audited source terminology Newcomer / Promotion. OOW uses Initial / Promotion as a separate selector for each of its two rank profiles. CE retains its four explicit source profiles.
 - This is a navigation prototype only. It does not read or modify IndexedDB/Vault, candidate records, question banks, private Guidance, interview history or PDF output. It does not alter `index.html`, `app.js` or the production entry point.
 - The preview has not yet passed real-browser visual and interaction acceptance. It must not be treated as a deployable production dashboard.
+
+
+## 12. Storage architecture proposal (not implemented)
+
+- Added `platform/STORAGE_ARCHITECTURE_DECISION.md` as a proposed design for a new isolated `unified-seafarer-interview` IndexedDB database.
+- The proposal explicitly prohibits writing to or upgrading the existing ER legacy database `engine-dept-interview-phase1` during inspection or migration preview.
+- ER CE/EOW and Master RC20 require separate migration adapters. OOW has no legacy PWA store identified in the audited package.
+- Record envelopes bind identity metadata to authenticated encryption; candidate-identifying data remains inside the encrypted payload.
+- The proposal requires preview-first migration, verified encrypted backup, explicit conflict handling and retention of all original legacy data.
+- This is an ADR for review, not executable storage code. No changes were made to `storage.js` or `vault-backup.js`.
+
+## 13. Additional manifest contract tests
+
+- Added checks for EOW rank and Newcomer/Promotion purpose labels.
+- Added checks for the four CE source profiles.
+- Added checks for one MST module with two rank choices and Newcomer/Promotion purposes.
+- GitHub Actions run for these tests is being checked; no result is claimed until the run completes.
