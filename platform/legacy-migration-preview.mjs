@@ -66,7 +66,7 @@ function normalizeMSTRecord(record, legacyBank, adapter) {
   } else if (originalRank === "Master" && purpose === "newcomer") {
     next.candidate.rank = "Master";
   } else {
-    throw new Error("Legacy MST rank/purpose combination requires manual review; no rank or purpose was inferred.");
+    throw new Error("Legacy MST purpose must be Newcomer or Promotion and the rank/purpose combination must be approved; no rank or purpose was inferred.");
   }
   if (!isObject(next.candidate)) throw new Error("Legacy MST candidate details are missing.");
   const legacySnapshots = {};
