@@ -1080,6 +1080,51 @@ function bindUI() {
       $("#backup-message").style.color = "#a33d3d";
     } finally { button.disabled = false; }
   });
+  for (const moduleId of ["CE", "EOW", "OOW"]) {
+    $("#guidance-file-" + moduleId.toLowerCase()).addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const status = $("#guidance-import-message");
+      try {
+        if (file.size > 100 * 1024 * 1024) throw new Error("Guidance file exceeds the 100 MB safety limit.");
+        status.textContent = "Validating " + moduleId + " private Guidance against its public Question Bank…";
+        status.style.color = "";
+        const source = JSON.parse(await file.text());
+        await importPrivateGuidanceFile(moduleId, source);
+      } catch (error) {
+        status.textContent = moduleId + " Guidance import failed: " + (error.message || String(error));
+        status.style.color = "#a33d3d";
+      } finally {
+        event.target.value = "";
+      }
+    });
+  }
+  $("#guidance-import-mst").addEventListener("click", async () => {
+    const button = $("#guidance-import-mst");
+    const guidanceFile = $("#guidance-file-mst").files?.[0];
+    const reviewFile = $("#guidance-review-mst").files?.[0];
+    button.disabled = true;
+    try {
+      if (!guidanceFile || !reviewFile) {
+        throw new Error("Select both the MST private Guidance JSON and its review index JSON.");
+      }
+      if (guidanceFile.size + reviewFile.size > 100 * 1024 * 1024) {
+        throw new Error("Combined MST Guidance files exceed the 100 MB safety limit.");
+      }
+      $("#guidance-import-message").textContent = "Validating MST Guidance and its review index against all 658 approved questions…";
+      $("#guidance-import-message").style.color = "";
+      const [privateImport, reviewIndex] = await Promise.all([
+        guidanceFile.text().then(JSON.parse),
+        reviewFile.text().then(JSON.parse)
+      ]);
+      await importPrivateGuidanceFile("MST", { privateImport, reviewIndex });
+      $("#guidance-file-mst").value = "";
+      $("#guidance-review-mst").value = "";
+    } catch (error) {
+      $("#guidance-import-message").textContent = "MST Guidance import failed: " + (error.message || String(error));
+      $("#guidance-import-message").style.color = "#a33d3d";
+    } finally { button.disabled = false; }
+  });
   $("#preview-er-migration").addEventListener("click", async () => {
     const button = $("#preview-er-migration");
     button.disabled = true;
