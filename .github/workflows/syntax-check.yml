@@ -1,13 +1,14 @@
 name: JavaScript syntax validation
 on:
   push:
-    branches: [main, 'feature/production-vault-backup-restore']
+    branches: [main, 'feature/production-vault-backup-restore', 'unified-seafarer-integration-audit']
     paths:
       - 'app.js'
       - 'eow-report.js'
       - 'storage.js'
       - 'vault-backup.js'
       - 'tests/**'
+      - 'platform/**'
       - '.github/workflows/syntax-check.yml'
 jobs:
   syntax:
@@ -24,7 +25,9 @@ jobs:
           node --check eow-report.js
           node --check storage.js
           node --check vault-backup.js
+          node --check platform/module-registry.mjs
+          node --check platform/interview-lifecycle.mjs
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
       - name: Test encrypted backup and Vault lifecycle
-        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs
+        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs tests/platform-shell.test.mjs
