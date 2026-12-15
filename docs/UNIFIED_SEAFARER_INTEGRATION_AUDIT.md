@@ -345,3 +345,15 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - The first test attempts exposed test-harness assertions (MST purpose option capitalization and register search not cleared before the final record count); the test was corrected. No product-code change was required for those assertions.
 - Cross-browser coverage here validates application startup, Vault unlock, module navigation, interview creation, autosave, register search and reopen. PDF visual fidelity remains covered by the dedicated Chromium/PDF acceptance and approved-form comparison; this cross-browser job does not claim pixel-identical printing in Firefox/WebKit.
 - These automated browser checks are not an independent security audit and do not authorize production deployment or real-data migration.
+
+
+## Final acceptance checkpoint — 15 December 2026, latest branch
+
+- Latest full unit/storage/migration/module CI: Run #237, **108 passed / 0 failed**: https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929539.
+- Latest Chromium + WebKit report/browser acceptance: Run #75, **passed**: https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929663. It exercises the four modules, autosave, editing, encrypted register, Vault lock/unlock, backup/restore in a separate browser profile, online-only PWA registration, original MST PDF generation and signed/unsigned reports.
+- Latest Firefox 144 + WebKit four-module create/save/search/reopen acceptance: Cross-browser Run #4, **both jobs passed**: https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929520.
+- Latest standalone package: Package Run #56, **passed**: https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49632108011. The artifact is `Unified-Seafarer-Interview-PWA`; it is a local HTTP test package, not a production deployment.
+- Downloaded and inspected the synthetic report artifact from Browser Run #75. Chromium PDFs: CE 3 A4 pages, EOW 2 A4 pages, OOW 3 A4 pages, MST 3 A4 pages, with MST signed and unsigned. No blank pages were found. The three-page CE layout is intentional. OOW retains the two Recruiting Manager labels because they are present in the owner-approved OOW source form; the approved EOW Rev.2 output has those labels removed. EOW red explanatory text is 4.995 pt in the generated PDF (the 5 pt CSS rule), on both pages.
+- Firefox and WebKit acceptance validates the four-module lifecycle and register flows; PDF print-layout equivalence outside the dedicated Chromium/PDF path is not claimed. WebKit MST signed/unsigned PDF generation is exercised in the browser acceptance.
+- The integration branch now includes the current `main` history; the register-controller additions were reconciled by retaining the more complete branch implementation and its sanitized unavailable-record projection. Draft PR #4 is now **clean / mergeable**: https://github.com/g5syzd8vwg-ai/Interview-PWA/pull/4.
+- No production merge, Pages deployment, real candidate migration or legacy production Vault write has been performed. Production remains gated on independent security/threat-model sign-off and explicit owner approval.
