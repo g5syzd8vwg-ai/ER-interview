@@ -49,9 +49,16 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     assert.notEqual(newQuestion, priorQuestion, "CE random replacement should select a different question.");
   }
 
+  let completedVessel = "";
   if (moduleId === "CE") {
     await page.locator("#complete-interview").click();
-    await visible("#editor-readonly-note");
+    await page.waitForFunction(() => document.querySelector("#editor-status")?.textContent === "Completed");
+    assert.equal(await page.locator("#editor-readonly-note").isVisible(), false);
+    assert.equal(await page.locator("#save-draft").textContent(), "Save Changes");
+    assert.equal(await page.locator("#complete-interview").count(), 0);
+    completedVessel = "Synthetic vessel updated after completion";
+    await page.locator('[data-path="candidate.vessel"]').fill(completedVessel);
+    await waitSaved();
   }
 
   await page.locator("#editor-back").click();
@@ -66,6 +73,10 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
       await page.locator(`[data-path="${fieldPath}"]`).inputValue(),
       `Synthetic field check — ${moduleId}`
     );
+  }
+  if (completedVessel) {
+    assert.equal(await page.locator('[data-path="candidate.vessel"]').inputValue(), completedVessel);
+    assert.equal(await page.locator("#editor-status").textContent(), "Completed");
   }
   await page.locator("#editor-back").click();
   await visible("#dashboard-view");
