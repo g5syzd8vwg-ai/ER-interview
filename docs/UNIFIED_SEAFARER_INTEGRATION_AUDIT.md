@@ -357,3 +357,12 @@ The original MST report engine source and original Form 001 JPEG page scans have
 - Firefox and WebKit acceptance validates the four-module lifecycle and register flows; PDF print-layout equivalence outside the dedicated Chromium/PDF path is not claimed. WebKit MST signed/unsigned PDF generation is exercised in the browser acceptance.
 - The integration branch now includes the current `main` history; the register-controller additions were reconciled by retaining the more complete branch implementation and its sanitized unavailable-record projection. Draft PR #4 is now **clean / mergeable**: https://github.com/g5syzd8vwg-ai/Interview-PWA/pull/4.
 - No production merge, Pages deployment, real candidate migration or legacy production Vault write has been performed. Production remains gated on independent security/threat-model sign-off and explicit owner approval.
+
+
+## Packaged-runtime release candidate verification — 15 December 2026
+
+- The package workflow now tests the actual standalone `index.html` package in Chromium before publishing the ZIP. It validates the packaged manifest start URL, active Service Worker, four-module lifecycle, register persistence, encrypted Vault, PDF generation and MST signature paths.
+- Package Run #61 passed end-to-end on branch head `50d3d38c0b85c0623c2f5a1e5654ac047b40332b`: https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49632777674. This supersedes earlier failed package-runtime attempts caused by the runner image moving to unsupported Ubuntu 26.04 and by an invalid newline in the generated manifest; the workflow is now pinned to Ubuntu 24.04 and validates the rewritten manifest as JSON.
+- Downloaded the final build artifact (artifact ID `16923636684`), verified both outer and inner ZIP integrity, extracted the inner package, parsed the manifest and all four Question Bank JSON files, and verified the expected module adapters, Vault/migration code, original MST PDF source/JPEG scans and Russian guide are present. Packaged manifest uses `./index.html` for both `id` and `start_url`, with standalone display mode.
+- The package is a local HTTP handoff build. It is not deployed to GitHub Pages and does not change `main`.
+- Draft PR #4 is clean and mergeable, but intentionally remains unmerged pending independent security/threat-model review and owner approval: https://github.com/g5syzd8vwg-ai/Interview-PWA/pull/4.
