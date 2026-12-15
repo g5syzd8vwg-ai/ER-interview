@@ -58,6 +58,8 @@ try {
     await page.locator("#editor-back").click();
     await visible("#dashboard-view");
   }
+  await page.locator("#register-search").fill("");
+  await page.waitForFunction(() => document.querySelectorAll("#register-list .register-row").length === 4);
   assert.equal(await page.locator("#register-list .register-row").count(), 4);
   assert.deepEqual(errors, [], "Uncaught browser errors: " + errors.join(" | "));
   console.log(JSON.stringify({ browser: browserName, modules: modules.map(item => item.id), records: 4, pageErrors: errors.length }));
