@@ -15,18 +15,20 @@
  */
 
 export const UNIFIED_VAULT_DB_NAME = "unified-seafarer-interview";
-export const UNIFIED_VAULT_DB_VERSION = 1;
+export const UNIFIED_VAULT_DB_VERSION = 2;
 export const UNIFIED_VAULT_SCHEMA_VERSION = 1;
 export const UNIFIED_VAULT_KDF_ITERATIONS = 650000;
 export const UNIFIED_VAULT_STORES = Object.freeze([
   "meta",
   "sealedRecords",
+  "privateAssets",
   "migrationLedger"
 ]);
 
 const META_KEY = "vault";
 const VAULT_AAD = "UNIFIED-SEAFARER-VAULT|1|DEK";
 const RECORD_AAD_PREFIX = "UNIFIED-SEAFARER-VAULT|1|RECORD|";
+const PRIVATE_ASSET_AAD_PREFIX = "UNIFIED-SEAFARER-VAULT|1|PRIVATE-ASSET|";
 
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -68,6 +70,9 @@ function validateModuleRecord(record, registry) {
 
 function recordAad(id, moduleId, schemaVersion) {
   return RECORD_AAD_PREFIX + id + "|" + moduleId + "|" + schemaVersion;
+}
+function privateAssetAad(id, moduleId, schemaVersion) {
+  return PRIVATE_ASSET_AAD_PREFIX + id + "|" + moduleId + "|" + schemaVersion;
 }
 
 function requestResult(request) {
@@ -121,6 +126,7 @@ export function createUnifiedVaultRepository({
         const db = request.result;
         if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "key" });
         if (!db.objectStoreNames.contains("sealedRecords")) db.createObjectStore("sealedRecords", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("privateAssets")) db.createObjectStore("privateAssets", { keyPath: "id" });
         if (!db.objectStoreNames.contains("migrationLedger")) db.createObjectStore("migrationLedger", { keyPath: "id" });
       };
       request.onsuccess = () => resolve(request.result);
@@ -227,6 +233,46 @@ export function createUnifiedVaultRepository({
     };
   }
 
+  async function encryptPrivateAsset(asset) {
+    const aad = privateAssetAad(asset.id, asset.module, asset.schemaVersion);
+    const sealed = await encryptWithKey(dataKey, bytes(JSON.stringify(asset.payload)), aad);
+    return {
+      id: asset.id,
+      module: asset.module,
+      schemaVersion: asset.schemaVersion,
+      iv: sealed.iv,
+      cipher: sealed.cipher,
+      updatedAt: nowIso()
+    };
+  }
+
+  async function decryptPrivateAsset(sealed) {
+    if (!isObject(sealed) || typeof sealed.id !== "string" || !sealed.id.trim() ||
+        typeof sealed.module !== "string" || !sealed.module.trim() ||
+        !Number.isInteger(sealed.schemaVersion) || sealed.schemaVersion !== 1 ||
+        typeof sealed.updatedAt !== "string" || Number.isNaN(Date.parse(sealed.updatedAt))) {
+      throw new Error("Sealed private Guidance metadata is invalid or unsupported.");
+    }
+    const plain = await decryptWithKey(
+      dataKey,
+      sealed,
+      privateAssetAad(sealed.id, sealed.module, sealed.schemaVersion)
+    );
+    let payload;
+    try {
+      payload = JSON.parse(new TextDecoder().decode(plain));
+    } catch {
+      throw new Error("Decrypted private Guidance payload is not valid JSON.");
+    }
+    return Object.freeze({
+      id: sealed.id,
+      module: sealed.module,
+      schemaVersion: sealed.schemaVersion,
+      updatedAt: sealed.updatedAt,
+      payload
+    });
+  }
+
   async function decryptRecord(sealed) {
     if (!isObject(sealed) || typeof sealed.id !== "string" ||
         typeof sealed.module !== "string" ||
@@ -259,10 +305,12 @@ export function createUnifiedVaultRepository({
     async getStatus() {
       const meta = await readValue("meta", META_KEY);
       const recordCount = await this.count();
+      const privateAssetCount = (await readAll("privateAssets")).length;
       return Object.freeze({
         initialized: Boolean(meta),
         unlocked: dataKey !== null,
         recordCount,
+        privateAssetCount,
         databaseName: dbName,
         version: UNIFIED_VAULT_DB_VERSION
       });
@@ -311,7 +359,7 @@ export function createUnifiedVaultRepository({
       validatePassphrase(passphrase);
       const meta = await readValue("meta", META_KEY);
       if (!meta || meta.format !== "UNIFIED-SEAFARER-VAULT" ||
-          meta.version !== UNIFIED_VAULT_DB_VERSION ||
+          ![1, UNIFIED_VAULT_DB_VERSION].includes(meta.version) ||
           meta.kdf !== "PBKDF2-HMAC-SHA-256" ||
           meta.iterations !== UNIFIED_VAULT_KDF_ITERATIONS ||
           meta.cipher !== "AES-256-GCM") {
@@ -391,18 +439,21 @@ export function createUnifiedVaultRepository({
       requireUnlocked();
       const meta = await readValue("meta", META_KEY);
       if (!meta || meta.format !== "UNIFIED-SEAFARER-VAULT" ||
-          meta.version !== UNIFIED_VAULT_DB_VERSION) {
+          ![1, UNIFIED_VAULT_DB_VERSION].includes(meta.version)) {
         throw new Error("Unified Vault metadata is missing or unsupported.");
       }
       const sealedRecords = await readAll("sealedRecords");
-      // Authenticate and validate every record before a backup can be exported.
+      const sealedPrivateAssets = await readAll("privateAssets");
+      // Authenticate every record and private asset before a backup can be exported.
       for (const sealed of sealedRecords) await decryptRecord(sealed);
+      for (const sealed of sealedPrivateAssets) await decryptPrivateAsset(sealed);
       return {
         format: "UNIFIED-SEAFARER-VAULT-SNAPSHOT",
         version: 1,
         exportedAt: nowIso(),
         vaultMeta: structuredClone(meta),
-        sealedRecords: structuredClone(sealedRecords)
+        sealedRecords: structuredClone(sealedRecords),
+        sealedPrivateAssets: structuredClone(sealedPrivateAssets)
       };
     },
 
@@ -411,13 +462,14 @@ export function createUnifiedVaultRepository({
           snapshot.format !== "UNIFIED-SEAFARER-VAULT-SNAPSHOT" ||
           snapshot.version !== 1 ||
           !isObject(snapshot.vaultMeta) ||
-          !Array.isArray(snapshot.sealedRecords)) {
+          !Array.isArray(snapshot.sealedRecords) ||
+          (snapshot.sealedPrivateAssets !== undefined && !Array.isArray(snapshot.sealedPrivateAssets))) {
         throw new Error("Unsupported Unified Vault backup snapshot.");
       }
       const meta = snapshot.vaultMeta;
       if (meta.key !== META_KEY ||
           meta.format !== "UNIFIED-SEAFARER-VAULT" ||
-          meta.version !== UNIFIED_VAULT_DB_VERSION ||
+          ![1, UNIFIED_VAULT_DB_VERSION].includes(meta.version) ||
           meta.kdf !== "PBKDF2-HMAC-SHA-256" ||
           meta.iterations !== UNIFIED_VAULT_KDF_ITERATIONS ||
           meta.cipher !== "AES-256-GCM" ||
@@ -453,6 +505,29 @@ export function createUnifiedVaultRepository({
         throw new Error("Vault restore verification failed: invalid Vault passphrase or damaged key metadata.");
       }
 
+      const sealedPrivateAssets = snapshot.sealedPrivateAssets || [];
+      const seenAssetIds = new Set();
+      for (const sealed of sealedPrivateAssets) {
+        if (!isObject(sealed) || typeof sealed.id !== "string" || !sealed.id.trim() ||
+            typeof sealed.module !== "string" || !sealed.module.trim() ||
+            sealed.schemaVersion !== 1 ||
+            typeof sealed.updatedAt !== "string" || Number.isNaN(Date.parse(sealed.updatedAt)) ||
+            seenAssetIds.has(sealed.id)) {
+          throw new Error("Backup contains invalid, duplicate or unsupported private Guidance metadata.");
+        }
+        seenAssetIds.add(sealed.id);
+        try {
+          const plain = await decryptWithKey(
+            restoredDataKey,
+            sealed,
+            privateAssetAad(sealed.id, sealed.module, sealed.schemaVersion)
+          );
+          JSON.parse(new TextDecoder().decode(plain));
+        } catch {
+          throw new Error("Backup private Guidance authentication failed for " + sealed.id + ".");
+        }
+      }
+
       const seenIds = new Set();
       for (const sealed of snapshot.sealedRecords) {
         if (!isObject(sealed) || typeof sealed.id !== "string" || !sealed.id.trim() ||
@@ -485,22 +560,30 @@ export function createUnifiedVaultRepository({
       const db = await openDatabase();
       const existingMeta = await readValue("meta", META_KEY);
       const existingRecords = await readAll("sealedRecords");
+      const existingAssets = await readAll("privateAssets");
       const existingLedger = await readAll("migrationLedger");
-      if (existingMeta || existingRecords.length || existingLedger.length) {
+      if (existingMeta || existingRecords.length || existingAssets.length || existingLedger.length) {
         throw new Error("Unified Vault restore target is not empty. No data was overwritten.");
       }
 
-      const tx = db.transaction(["meta", "sealedRecords"], "readwrite");
+      const tx = db.transaction(["meta", "sealedRecords", "privateAssets"], "readwrite");
       const done = transactionResult(tx);
       const requests = [
         requestResult(tx.objectStore("meta").add(structuredClone(meta))),
         ...snapshot.sealedRecords.map(item =>
           requestResult(tx.objectStore("sealedRecords").add(structuredClone(item)))
+        ),
+        ...sealedPrivateAssets.map(item =>
+          requestResult(tx.objectStore("privateAssets").add(structuredClone(item)))
         )
       ];
       await Promise.all([...requests, done]);
       dataKey = restoredDataKey;
-      return Object.freeze({ recordCount: snapshot.sealedRecords.length, restored: true });
+      return Object.freeze({
+        recordCount: snapshot.sealedRecords.length,
+        privateAssetCount: sealedPrivateAssets.length,
+        restored: true
+      });
     },
 
     async applyMigrationBatch(batch, baselineSnapshot) {
@@ -580,6 +663,8 @@ export function createUnifiedVaultRepository({
       }
 
       const baselineById = new Map(baselineSnapshot.sealedRecords.map(item => [item.id, item]));
+      const baselineAssets = baselineSnapshot.sealedPrivateAssets || [];
+      for (const sealed of baselineAssets) await decryptPrivateAsset(sealed);
       for (const entry of prepared) {
         if (entry.resolution !== "replace_existing") continue;
         const existing = baselineById.get(entry.targetId);
@@ -628,7 +713,7 @@ export function createUnifiedVaultRepository({
       }
 
       const db = await openDatabase();
-      const tx = db.transaction(["meta", "sealedRecords", "migrationLedger"], "readwrite");
+      const tx = db.transaction(["meta", "sealedRecords", "privateAssets", "migrationLedger"], "readwrite");
       let abortReason = null;
       const done = new Promise((resolve, reject) => {
         tx.oncomplete = () => resolve();
@@ -642,23 +727,27 @@ export function createUnifiedVaultRepository({
 
       const metaStore = tx.objectStore("meta");
       const recordsStore = tx.objectStore("sealedRecords");
+      const assetsStore = tx.objectStore("privateAssets");
       const ledgerStore = tx.objectStore("migrationLedger");
       const metaRequest = metaStore.get(META_KEY);
       const recordsRequest = recordsStore.getAll();
+      const assetsRequest = assetsStore.getAll();
       const ledgerRequest = ledgerStore.get(batch.migrationId);
       let metaValue;
       let currentRecords;
+      let currentAssets;
       let existingLedger;
       let readCount = 0;
       const onRead = () => {
         readCount += 1;
-        if (readCount !== 3 || abortReason) return;
+        if (readCount !== 4 || abortReason) return;
         try {
           if (existingLedger) {
             throw new Error("This migration ID has already been committed. No records were written.");
           }
           if (JSON.stringify(metaValue) !== JSON.stringify(baselineSnapshot.vaultMeta) ||
-              !sameEnvelopeSet(currentRecords, baselineSnapshot.sealedRecords)) {
+              !sameEnvelopeSet(currentRecords, baselineSnapshot.sealedRecords) ||
+              !sameEnvelopeSet(currentAssets, baselineAssets)) {
             throw new Error("Unified Vault changed after the pre-migration backup. Create and verify a fresh backup and preview.");
           }
           const existingById = new Map(currentRecords.map(record => [record.id, record]));
@@ -687,9 +776,11 @@ export function createUnifiedVaultRepository({
       };
       metaRequest.onsuccess = () => { metaValue = metaRequest.result; onRead(); };
       recordsRequest.onsuccess = () => { currentRecords = recordsRequest.result; onRead(); };
+      assetsRequest.onsuccess = () => { currentAssets = assetsRequest.result; onRead(); };
       ledgerRequest.onsuccess = () => { existingLedger = ledgerRequest.result; onRead(); };
       metaRequest.onerror = () => abort(metaRequest.error || new Error("Unable to validate Vault metadata before migration."));
       recordsRequest.onerror = () => abort(recordsRequest.error || new Error("Unable to validate existing records before migration."));
+      assetsRequest.onerror = () => abort(assetsRequest.error || new Error("Unable to validate private Guidance assets before migration."));
       ledgerRequest.onerror = () => abort(ledgerRequest.error || new Error("Unable to inspect migration history."));
 
       await done;
@@ -702,6 +793,49 @@ export function createUnifiedVaultRepository({
         skippedCount: ledger.skippedCount,
         recordCount: prepared.length
       });
+    },
+
+    async putPrivateAsset({ id, module, payload, schemaVersion = 1 } = {}) {
+      requireUnlocked();
+      if (typeof id !== "string" || !id.trim() ||
+          typeof module !== "string" || !module.trim() ||
+          schemaVersion !== 1 || payload === undefined) {
+        throw new TypeError("Private asset requires a stable ID, module, payload and schemaVersion 1.");
+      }
+      const sealed = await encryptPrivateAsset({ id, module, payload, schemaVersion });
+      await writeValue("privateAssets", sealed, "put");
+      return Object.freeze({
+        id: sealed.id,
+        module: sealed.module,
+        schemaVersion: sealed.schemaVersion,
+        updatedAt: sealed.updatedAt
+      });
+    },
+
+    async getPrivateAsset(id) {
+      requireUnlocked();
+      if (typeof id !== "string" || !id.trim()) throw new TypeError("A private asset ID is required.");
+      const sealed = await readValue("privateAssets", id);
+      return sealed ? decryptPrivateAsset(sealed) : null;
+    },
+
+    async listPrivateAssetMetadata() {
+      requireUnlocked();
+      const assets = await readAll("privateAssets");
+      return Object.freeze(assets.map(asset => Object.freeze({
+        id: asset.id,
+        module: asset.module,
+        schemaVersion: asset.schemaVersion,
+        updatedAt: asset.updatedAt
+      })));
+    },
+
+    async listPrivateAssets() {
+      requireUnlocked();
+      const assets = await readAll("privateAssets");
+      const decrypted = [];
+      for (const asset of assets) decrypted.push(await decryptPrivateAsset(asset));
+      return Object.freeze(decrypted);
     },
 
     async count() {
