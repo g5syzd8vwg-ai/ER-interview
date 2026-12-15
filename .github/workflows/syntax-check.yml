@@ -42,6 +42,7 @@ jobs:
           node --check platform/interview-register.mjs
           node --check platform/interview-register-controller.mjs
           node --check platform/create-seafarer-module-registry.mjs
+          node --check platform/create-unified-interview-workspace.mjs
           node --check platform/legacy-migration-preview.mjs
           node --check tests/legacy-migration-preview.test.mjs
           node --check modules/ce/adapter.mjs
@@ -64,4 +65,4 @@ jobs:
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
       - name: Test storage, lifecycle and all module adapters
-        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs tests/platform-shell.test.mjs tests/module-manifest.test.mjs tests/interview-register.test.mjs tests/interview-register-controller.test.mjs tests/ce-adapter.test.mjs tests/eow-adapter.test.mjs tests/oow-adapter.test.mjs tests/mst-adapter.test.mjs tests/mst-guidance.test.mjs tests/mst-report.test.mjs tests/seafarer-module-registry.test.mjs tests/legacy-migration-preview.test.mjs
+        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs tests/platform-shell.test.mjs tests/module-manifest.test.mjs tests/interview-register.test.mjs tests/interview-register-controller.test.mjs tests/ce-adapter.test.mjs tests/eow-adapter.test.mjs tests/oow-adapter.test.mjs tests/mst-adapter.test.mjs tests/mst-guidance.test.mjs tests/mst-report.test.mjs tests/seafarer-module-registry.test.mjs tests/legacy-migration-preview.test.mjs tests/unified-workspace.test.mjs
