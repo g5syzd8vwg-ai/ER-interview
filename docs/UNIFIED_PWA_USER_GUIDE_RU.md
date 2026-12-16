@@ -36,7 +36,7 @@ Unified PWA не обновляет и не удаляет эти источни
 
 ## 3. Создание интервью
 
-На Dashboard выберите одну из четырёх карточек: MASTER, OOW, CE или EOW. Боковое меню слева открывает Dashboard, New Interview, Interview Register, Auditor Guidance, Report Settings, Backup & Restore и Legacy Migration. Разделения на Deck Department и Engine Department нет. После выбора карточки укажите профиль/ранг и цель интервью; доступные значения ограничиваются правилами выбранного модуля.
+Боковое меню слева переключает самостоятельные экраны: Dashboard, New Interview, Interview Register, Auditor Guidance, Report Settings, Backup & Restore и Legacy Migration. При выборе раздела предыдущий экран скрывается полностью — это не прокрутка к блоку на общей странице. Для создания интервью откройте New Interview, выберите одну из четырёх карточек: MASTER, OOW, CE или EOW, затем укажите профиль/ранг и цель интервью. Разделения на Deck Department и Engine Department нет; доступные значения ограничиваются правилами выбранного модуля.
 
 - CE: четыре исходных профиля.
 - EOW: 2nd / 3rd / 4th Engineer Watchkeeping; Newcomer / Promotion.

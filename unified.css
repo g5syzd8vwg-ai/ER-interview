@@ -174,7 +174,13 @@ input:disabled,select:disabled,textarea:disabled{background:#f3f5f7;color:#69758
 .module-card-copy small{font-size:11px;color:var(--muted)}
 .module-card-meta{margin-top:5px;color:#8190a0;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .module-grid .chevron{position:absolute;right:15px;top:23px;font-size:22px}
-#dashboard-heading,#module-grid,#selection-panel,#register-panel,#guidance-panel,#report-settings-panel,#backup-panel,#legacy-migration-panel{scroll-margin-top:22px}
+.workspace-main{min-height:calc(100vh - 36px)}
+.workspace-main>[hidden],.workspace-main [hidden]{display:none!important}
+#dashboard-heading{margin-bottom:22px}
+#dashboard-stats{margin-bottom:22px}
+#module-grid{margin-bottom:22px}
+#selection-panel{margin-bottom:22px}
+#register-panel,#guidance-panel,#report-settings-panel,#backup-panel,#legacy-migration-panel{margin-top:0}
 @media(max-width:1120px){.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.app-layout{grid-template-columns:190px minmax(0,1fr);gap:18px}}
 @media(max-width:680px){

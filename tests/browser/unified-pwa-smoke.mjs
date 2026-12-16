@@ -28,6 +28,7 @@ async function waitSaved() {
   }, { timeout: 10000 });
 }
 async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
+  await page.locator('.sidebar-link[data-nav="new-interview"]').click();
   await page.locator(`.module-button[data-module="${moduleId}"]`).click();
   await visible("#selection-panel");
   await page.locator("#profile-select").selectOption(profileId);
@@ -72,7 +73,9 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
   }
 
   await page.locator("#editor-back").click();
-  await visible("#dashboard-view");
+  await visible("#dashboard-layout");
+  await page.locator('.sidebar-link[data-nav="register"]').click();
+  await visible("#register-list");
   const row = page.locator("#register-list .register-row").filter({ hasText: name });
   await row.waitFor({ state: "visible", timeout: 15000 });
   await row.locator('[data-open-record]').click();
@@ -244,7 +247,9 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
   }
 
   await page.locator("#editor-back").click();
-  await visible("#dashboard-view");
+  await visible("#dashboard-layout");
+  await page.locator('.sidebar-link[data-nav="register"]').click();
+  await visible("#register-list");
   return name;
 }
 
@@ -279,14 +284,20 @@ try {
   await page.locator('.sidebar-link[data-nav="register"]').click();
   assert.ok((await page.locator('.sidebar-link[data-nav="register"]').getAttribute("class")).includes("active"),
     "Interview Register sidebar item must become active.");
-  await page.waitForFunction(() => document.querySelector("#register-panel")?.getBoundingClientRect().top < window.innerHeight,
-    null, { timeout: 5000 });
+  assert.equal(await page.locator("#register-panel").isVisible(), true, "Register screen must be visible after navigation.");
+  assert.equal(await page.locator("#guidance-panel").isVisible(), false, "Other sections must be hidden on the Register screen.");
+  assert.equal(await page.locator("#module-grid").isVisible(), false, "Module cards must not remain below the Register screen.");
+  await page.locator('.sidebar-link[data-nav="guidance"]').click();
+  assert.equal(await page.locator("#guidance-panel").isVisible(), true, "Guidance screen must replace Register.");
+  assert.equal(await page.locator("#register-panel").isVisible(), false, "Register must be hidden when Guidance is active.");
   await page.locator('.sidebar-link[data-nav="new-interview"]').click();
   assert.ok((await page.locator('.sidebar-link[data-nav="new-interview"]').getAttribute("class")).includes("active"),
     "New Interview sidebar item must become active.");
+  assert.equal(await page.locator("#module-grid").isVisible(), true, "New Interview screen must show the module selector.");
+  assert.equal(await page.locator("#guidance-panel").isVisible(), false, "Guidance must be hidden on New Interview screen.");
   await page.locator('.sidebar-link[data-nav="dashboard"]').click();
-  await page.waitForFunction(() => document.querySelector("#dashboard-heading")?.getBoundingClientRect().top < window.innerHeight,
-    null, { timeout: 5000 });
+  assert.equal(await page.locator("#dashboard-stats").isVisible(), true, "Dashboard overview must be visible.");
+  assert.equal(await page.locator("#module-grid").isVisible(), false, "Dashboard must not duplicate the New Interview selector.");
   await page.waitForFunction(async () => {
     if (!("serviceWorker" in navigator)) return false;
     const registrations = await navigator.serviceWorker.getRegistrations();
@@ -304,6 +315,7 @@ try {
   assert.equal(pwaMetadata.icon, "./assets/unified-app-icon.svg");
 
   // The legacy MST reader must never create an absent source database.
+  await page.locator('.sidebar-link[data-nav="migration"]').click();
   await page.locator("#legacy-mst-pin").fill("2468");
   await page.locator("#preview-mst-migration").click();
   await page.waitForFunction(() => {
@@ -323,6 +335,7 @@ try {
       "Read-only MST migration preview must not create a legacy source database.");
   }
 
+  await page.locator('.sidebar-link[data-nav="report-settings"]').click();
   const pngDataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 64;
@@ -384,6 +397,7 @@ try {
     fieldPath: "initial.shipType"
   }));
 
+  await page.locator('.sidebar-link[data-nav="register"]').click();
   const rows = page.locator("#register-list .register-row");
   assert.equal(await rows.count(), 4, "Register should contain all four synthetic module records.");
 
@@ -415,6 +429,7 @@ try {
   for (const name of names) assert.equal(serializedEnvelopes.includes(name), false);
   assert.equal(serializedEnvelopes.includes("data:image/png"), false);
 
+  await page.locator('.sidebar-link[data-nav="register"]').click();
   await page.locator("#register-search").fill("Synthetic");
   await page.locator("#lock-button").click();
   await visible("#vault-form");
@@ -429,18 +444,21 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector("#mst-signature-status")?.textContent || "").startsWith("Signature is encrypted in this Vault.")
   );
+  await page.locator('.sidebar-link[data-nav="report-settings"]').click();
   assert.equal(await page.locator("#mst-signature-preview img").isVisible(), true);
   const restoredSignatureImage = await page.locator("#mst-signature-preview img").evaluate(async image => {
     await image.decode();
     return { width: image.naturalWidth, height: image.naturalHeight, dataUrlLength: image.currentSrc.length };
   });
   assert.deepEqual(restoredSignatureImage, initialSignatureImage);
+  await page.locator('.sidebar-link[data-nav="register"]').click();
   for (const name of names) {
     await page.locator("#register-search").fill(name);
     await page.waitForFunction(() => document.querySelectorAll("#register-list .register-row").length === 1);
     assert.ok((await page.locator("#register-list").textContent()).includes(name));
   }
 
+  await page.locator('.sidebar-link[data-nav="backup"]').click();
   await page.locator("#backup-passphrase").fill("synthetic-backup-passphrase-2026");
   await page.locator("#backup-passphrase-confirm").fill("synthetic-backup-passphrase-2026");
   const [backupDownload] = await Promise.all([
@@ -461,6 +479,7 @@ try {
   await restorePage.locator("#restore-vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await restorePage.locator("#restore-vault-submit").click();
   await restorePage.locator("#app-screen").waitFor({ state: "visible" });
+  await restorePage.locator('.sidebar-link[data-nav="register"]').click();
   await restorePage.locator("#register-list .register-row").first().waitFor({ state: "visible" });
   assert.equal(await restorePage.locator("#register-list .register-row").count(), 4,
     "Independent browser profile must restore all four synthetic module records.");
@@ -479,6 +498,7 @@ try {
   await mobilePage.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await mobilePage.locator("#vault-submit").click();
   await mobilePage.locator("#app-screen").waitFor({ state: "visible" });
+  await mobilePage.locator('.sidebar-link[data-nav="register"]').click();
   await mobilePage.locator("#register-list .register-row").first().waitFor({ state: "visible" });
   assert.equal(await mobilePage.locator("#register-list .register-row").count(), 4);
   const mobileDashboardWidth = await mobilePage.evaluate(() => ({
@@ -500,7 +520,7 @@ try {
     mobileEditorWidth.body <= mobileEditorWidth.viewport + 1,
     "Mobile interview editor must not introduce horizontal page overflow: " + JSON.stringify(mobileEditorWidth));
   await mobilePage.locator("#editor-back").click();
-  await mobilePage.locator("#dashboard-view").waitFor({ state: "visible" });
+  await mobilePage.locator("#dashboard-layout").waitFor({ state: "visible" });
   await mobilePage.close();
 
   assert.deepEqual(pageErrors, [], "Browser runtime should not emit uncaught page errors: " + JSON.stringify(pageErrors));

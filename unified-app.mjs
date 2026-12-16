@@ -605,6 +605,7 @@ function updatePurposeChoices() {
 function openSelection(moduleId) {
   const selection = selectedManifestModule(moduleId);
   if (!selection) return;
+  navigateDashboard("new-interview");
   state.selectedModule = moduleId;
   state.selectedProfile = adapterFor(moduleId);
   $("#selection-title").textContent = selection.module.label + " — New Interview";
@@ -624,7 +625,7 @@ function openSelection(moduleId) {
   updatePurposeChoices();
   $("#selection-help").textContent = "Questions are selected automatically according to this module's approved eligibility rules.";
   $("#selection-panel").hidden = false;
-  $("#selection-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("#selection-panel").scrollIntoView({ behavior: "auto", block: "start" });
 }
 function closeSelection() {
   $("#selection-panel").hidden = true;
@@ -735,19 +736,47 @@ async function renderDashboard() {
   if (state.privateGuidanceStatuses === null) await refreshPrivateGuidanceStatuses();
   $("#dashboard-layout").hidden = false;
   $("#dashboard-view").hidden = false;
-  setDashboardNavActive("dashboard");
   $("#editor-view").hidden = true;
+  navigateDashboard("dashboard");
   await renderRegister();
 }
 
-const DASHBOARD_NAV_TARGETS = {
-  dashboard: "#dashboard-heading",
-  "new-interview": "#module-grid",
-  register: "#register-panel",
-  guidance: "#guidance-panel",
-  "report-settings": "#report-settings-panel",
-  backup: "#backup-panel",
-  migration: "#legacy-migration-panel"
+const DASHBOARD_NAV_VIEWS = {
+  dashboard: {
+    title: "Dashboard",
+    description: "Workspace overview and interview activity.",
+    panel: null
+  },
+  "new-interview": {
+    title: "New Interview",
+    description: "Choose one of the four independent interview modules to create a new record.",
+    panel: null
+  },
+  register: {
+    title: "Interview Register",
+    description: "Search, filter and open saved interview records.",
+    panel: "#register-panel"
+  },
+  guidance: {
+    title: "Auditor Guidance",
+    description: "Manage private interviewer guidance packages in the encrypted Vault.",
+    panel: "#guidance-panel"
+  },
+  "report-settings": {
+    title: "Report Settings",
+    description: "Manage report-specific settings and interviewer signature assets.",
+    panel: "#report-settings-panel"
+  },
+  backup: {
+    title: "Backup & Restore",
+    description: "Create and restore encrypted Vault backups.",
+    panel: "#backup-panel"
+  },
+  migration: {
+    title: "Legacy Migration",
+    description: "Review and transfer eligible records from legacy interview Vaults.",
+    panel: "#legacy-migration-panel"
+  }
 };
 function setDashboardNavActive(navId) {
   Array.from(document.querySelectorAll(".sidebar-link")).forEach(button => {
@@ -758,11 +787,22 @@ function setDashboardNavActive(navId) {
   });
 }
 function navigateDashboard(navId) {
-  const selector = DASHBOARD_NAV_TARGETS[navId];
-  const target = selector ? $(selector) : null;
-  if (!target || $("#dashboard-layout").hidden) return;
+  const view = DASHBOARD_NAV_VIEWS[navId];
+  if (!view || $("#dashboard-layout").hidden) return;
   setDashboardNavActive(navId);
-  target.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const heading = $("#dashboard-heading");
+  heading.querySelector("h1").textContent = view.title;
+  heading.querySelector(".muted").textContent = view.description;
+
+  $("#dashboard-stats").hidden = navId !== "dashboard";
+  $("#module-grid").hidden = navId !== "new-interview";
+  $("#selection-panel").hidden = navId !== "new-interview" || !state.selectedModule;
+
+  for (const panelId of ["register-panel", "guidance-panel", "report-settings-panel", "backup-panel", "legacy-migration-panel"]) {
+    $(`#${panelId}`).hidden = view.panel !== `#${panelId}`;
+  }
+  heading.scrollIntoView({ behavior: "auto", block: "start" });
 }
 
 function contractsMarkup(record, readOnly) {
@@ -950,7 +990,6 @@ function renderEditor(record, adapter) {
   const profile = adapter.profiles.find(item => item.id === record.profileId);
   const profileLabel = profile?.label || record.profileId;
   $("#dashboard-layout").hidden = true;
-  $("#dashboard-view").hidden = true;
   $("#editor-view").hidden = false;
   $("#editor-module-label").textContent = record.module + " · " + profileLabel;
   $("#editor-title").textContent = `${record.candidate.rank} Interview`;
