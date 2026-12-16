@@ -311,6 +311,7 @@ try {
   assert.equal(pwaMetadata.icon, "./assets/unified-app-icon.svg");
 
   // The legacy MST reader must never create an absent source database.
+  await page.locator('.sidebar-link[data-nav="migration"]').click();
   await page.locator("#legacy-mst-pin").fill("2468");
   await page.locator("#preview-mst-migration").click();
   await page.waitForFunction(() => {
@@ -330,6 +331,7 @@ try {
       "Read-only MST migration preview must not create a legacy source database.");
   }
 
+  await page.locator('.sidebar-link[data-nav="report-settings"]').click();
   const pngDataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 64;
@@ -391,6 +393,7 @@ try {
     fieldPath: "initial.shipType"
   }));
 
+  await page.locator('.sidebar-link[data-nav="register"]').click();
   const rows = page.locator("#register-list .register-row");
   assert.equal(await rows.count(), 4, "Register should contain all four synthetic module records.");
 
@@ -422,6 +425,7 @@ try {
   for (const name of names) assert.equal(serializedEnvelopes.includes(name), false);
   assert.equal(serializedEnvelopes.includes("data:image/png"), false);
 
+  await page.locator('.sidebar-link[data-nav="register"]').click();
   await page.locator("#register-search").fill("Synthetic");
   await page.locator("#lock-button").click();
   await visible("#vault-form");
@@ -436,18 +440,21 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector("#mst-signature-status")?.textContent || "").startsWith("Signature is encrypted in this Vault.")
   );
+  await page.locator('.sidebar-link[data-nav="report-settings"]').click();
   assert.equal(await page.locator("#mst-signature-preview img").isVisible(), true);
   const restoredSignatureImage = await page.locator("#mst-signature-preview img").evaluate(async image => {
     await image.decode();
     return { width: image.naturalWidth, height: image.naturalHeight, dataUrlLength: image.currentSrc.length };
   });
   assert.deepEqual(restoredSignatureImage, initialSignatureImage);
+  await page.locator('.sidebar-link[data-nav="register"]').click();
   for (const name of names) {
     await page.locator("#register-search").fill(name);
     await page.waitForFunction(() => document.querySelectorAll("#register-list .register-row").length === 1);
     assert.ok((await page.locator("#register-list").textContent()).includes(name));
   }
 
+  await page.locator('.sidebar-link[data-nav="backup"]').click();
   await page.locator("#backup-passphrase").fill("synthetic-backup-passphrase-2026");
   await page.locator("#backup-passphrase-confirm").fill("synthetic-backup-passphrase-2026");
   const [backupDownload] = await Promise.all([
@@ -468,6 +475,7 @@ try {
   await restorePage.locator("#restore-vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await restorePage.locator("#restore-vault-submit").click();
   await restorePage.locator("#app-screen").waitFor({ state: "visible" });
+  await restorePage.locator('.sidebar-link[data-nav="register"]').click();
   await restorePage.locator("#register-list .register-row").first().waitFor({ state: "visible" });
   assert.equal(await restorePage.locator("#register-list .register-row").count(), 4,
     "Independent browser profile must restore all four synthetic module records.");
@@ -486,6 +494,7 @@ try {
   await mobilePage.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await mobilePage.locator("#vault-submit").click();
   await mobilePage.locator("#app-screen").waitFor({ state: "visible" });
+  await mobilePage.locator('.sidebar-link[data-nav="register"]').click();
   await mobilePage.locator("#register-list .register-row").first().waitFor({ state: "visible" });
   assert.equal(await mobilePage.locator("#register-list .register-row").count(), 4);
   const mobileDashboardWidth = await mobilePage.evaluate(() => ({
