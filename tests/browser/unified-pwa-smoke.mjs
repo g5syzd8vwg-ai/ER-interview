@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import { chromium, webkit } from "playwright";
 import { PDFDocument } from "pdf-lib";
 
+// Dashboard navigation and Vault startup regression coverage.
 const browserName = process.env.PW_BROWSER || "chromium";
 const browserType = browserName === "webkit" ? webkit : chromium;
 const baseUrl = process.env.UNIFIED_PWA_BASE_URL || "http://127.0.0.1:4173/unified.html";
