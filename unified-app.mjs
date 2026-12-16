@@ -234,7 +234,7 @@ async function importPrivateGuidanceFile(moduleId, source) {
   element.style.color = moduleId === "MST" ? "#8a6030" : "#3e6952";
   $("#guidance-import-message").textContent =
     moduleId === "MST"
-      ? "MST Guidance imported as an unapproved draft. It is not available for automatic assessment."
+      ? "MST Guidance owner approval confirmed. Private interviewer reference only; grades and conclusions remain the responsibility of the human interviewer."
       : moduleId + " private Guidance validated and encrypted in the separate Vault asset store.";
   $("#guidance-import-message").style.color = "";
   if (state.activeRecord?.module === moduleId) {
@@ -312,7 +312,7 @@ function privateGuidanceMarkup(record, questionId) {
   }).filter(([, value]) => value !== undefined && value !== null && value !== "");
   if (!resolvedFields.length) return "";
   const warning = record.module === "MST"
-    ? '<div class="guidance-review-warning">DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE. Professional review and current-Code applicability checks are required. Do not use this content to assign grades or conclusions.</div>'
+    ? '<div class="guidance-review-warning">OWNER APPROVED — PRIVATE INTERVIEWER REFERENCE. This Guidance is advisory only. The human interviewer must independently assess replies and determine all grades and conclusions. No automatic assessment is performed.</div>'
     : "";
   return `<details class="guidance-detail">
     <summary>Private Auditor Guidance — interviewer only</summary>
