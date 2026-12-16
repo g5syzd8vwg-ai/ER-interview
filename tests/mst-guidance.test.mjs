@@ -12,7 +12,7 @@ const publicBank = JSON.parse(await readFile(
 ));
 
 function syntheticSources() {
-  const guidance = publicBank.questions.map(question => ({
+  const guidance = publicBank.questions.filter(question => question.id !== "10.76").map(question => ({
     id: question.id,
     questionText: question.text,
     questionRevision: question.revision,
@@ -24,7 +24,7 @@ function syntheticSources() {
   const reviewIndex = {
     format: "MST-AUDITOR-GUIDANCE-REVIEW-INDEX",
     version: 1,
-    notes: "Non-normative draft; requires owner/compliance verification before operational reliance",
+    notes: "Owner-approved private interviewer reference; human interviewer retains all assessment responsibility",
     entries: publicBank.questions.map(question => ({
       id: question.id,
       section: question.section,
@@ -40,16 +40,17 @@ function syntheticSources() {
   };
 }
 
-test("MST Guidance index matches all 658 public questions and remains marked draft/unreviewed", () => {
+test("MST Guidance index contains 657 owner-approved records and covers all 658 review IDs", () => {
   const {privateImport,reviewIndex} = syntheticSources();
   const index = createMSTGuidanceIndex(privateImport,reviewIndex,publicBank);
-  assert.equal(index.size,658);
-  assert.equal(index.reviewRequired,true);
-  assert.equal(index.hasUnreviewedDraftGuidance,true);
+  assert.equal(index.size,657);
+  assert.equal(index.reviewRequired,false);
+  assert.equal(index.hasUnreviewedDraftGuidance,false);
+  assert.equal(index.has("10.76"),false);
   assert.equal(index.has("1.01"),true);
   const entry = index.get("1.01");
   assert.equal(entry.expectedAnswer,"Synthetic expected answer.");
-  assert.equal(entry.reviewStatus,"DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE");
+  assert.equal(entry.reviewStatus,"OWNER APPROVED — PRIVATE INTERVIEWER REFERENCE");
   assert.equal(entry.professionalReviewRequired,true);
   assert.equal(entry.codeApplicabilityCheck,false);
   assert.equal(Object.isFrozen(entry),true);
@@ -88,6 +89,6 @@ test("MST Guidance validator requires complete review flags and rejects duplicat
   assert.throws(()=>createMSTGuidanceIndex(duplicate.privateImport,duplicate.reviewIndex,publicBank),/duplicate ID/);
 
   const missing = syntheticSources();
-  missing.privateImport.guidance.pop();
-  assert.throws(()=>createMSTGuidanceIndex(missing.privateImport,missing.reviewIndex,publicBank),/658 approved Question IDs/);
+  missing.privateImport.guidance = missing.privateImport.guidance.filter(record => record.id !== "1.01");
+  assert.throws(()=>createMSTGuidanceIndex(missing.privateImport,missing.reviewIndex,publicBank),/missing active Question ID 1.01/);
 });
