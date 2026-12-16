@@ -253,7 +253,18 @@ function guidanceValueMarkup(label, value) {
 function privateGuidanceMarkup(record, questionId) {
   const index = state.privateGuidance[record.module];
   const entry = index?.get?.(questionId);
-  if (!entry) return "";
+  if (!index) {
+    return `<div class="guidance-unavailable" role="status">
+      <strong>Private Auditor Guidance is not loaded for this module.</strong>
+      <p>Open Auditor Guidance in the sidebar and import the owner-held private Guidance package into this browser's encrypted Vault. The Guidance content is not included in the public Question Bank.</p>
+    </div>`;
+  }
+  if (!entry) {
+    return `<div class="guidance-unavailable" role="status">
+      <strong>No private Guidance entry matched this question.</strong>
+      <p>Question ID: ${esc(questionId)}. Check that the imported Guidance package belongs to this module and the current approved Question Bank revision.</p>
+    </div>`;
+  }
   const fields = {
     CE: [
       ["Expected answer", entry.expected_answer],
