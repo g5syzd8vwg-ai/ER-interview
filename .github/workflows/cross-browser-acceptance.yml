@@ -5,6 +5,7 @@ on:
   push:
     branches: ['unified-seafarer-integration-audit']
     paths:
+      - 'index.html'
       - 'unified.html'
       - 'unified-app.mjs'
       - 'unified.css'
@@ -40,7 +41,7 @@ jobs:
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/unified-pwa-http.log 2>&1 &
           echo $! > /tmp/unified-pwa-http.pid
           for i in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:4173/unified.html >/dev/null; then exit 0; fi
+            if curl --silent --fail http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
             sleep 1
           done
           cat /tmp/unified-pwa-http.log
