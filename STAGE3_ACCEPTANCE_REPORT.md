@@ -19,10 +19,10 @@
 
 | Area | Status | Evidence |
 |---|---|---|
-| JavaScript syntax and module checks | PASS | [Syntax run #254](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512674). |
+| JavaScript syntax and module checks | PASS | [Syntax run #257](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512674). |
 | Vault, lifecycle and module unit/integration tests | PASS | Same syntax workflow job completed successfully, including storage, lifecycle and all module adapter tests. |
 | Dashboard structure | PASS | Four module cards, no department grid, seven sidebar destinations, active navigation, and zero-initialized statistics asserted in browser smoke tests. |
-| Browser runtime — Chromium | PASS | [Browser run #91](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512638). |
+| Browser runtime — Chromium | PASS | [Browser run #93](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512638). |
 | Browser runtime — WebKit | PASS | Same browser run; WebKit smoke step completed successfully. |
 | Four module interview workflows | PASS | Synthetic CE, EOW, OOW and MST create/edit/save/complete/reopen scenarios completed. |
 | Register, search and persistence | PASS | Synthetic records remain isolated by module; lock/unlock and register search were verified. |
