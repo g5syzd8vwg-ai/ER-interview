@@ -164,13 +164,13 @@ test("OOW private Guidance validates 700 records and preserves its six-field con
   assert.throws(() => validatePrivateGuidanceImport("OOW", mismatch, banks), /question text mismatch/);
 });
 
-test("MST Guidance requires the review index and remains explicitly draft/unreviewed", () => {
+test("MST Guidance requires the review index and is owner-approved private interviewer reference", () => {
   const source = mstSource();
   const result = validatePrivateGuidanceImport("MST", source, banks);
   assert.equal(result.count, 657);
-  assert.equal(result.index.reviewRequired, true);
-  assert.equal(result.index.hasUnreviewedDraftGuidance, true);
-  assert.match(result.reviewStatus, /NOT APPROVED FOR OPERATIONAL RELIANCE/);
+  assert.equal(result.index.reviewRequired, false);
+  assert.equal(result.index.hasUnreviewedDraftGuidance, false);
+  assert.match(result.reviewStatus, /OWNER APPROVED/);
   assert.equal(result.index.get("1.01").expectedAnswer, "Synthetic MST expected answer.");
   assert.equal(result.index.has("10.76"), false, "Excluded inactive question must not have private Guidance.");
   assert.equal("accidentalCandidateData" in result.payload.privateImport.guidance[0], false);
