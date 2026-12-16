@@ -13,7 +13,9 @@ const browser = await browserType.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const pageErrors = [];
+const consoleErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
 async function visible(selector) {
   await page.locator(selector).waitFor({ state: "visible", timeout: 15000 });
@@ -255,7 +257,18 @@ try {
   await visible("#vault-form");
   await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await page.locator("#vault-submit").click();
-  await visible("#app-screen");
+  try {
+    await visible("#app-screen");
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      vaultMessage: document.querySelector("#vault-message")?.textContent,
+      vaultHeading: document.querySelector("#vault-heading")?.textContent,
+      appScreenHidden: document.querySelector("#app-screen")?.hidden,
+      dashboardLayoutExists: Boolean(document.querySelector("#dashboard-layout"))
+    }));
+    throw new Error("Vault unlock did not reach the application screen. Diagnostics: " +
+      JSON.stringify({ diagnostics, pageErrors, consoleErrors }) + " Original: " + error.message);
+  }
   await visible("#dashboard-layout");
   assert.equal(await page.locator("#dashboard-total-count").textContent(), "0", "Dashboard total count must initialize from the Vault.");
   assert.equal(await page.locator("#dashboard-draft-count").textContent(), "0", "Dashboard draft count must initialize from the Vault.");
