@@ -35,6 +35,10 @@ test("controller requires unlock and clears projections on lock", async () => {
   assert.throws(()=>controller.query(),/unlocked/);
   const unlocked=await controller.unlock();
   assert.equal(unlocked.indexedCount,1);
+  assert.equal(unlocked.totalStoredEntries,1);
+  assert.equal(unlocked.draftCount,1);
+  assert.equal(unlocked.completedCount,0);
+  assert.equal(unlocked.archivedCount,0);
   controller.setQuery("Synthetic", {moduleId:"CE"});
   assert.equal(controller.query().total,1);
   controller.lock();
@@ -55,6 +59,9 @@ test("controller refreshes register after archive and unarchive", async () => {
   const {controller}=fixture();
   await controller.unlock();
   await controller.archive("record-1");
+  const archivedStats = controller.snapshot();
+  assert.equal(archivedStats.draftCount,0);
+  assert.equal(archivedStats.archivedCount,1);
   assert.equal(controller.query().total,0);
   controller.setQuery("", {archive:"Archived"});
   assert.equal(controller.query().total,1);
