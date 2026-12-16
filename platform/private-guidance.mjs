@@ -79,7 +79,7 @@ function validateEOW(source, bank) {
     count: index.size,
     reviewStatus: "Private interviewer reference — rank-specific evaluation guidance",
     payload: {
-      schema: "engine_interview_private_guidance_v1",
+      schema: "engine_interview_private_guidance_import_v1",
       module: "EOW",
       guidance_by_question_id: guidance
     },
