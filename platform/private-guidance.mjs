@@ -157,7 +157,7 @@ function validateMST(source, bank) {
   );
   return {
     count: index.size,
-    reviewStatus: "DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE",
+    reviewStatus: "OWNER APPROVED — PRIVATE INTERVIEWER REFERENCE",
     payload,
     index: Object.freeze({
       ...lookup,
