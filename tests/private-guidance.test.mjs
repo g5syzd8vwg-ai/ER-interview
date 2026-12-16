@@ -119,6 +119,11 @@ test("CE private Guidance validates exact 700 IDs and wording; payload is allow-
   assert.equal(result.count, 700);
   assert.equal(result.index.has("CE-01.01"), true);
   assert.equal(result.index.get("CE-01.01").expected_answer, "Synthetic CE expected answer.");
+  assert.equal(result.index.get(1), null, "Unrelated numeric ID must not resolve to a CE string ID.");
+  const numericLookup = result.index.get(String(banks.CE.sections[0].questions[0].id));
+  assert.equal(numericLookup.expected_answer, "Synthetic CE expected answer.");
+  assert.equal(result.index.has(banks.CE.sections[0].questions[0].id), true,
+    "Guidance lookup must normalize equivalent string/number ID representations.");
   assert.equal("source_file_name" in result.payload, false);
   assert.equal("accidentalCandidateData" in result.payload.records[0], false);
 
