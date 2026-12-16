@@ -22,6 +22,34 @@ export async function sealObject(key,id,module,payload){const iv=crypto.getRando
 export async function openObject(key,id){const db=await openDB();const rec=await new Promise((res,rej)=>{const r=db.transaction('sealed').objectStore('sealed').get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});db.close();if(!rec)return null;const aad=encoder.encode(`${rec.id}|${rec.module}|${rec.schemaVersion}`);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv),additionalData:aad},key,unb64(rec.cipher));return JSON.parse(new TextDecoder().decode(plain));}
 export async function countRecords(){const db=await openDB();const n=await new Promise((res,rej)=>{const r=db.transaction('sealed').objectStore('sealed').count();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});db.close();return n;}
 export async function listSealedIds(){const db=await openDB();const ids=await new Promise((res,rej)=>{const r=db.transaction('sealed').objectStore('sealed').getAllKeys();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});db.close();return ids;}
+/**
+ * Read-only detection and metadata listing for the legacy Engine Department Vault.
+ * Call databaseExists() before any other legacy read so the adapter never creates
+ * an empty legacy database merely to check whether one exists.
+ */
+export async function legacyVaultDatabaseExists() {
+  if (typeof indexedDB.databases !== 'function') return null;
+  const databases = await indexedDB.databases();
+  return databases.some(item => item.name === DB_NAME);
+}
+export async function listSealedRecordMetadata() {
+  const db = await openDB();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction('sealed', 'readonly').objectStore('sealed').getAll();
+      request.onsuccess = () => resolve(request.result.map(record => Object.freeze({
+        id: record.id,
+        module: record.module,
+        schemaVersion: record.schemaVersion,
+        updatedAt: record.updatedAt
+      })));
+      request.onerror = () => reject(request.error || new Error('Could not read legacy encrypted-record metadata.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function deleteSealed(key,id){const db=await openDB();await tx(db,'sealed','readwrite',s=>s.delete(id));db.close();}
 
 

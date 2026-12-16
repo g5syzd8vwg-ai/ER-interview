@@ -1,0 +1,75 @@
+name: Unified PWA browser smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['unified-seafarer-integration-audit']
+    paths:
+      - 'index.html'
+      - 'unified.html'
+      - 'unified-app.mjs'
+      - 'unified.css'
+      - 'data/**'
+      - 'assets/**'
+      - 'modules/**'
+      - 'platform/**'
+      - 'ce-report.js'
+      - 'eow-report.js'
+      - 'oow-report.js'
+      - 'mst-report.mjs'
+      - 'mst-pdf-core.mjs'
+      - 'print-common.js'
+      - 'storage.js'
+      - 'vault-backup.js'
+      - 'tests/browser/**'
+      - '.github/workflows/unified-browser-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium and WebKit
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0 pdf-lib@1.17.1
+          npx playwright install --with-deps chromium webkit
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/unified-pwa-http.log 2>&1 &
+          echo $! > /tmp/unified-pwa-http.pid
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/unified-pwa-http.log
+          exit 1
+      - name: Run Chromium browser smoke test
+        env:
+          UNIFIED_PWA_BASE_URL: http://127.0.0.1:4173/unified.html
+          PW_BROWSER: chromium
+        run: |
+          node --check tests/browser/unified-pwa-smoke.mjs
+          node tests/browser/unified-pwa-smoke.mjs
+      - name: Run WebKit browser smoke test
+        env:
+          UNIFIED_PWA_BASE_URL: http://127.0.0.1:4173/unified.html
+          PW_BROWSER: webkit
+        run: node tests/browser/unified-pwa-smoke.mjs
+      - name: Upload synthetic report PDFs for visual QA
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unified-pwa-synthetic-report-pdfs
+          path: artifacts/**/*.pdf
+          if-no-files-found: warn
+      - name: Stop local static server
+        if: always()
+        run: |
+          if [ -f /tmp/unified-pwa-http.pid ]; then kill "$(cat /tmp/unified-pwa-http.pid)" || true; fi

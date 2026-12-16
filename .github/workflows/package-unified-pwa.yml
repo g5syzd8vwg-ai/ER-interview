@@ -1,0 +1,143 @@
+name: Package Unified Seafarer Interview PWA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['unified-seafarer-integration-audit']
+    paths:
+      - 'index.html'
+      - 'unified.html'
+      - 'manifest.webmanifest'
+      - 'service-worker.js'
+      - 'unified-app.mjs'
+      - 'unified.css'
+      - 'data/**'
+      - 'modules/**'
+      - 'platform/**'
+      - 'assets/**'
+      - 'ce-report.js'
+      - 'eow-report.js'
+      - 'oow-report.js'
+      - 'mst-report.mjs'
+      - 'mst-pdf-core.mjs'
+      - 'assets/**'
+      - 'print-common.js'
+      - 'storage.js'
+      - 'vault-backup.js'
+      - 'docs/UNIFIED_PWA_USER_GUIDE_RU.md'
+      - 'UNIFIED_PWA_README_RU.md'
+      - '.github/workflows/package-unified-pwa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Validate Unified PWA source
+        run: |
+          node --check unified-app.mjs
+          node --check ce-report.js
+          node --check eow-report.js
+          node --check oow-report.js
+          node --check mst-report.mjs
+          node --check mst-pdf-core.mjs
+          node --check print-common.js
+          node --check storage.js
+          node --check vault-backup.js
+          find modules platform -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
+          python - <<'PY'
+          import json, pathlib
+          for p in [
+              pathlib.Path('platform/module-manifest.json'),
+              pathlib.Path('data/ce-question-bank.json'),
+              pathlib.Path('data/eow-question-bank.json'),
+              pathlib.Path('data/oow-question-bank.json'),
+              pathlib.Path('data/mst-question-bank.json'),
+          ]:
+              json.loads(p.read_text(encoding='utf-8'))
+              print('JSON OK:', p)
+          PY
+      - name: Assemble isolated Unified PWA source package
+        run: |
+          set -euo pipefail
+          mkdir -p dist/Unified-Seafarer-Interview
+          cp index.html dist/Unified-Seafarer-Interview/index.html
+          cp manifest.webmanifest service-worker.js dist/Unified-Seafarer-Interview/
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('dist/Unified-Seafarer-Interview/manifest.webmanifest')
+          manifest = json.loads(p.read_text(encoding='utf-8'))
+          manifest['id'] = './index.html'
+          manifest['start_url'] = './index.html'
+          p.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          json.loads(p.read_text(encoding='utf-8'))
+          PY
+          cp unified-app.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
+          cp -R data modules platform assets dist/Unified-Seafarer-Interview/
+          cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js dist/Unified-Seafarer-Interview/
+          mkdir -p dist/Unified-Seafarer-Interview/docs
+          cp docs/UNIFIED_PWA_USER_GUIDE_RU.md dist/Unified-Seafarer-Interview/docs/
+          test -f dist/Unified-Seafarer-Interview/index.html
+          test -f dist/Unified-Seafarer-Interview/manifest.webmanifest
+          test -f dist/Unified-Seafarer-Interview/service-worker.js
+          test -f dist/Unified-Seafarer-Interview/assets/unified-app-icon.svg
+          test -f dist/Unified-Seafarer-Interview/modules/ce/adapter.mjs
+          test -f dist/Unified-Seafarer-Interview/modules/eow/adapter.mjs
+          test -f dist/Unified-Seafarer-Interview/modules/oow/adapter.mjs
+          test -f dist/Unified-Seafarer-Interview/modules/mst/adapter.mjs
+          test -f dist/Unified-Seafarer-Interview/platform/unified-vault.mjs
+          test -f dist/Unified-Seafarer-Interview/platform/legacy-mst-reader.mjs
+          test -f dist/Unified-Seafarer-Interview/mst-pdf-core.mjs
+          test -f dist/Unified-Seafarer-Interview/assets/form-1.jpg
+          test -f dist/Unified-Seafarer-Interview/assets/form-2.jpg
+          test -f dist/Unified-Seafarer-Interview/assets/form-3.jpg
+          test -f dist/Unified-Seafarer-Interview/assets/annex-logo.jpg
+      - name: Install Playwright for packaged runtime acceptance
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0 pdf-lib@1.17.1
+          npx playwright install --with-deps chromium
+      - name: Start packaged PWA server
+        run: |
+          python3 -m http.server 4174 --bind 127.0.0.1 --directory dist/Unified-Seafarer-Interview >/tmp/unified-package-http.log 2>&1 &
+          echo $! > /tmp/unified-package-http.pid
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4174/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/unified-package-http.log
+          exit 1
+      - name: Run browser acceptance against packaged index.html
+        env:
+          UNIFIED_PWA_BASE_URL: http://127.0.0.1:4174/index.html
+          UNIFIED_PWA_EXPECTED_START_URL: ./index.html
+          PW_BROWSER: chromium
+        run: node tests/browser/unified-pwa-smoke.mjs
+      - name: Upload packaged runtime report PDFs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unified-pwa-packaged-runtime-pdfs
+          path: artifacts/chromium/*.pdf
+          if-no-files-found: warn
+      - name: Stop packaged PWA server
+        if: always()
+        run: |
+          if [ -f /tmp/unified-package-http.pid ]; then kill "$(cat /tmp/unified-package-http.pid)" || true; fi
+      - name: Package standalone PWA
+        run: |
+          cd dist
+          zip -qr Unified-Seafarer-Interview-PWA.zip Unified-Seafarer-Interview
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Unified-Seafarer-Interview-PWA
+          path: dist/Unified-Seafarer-Interview-PWA.zip
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "design-scaffold",
+  "note": "Navigation metadata only. Does not define or replace question-bank IDs, eligibility, assessment, Guidance, report layout, or persistence schemas.",
+  "departments": [
+    {
+      "id": "ENGINE",
+      "label": "Engine Department",
+      "modules": [
+        {
+          "moduleId": "CE",
+          "label": "Chief Engineer",
+          "profiles": [
+            {
+              "id": "CE_INITIAL",
+              "label": "Chief Engineer — Initial Interview",
+              "rank": "Chief Engineer",
+              "purposes": [
+                "Initial"
+              ]
+            },
+            {
+              "id": "2E_INITIAL",
+              "label": "Second Engineer — Initial Interview",
+              "rank": "Second Engineer",
+              "purposes": [
+                "Initial"
+              ]
+            },
+            {
+              "id": "2E_PROMOTION",
+              "label": "Second Engineer — Promotion Interview",
+              "rank": "Second Engineer",
+              "purposes": [
+                "Promotion"
+              ]
+            },
+            {
+              "id": "CE_PROMOTION",
+              "label": "Chief Engineer — Promotion Interview",
+              "rank": "Chief Engineer",
+              "purposes": [
+                "Promotion"
+              ]
+            }
+          ]
+        },
+        {
+          "moduleId": "EOW",
+          "label": "Engine Watchkeeping",
+          "profiles": [
+            {
+              "id": "2E_WATCH",
+              "label": "Second Engineer — Watchkeeping",
+              "rank": "Second Engineer",
+              "purposes": [
+                "Newcomer",
+                "Promotion"
+              ]
+            },
+            {
+              "id": "3E_WATCH",
+              "label": "Third Engineer — Watchkeeping",
+              "rank": "Third Engineer",
+              "purposes": [
+                "Newcomer",
+                "Promotion"
+              ]
+            },
+            {
+              "id": "4E_WATCH",
+              "label": "Fourth Engineer — Watchkeeping",
+              "rank": "Fourth Engineer",
+              "purposes": [
+                "Newcomer",
+                "Promotion"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DECK",
+      "label": "Deck Department",
+      "modules": [
+        {
+          "moduleId": "OOW",
+          "label": "Officer of the Watch",
+          "profiles": [
+            {
+              "id": "OOW_SECOND_OFFICER",
+              "label": "Second Officer",
+              "rank": "Second Officer",
+              "purposes": [
+                "Initial",
+                "Promotion"
+              ]
+            },
+            {
+              "id": "OOW_THIRD_OFFICER",
+              "label": "Third Officer",
+              "rank": "Third Officer",
+              "purposes": [
+                "Initial",
+                "Promotion"
+              ]
+            }
+          ]
+        },
+        {
+          "moduleId": "MST",
+          "label": "Master / Chief Officer",
+          "profiles": [
+            {
+              "id": "MST_RANK_SELECTION",
+              "label": "Master / Chief Officer",
+              "rankOptions": [
+                "Master",
+                "Chief Officer"
+              ],
+              "purposes": [
+                "Newcomer",
+                "Promotion"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

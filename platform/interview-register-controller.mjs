@@ -1,8 +1,6 @@
 /**
  * Session-scoped Interview Register controller.
- *
- * The repository must return decrypted records only while the Vault is unlocked.
- * This controller keeps display projections in memory and drops them on lock.
+ * Repository listAll() must return decrypted records only while Vault is unlocked.
  */
 import { buildInterviewRegister, queryInterviewRegister } from "./interview-register.mjs";
 
@@ -24,7 +22,6 @@ export function createInterviewRegisterController({ registry, repository, lifecy
   function assertUnlocked() {
     if (!unlocked) throw new Error("Vault must be unlocked to access the Interview Register.");
   }
-
   function clear() {
     unlocked = false;
     entries = Object.freeze([]);
@@ -37,14 +34,9 @@ export function createInterviewRegisterController({ registry, repository, lifecy
   return Object.freeze({
     async unlock() {
       unlocked = true;
-      try {
-        return await this.refresh();
-      } catch (error) {
-        clear();
-        throw error;
-      }
+      try { return await this.refresh(); }
+      catch (error) { clear(); throw error; }
     },
-
     async refresh() {
       assertUnlocked();
       const records = await repository.listAll();
@@ -54,31 +46,25 @@ export function createInterviewRegisterController({ registry, repository, lifecy
       unavailableCount = result.unavailableCount;
       return this.snapshot();
     },
-
     setQuery(nextSearch, nextFilters = {}) {
       assertUnlocked();
       searchText = String(nextSearch ?? "");
       filters = Object.freeze({ ...nextFilters });
       return this.query();
     },
-
     query() {
       assertUnlocked();
       return queryInterviewRegister(entries, { ...filters, search: searchText });
     },
-
     snapshot() {
       assertUnlocked();
       return Object.freeze({
-        indexedCount,
-        unavailableCount,
-        totalStoredEntries: entries.length,
-        searchText,
-        filters,
+        indexedCount, unavailableCount, totalStoredEntries: entries.length,
+        unavailableEntries: Object.freeze(entries.filter(entry => entry.unavailable)),
+        searchText, filters,
         result: queryInterviewRegister(entries, { ...filters, search: searchText })
       });
     },
-
     async open(id) {
       assertUnlocked();
       const record = await lifecycle.open(id);
@@ -87,23 +73,18 @@ export function createInterviewRegisterController({ registry, repository, lifecy
       if (!adapter) throw new Error(`No module adapter for ${record.module}.`);
       return Object.freeze({ moduleId: record.module, adapter, record });
     },
-
     async archive(id) {
       assertUnlocked();
       const record = await lifecycle.archive(id);
       await this.refresh();
       return record;
     },
-
     async unarchive(id) {
       assertUnlocked();
       const record = await lifecycle.unarchive(id);
       await this.refresh();
       return record;
     },
-
-    lock() {
-      clear();
-    }
+    lock() { clear(); }
   });
 }

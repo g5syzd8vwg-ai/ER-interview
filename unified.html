@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12243a">
+  <meta name="description" content="Unified Seafarer Interview PWA">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; form-action 'self'">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./unified.css">
+  <title>Unified Seafarer Interview</title>
+  <script type="module" src="./unified-app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./unified.html" aria-label="Unified Seafarer Interview home">
+      <span class="brand-mark">US</span>
+      <span><strong>SEAFARER INTERVIEW</strong><small>UNIFIED WORKSPACE</small></span>
+    </a>
+    <div class="top-actions">
+      <span id="vault-state" class="vault-state">Vault locked</span>
+      <button id="lock-button" class="button button-quiet" type="button" hidden>Lock Vault</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="vault-screen" class="vault-screen">
+      <div class="hero">
+        <p class="eyebrow">INTERVIEW PLATFORM</p>
+        <h1>Unified Seafarer<br><em>Interview Workspace</em></h1>
+        <p class="lead">One encrypted workspace for Engine and Deck Department interviews. Each module retains its own question bank, assessment rules and Form 001 report.</p>
+      </div>
+      <section class="panel vault-panel">
+        <div>
+          <p class="eyebrow">ENCRYPTED LOCAL VAULT</p>
+          <h2 id="vault-heading">Checking Vault…</h2>
+          <p id="vault-description" class="muted">Candidate and interview data remain encrypted in this browser.</p>
+        </div>
+        <form id="vault-form" class="vault-form">
+          <label for="vault-passphrase">Vault passphrase</label>
+          <input id="vault-passphrase" type="password" minlength="12" autocomplete="current-password" required placeholder="At least 12 characters">
+          <button id="vault-submit" class="button button-primary" type="submit">Unlock Vault</button>
+          <p id="vault-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+        <form id="vault-restore-form" class="vault-form restore-vault-form" hidden>
+          <p class="eyebrow">RESTORE EXISTING VAULT</p>
+          <label for="restore-file">Encrypted Unified Vault backup (.json)</label>
+          <input id="restore-file" type="file" accept="application/json,.json" required>
+          <label for="restore-backup-passphrase">Backup passphrase</label>
+          <input id="restore-backup-passphrase" type="password" minlength="12" required autocomplete="off">
+          <label for="restore-vault-passphrase">Original Vault passphrase</label>
+          <input id="restore-vault-passphrase" type="password" minlength="12" required autocomplete="off">
+          <button id="restore-vault-submit" class="button button-secondary" type="submit">Verify and Restore Backup</button>
+          <p id="restore-vault-message" class="form-message" role="status" aria-live="polite"></p>
+          <p class="small-help">Restore is permitted only in a new, empty browser Vault. Both passphrases are required.</p>
+        </form>
+        <div class="security-note">
+          <strong>Important</strong>
+          <span>This is a pre-release workspace. Do not enter real candidate data before independent security review and owner release approval. Use a unique, randomly generated passphrase; 16+ characters is recommended. Never reuse the legacy MST PIN. Keep backup and Vault passphrases separate.</span>
+        </div>
+      </section>
+    </section>
+
+    <section id="app-screen" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">WORKSPACE</p>
+          <h1>Interview Dashboard</h1>
+          <p class="muted">Select a module to start an interview, or open an existing record from the register.</p>
+        </div>
+        <span id="vault-record-count" class="record-total">0 interviews</span>
+      </div>
+
+      <section id="dashboard-view">
+        <div class="department-grid">
+          <article class="department-card">
+            <div class="department-heading">
+              <span class="department-mark">E</span>
+              <div><p class="eyebrow">ENGINE DEPARTMENT</p><h2>Engine Officers</h2></div>
+            </div>
+            <div class="module-buttons">
+              <button class="module-button" type="button" data-module="CE">
+                <strong>CE</strong><span><b>Chief Engineer</b><small>14 competencies · 700 questions</small></span><span class="chevron">›</span>
+              </button>
+              <button class="module-button" type="button" data-module="EOW">
+                <strong>EOW</strong><span><b>Engine Watchkeeping</b><small>9 sections · 662 questions</small></span><span class="chevron">›</span>
+              </button>
+            </div>
+          </article>
+          <article class="department-card">
+            <div class="department-heading">
+              <span class="department-mark deck-mark">D</span>
+              <div><p class="eyebrow">DECK DEPARTMENT</p><h2>Deck Officers</h2></div>
+            </div>
+            <div class="module-buttons">
+              <button class="module-button" type="button" data-module="OOW">
+                <strong>OOW</strong><span><b>Officer of the Watch</b><small>14 sections · 700 questions</small></span><span class="chevron">›</span>
+              </button>
+              <button class="module-button" type="button" data-module="MST">
+                <strong>MST</strong><span><b>Master / Chief Officer</b><small>15 Form 001 items · 658 approved questions</small></span><span class="chevron">›</span>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <section id="selection-panel" class="panel selection-panel" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">NEW INTERVIEW</p><h2 id="selection-title">Select interview profile</h2><p id="selection-revision" class="muted"></p></div>
+            <button id="selection-close" class="button button-quiet" type="button">Close</button>
+          </div>
+          <div class="selection-grid">
+            <label id="profile-field">Rank / profile<select id="profile-select"></select></label>
+            <label id="rank-field" hidden>Rank<select id="rank-select"></select></label>
+            <label id="purpose-field">Purpose<select id="purpose-select"></select></label>
+          </div>
+          <div class="selection-actions">
+            <span id="selection-help" class="muted"></span>
+            <button id="create-interview" class="button button-primary" type="button">Create Interview</button>
+          </div>
+        </section>
+
+        <section class="panel register-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">SAVED RECORDS</p><h2>Interview Register</h2><p class="muted">Search and filter encrypted interviews. Names appear only while the Vault is unlocked.</p></div>
+            <button id="refresh-register" class="button button-secondary" type="button">Refresh</button>
+          </div>
+          <div class="register-filters">
+            <label class="search-field">Search<input id="register-search" type="search" placeholder="Candidate, interviewer, module or rank"></label>
+            <label>Module<select id="filter-module"><option>All</option><option>CE</option><option>EOW</option><option>OOW</option><option>MST</option></select></label>
+            <label>Rank / profile<select id="filter-profile"><option value="All">All</option></select></label>
+            <label>Purpose<select id="filter-purpose"><option value="All">All</option></select></label>
+            <label>Status<select id="filter-status"><option>All</option><option>Draft</option><option>Completed</option></select></label>
+            <label>Archive<select id="filter-archive"><option>Active</option><option>Archived</option><option>All</option></select></label>
+            <label>Interview date from<input id="filter-from" type="date"></label>
+            <label>Interview date to<input id="filter-to" type="date"></label>
+            <label>Rows per page<select id="filter-page-size"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
+          </div>
+          <div class="register-summary"><span id="register-count">0 interviews</span><span id="register-unavailable"></span></div>
+          <div id="register-list" class="register-list"><p class="muted">No interviews in this Vault.</p></div>
+        </section>
+        <section class="panel guidance-manager">
+          <div class="section-heading">
+            <div><p class="eyebrow">PRIVATE INTERVIEWER MATERIAL</p><h2>Auditor Guidance</h2>
+              <p class="muted">Import the owner-held Guidance package for each module. Files are validated against the exact public bank wording and encrypted in a separate Vault asset store. Guidance is not copied into candidate records, public banks or official PDF reports.</p>
+            </div>
+          </div>
+          <div class="guidance-import-grid">
+            <article class="guidance-module-card">
+              <strong>CE — Chief Engineer</strong><small>700 records · Form 001 Rev.2 / Dec.2026</small>
+              <label>CE private Guidance JSON<input id="guidance-file-ce" type="file" accept="application/json,.json"></label>
+              <p id="guidance-status-ce" class="muted">Not imported in this Vault.</p>
+            </article>
+            <article class="guidance-module-card">
+              <strong>EOW — Engine Watchkeeping</strong><small>662 records · six fields including 4E/3E/2E evaluation guidance</small>
+              <label>EOW private Guidance JSON<input id="guidance-file-eow" type="file" accept="application/json,.json"></label>
+              <p id="guidance-status-eow" class="muted">Not imported in this Vault.</p>
+            </article>
+            <article class="guidance-module-card">
+              <strong>OOW — Officer of the Watch</strong><small>700 records · six approved Guidance fields</small>
+              <label>OOW private Guidance JSON<input id="guidance-file-oow" type="file" accept="application/json,.json"></label>
+              <p id="guidance-status-oow" class="muted">Not imported in this Vault.</p>
+            </article>
+            <article class="guidance-module-card">
+              <strong>MST — Master / Chief Officer</strong><small>658 records · four fields · review required</small>
+              <label>MST private Guidance JSON<input id="guidance-file-mst" type="file" accept="application/json,.json"></label>
+              <label>MST Guidance review index JSON<input id="guidance-review-mst" type="file" accept="application/json,.json"></label>
+              <button id="guidance-import-mst" class="button button-secondary" type="button">Validate and Import MST Guidance</button>
+              <p id="guidance-status-mst" class="muted">Not imported in this Vault.</p>
+            </article>
+          </div>
+          <p class="guidance-boundary">MST Guidance remains <strong>DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE</strong>. It must not be used to assign grades or conclusions. No module Guidance is used for automatic assessment.</p>
+          <p id="guidance-import-message" class="form-message" role="status" aria-live="polite"></p>
+        </section>
+        <section class="panel mst-signature-panel">
+          <div>
+            <p class="eyebrow">MST REPORT SETTINGS</p>
+            <h2>Interviewer Signature</h2>
+            <p class="muted">Optional handwritten signature used by the original MST Form 001 PDF engine. The image is resized to a report-safe PNG and stored as an encrypted private Vault asset. It is included in encrypted backups, not in public files or candidate records.</p>
+          </div>
+          <div class="mst-signature-controls">
+            <label for="mst-signature-file">Upload signature (PNG / JPG, max 3 MB)
+              <input id="mst-signature-file" type="file" accept="image/png,image/jpeg">
+            </label>
+            <div id="mst-signature-preview" class="mst-signature-preview" aria-label="MST signature preview">No signature saved in this Vault.</div>
+            <p id="mst-signature-status" class="form-message" role="status" aria-live="polite">No signature saved. Reports will use the original form's unsigned state.</p>
+          </div>
+        </section>
+        <section class="panel backup-panel">
+          <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Use a unique, randomly generated passphrase (16+ characters recommended); keep it separate from the original Vault passphrase.</p></div>
+          <form id="backup-form" class="backup-form">
+            <label for="backup-passphrase">New backup passphrase<input id="backup-passphrase" type="password" minlength="12" required autocomplete="new-password"></label>
+            <label for="backup-passphrase-confirm">Confirm backup passphrase<input id="backup-passphrase-confirm" type="password" minlength="12" required autocomplete="new-password"></label>
+            <button id="create-backup" class="button button-secondary" type="submit">Create Encrypted Backup</button>
+            <p id="backup-message" class="form-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+        <section class="panel legacy-migration-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">LEGACY DATA TRANSFER</p><h2>Legacy Vault Migration</h2>
+              <p class="muted">Read-only migration from the original ER and Master RC20 Vaults. Source databases are never changed or deleted. A current encrypted backup of this Unified Vault is required before commit.</p>
+            </div>
+          </div>
+          <div class="legacy-migration-controls">
+            <label for="legacy-mst-pin">Original Master Interview RC20 four-digit PIN
+              <input id="legacy-mst-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" placeholder="Original MST Vault PIN">
+            </label>
+            <button id="preview-mst-migration" class="button button-secondary" type="button">Read Legacy MST Vault and Preview</button>
+            <p id="legacy-mst-preview-message" class="form-message" role="status" aria-live="polite"></p>
+            <p class="small-help">The original RC20 PIN is used only to decrypt the old local Vault for this read-only preview. The old PIN is not stored. Legacy Bank, revisions, private Guidance and Settings will be retained as encrypted, inactive archive assets; they will not replace the approved Unified Question Bank or current settings automatically.</p>
+          </div>
+          <div class="legacy-migration-controls">
+            <label for="legacy-er-passphrase">Existing ER Vault passphrase <span class="muted">(not required for Development Vault)</span>
+              <input id="legacy-er-passphrase" type="password" autocomplete="current-password" placeholder="Original ER Vault passphrase">
+            </label>
+            <button id="preview-er-migration" class="button button-secondary" type="button">Read Legacy ER Vault and Preview</button>
+            <p id="legacy-preview-message" class="form-message" role="status" aria-live="polite"></p>
+          </div>
+          <div id="legacy-preview-results" hidden>
+            <div class="migration-preview-actions"><div id="legacy-preview-summary" class="migration-summary"></div><button id="clear-legacy-preview" class="button button-quiet" type="button">Clear Preview</button></div>
+            <div id="legacy-preview-warning" class="readonly-note" hidden></div>
+            <div id="legacy-preview-items" class="migration-items"></div>
+            <form id="legacy-migration-apply-form" class="migration-apply-form">
+              <h3>Commit the selected migration</h3>
+              <p class="small-help">Create an encrypted Unified Vault backup using the Backup panel above. Save it outside this browser, then select that exact file here. The commit is refused if the Unified Vault has changed since that backup.</p>
+              <label for="legacy-backup-file">Verified pre-migration Unified Vault backup (.json)
+                <input id="legacy-backup-file" type="file" accept="application/json,.json" required>
+              </label>
+              <label for="legacy-backup-passphrase">Backup passphrase
+                <input id="legacy-backup-passphrase" type="password" minlength="12" required autocomplete="off">
+              </label>
+              <button id="apply-legacy-migration" class="button button-primary" type="submit" disabled>Validate Choices and Import Selected Records</button>
+              <p id="legacy-apply-message" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+          <div class="mst-migration-note">
+            <strong>MST legacy auxiliary retention is enabled.</strong>
+            <span>Custom Bank data, archived IDs, revisions, private Guidance and Settings are preserved inside the Unified Vault as encrypted archive assets. They remain inactive until separately reviewed and approved for controlled import.</span>
+          </div>
+        </section>
+      </section>
+
+      <section id="editor-view" class="editor-view" hidden>
+        <div class="editor-heading">
+          <div>
+            <button id="editor-back" class="back-link" type="button">← Interview Register</button>
+            <p class="eyebrow" id="editor-module-label">INTERVIEW FORM</p>
+            <h1 id="editor-title">New interview</h1>
+            <p id="editor-meta" class="muted"></p>
+          </div>
+          <span id="editor-status" class="status-pill">Draft</span>
+        </div>
+        <div id="editor-readonly-note" class="readonly-note" hidden>Archived interviews are read-only. Restore the interview from the register before editing.</div>
+        <div id="editor-content" class="editor-content"></div>
+        <div class="editor-footer">
+          <span id="save-status" class="muted" role="status">Not saved</span>
+          <div class="editor-actions">
+            <button id="save-draft" class="button button-secondary" type="button">Save Draft</button>
+            <button id="complete-interview" class="button button-primary" type="button">Complete Interview</button>
+            <button id="generate-report" class="button button-dark" type="button">Generate Form 001 Report</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <footer class="footer"><span>Unified Seafarer Interview PWA</span><span>Development branch · encrypted local storage</span></footer>
+</body>
+</html>

@@ -1,30 +1,92 @@
 name: JavaScript syntax validation
 on:
   push:
-    branches: [main, 'feature/production-vault-backup-restore']
+    branches: [main, 'feature/production-vault-backup-restore', 'unified-seafarer-integration-audit']
     paths:
+      - 'index.html'
       - 'app.js'
+      - 'unified.html'
+      - 'manifest.webmanifest'
+      - 'service-worker.js'
+      - 'unified.css'
+      - 'unified-app.mjs'
+      - 'ce-report.js'
       - 'eow-report.js'
+      - 'oow-report.js'
+      - 'mst-report.mjs'
+      - 'print-common.js'
       - 'storage.js'
       - 'vault-backup.js'
+      - 'data/**'
+      - 'assets/**'
       - 'tests/**'
+      - 'platform/**'
+      - 'modules/**'
       - '.github/workflows/syntax-check.yml'
 jobs:
   syntax:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Check JavaScript modules
         run: |
           node --check app.js
+          node --check unified-app.mjs
+          node --check service-worker.js
+          node --check ce-report.js
           node --check eow-report.js
+          node --check oow-report.js
+          node --check mst-report.mjs
+          node --check print-common.js
           node --check storage.js
           node --check vault-backup.js
+          node --check platform/module-registry.mjs
+          node --check platform/interview-lifecycle.mjs
+          node --check platform/dashboard-preview.mjs
+          node --check platform/interview-register.mjs
+          node --check platform/interview-register-controller.mjs
+          node --check platform/create-seafarer-module-registry.mjs
+          node --check platform/create-unified-interview-workspace.mjs
+          node --check platform/unified-vault-backup.mjs
+          node --check platform/private-guidance.mjs
+          node --check modules/ce/guidance.mjs
+          node --check modules/eow/guidance.mjs
+          node --check platform/legacy-migration-preview.mjs
+          node --check platform/legacy-migration-apply.mjs
+          node --check platform/legacy-mst-reader.mjs
+          node --check platform/unified-vault.mjs
+          node --check tests/legacy-migration-apply.test.mjs
+          node --check tests/legacy-mst-reader.test.mjs
+          node --check tests/public-bank-guidance-separation.test.mjs
+          node --check tests/eow-print-revision.test.mjs
+          node --check tests/legacy-er-source.test.mjs
+          node --check tests/legacy-migration-preview.test.mjs
+          node --check modules/ce/adapter.mjs
+          node --check modules/eow/adapter.mjs
+          node --check modules/oow/adapter.mjs
+          node --check modules/oow/guidance.mjs
+          node --check modules/mst/adapter.mjs
+          node --check modules/mst/guidance.mjs
+          node --check tests/platform-shell.test.mjs
+          node --check tests/module-manifest.test.mjs
+          node --check tests/interview-register.test.mjs
+          node --check tests/interview-register-controller.test.mjs
+          node --check tests/ce-adapter.test.mjs
+          node --check tests/eow-adapter.test.mjs
+          node --check tests/oow-adapter.test.mjs
+          node --check tests/mst-adapter.test.mjs
+          node --check tests/mst-guidance.test.mjs
+          node --check tests/mst-report.test.mjs
+          node --check tests/seafarer-module-registry.test.mjs
+          node --check tests/unified-workspace.test.mjs
+          node --check tests/private-guidance.test.mjs
+          node --check tests/unified-vault-private-assets.test.mjs
+          node --check tests/unified-vault-schema-upgrade.test.mjs
       - name: Install isolated IndexedDB test dependency
         run: npm install --no-save --no-package-lock fake-indexeddb@6.2.4
-      - name: Test encrypted backup and Vault lifecycle
-        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs
+      - name: Test storage, lifecycle and all module adapters
+        run: timeout 90s node --test --test-timeout=30000 tests/vault-backup.test.mjs tests/vault-lifecycle.test.mjs tests/platform-shell.test.mjs tests/module-manifest.test.mjs tests/interview-register.test.mjs tests/interview-register-controller.test.mjs tests/ce-adapter.test.mjs tests/eow-adapter.test.mjs tests/oow-adapter.test.mjs tests/mst-adapter.test.mjs tests/mst-guidance.test.mjs tests/mst-report.test.mjs tests/seafarer-module-registry.test.mjs tests/legacy-migration-preview.test.mjs tests/legacy-er-source.test.mjs tests/legacy-migration-apply.test.mjs tests/legacy-mst-reader.test.mjs tests/public-bank-guidance-separation.test.mjs tests/eow-print-revision.test.mjs tests/private-guidance.test.mjs tests/unified-vault-private-assets.test.mjs tests/unified-vault-schema-upgrade.test.mjs tests/unified-workspace.test.mjs

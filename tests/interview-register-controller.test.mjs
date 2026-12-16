@@ -3,13 +3,12 @@ import assert from "node:assert/strict";
 import { createInterviewRegisterController } from "../platform/interview-register-controller.mjs";
 
 function fixture() {
-  const record = {
+  let stored = {
     id:"record-1", module:"CE", profileId:"CE1", purpose:"Initial",
     candidateLabel:"Synthetic Candidate", status:"Draft",
     createdAt:"2026-12-15T10:00:00.000Z", updatedAt:"2026-12-15T10:00:00.000Z",
     interviewDate:"2026-12-15"
   };
-  let stored = structuredClone(record);
   const adapter = {
     projectRegisterEntry: async r => ({
       id:r.id, moduleId:r.module, profileId:r.profileId,
@@ -17,14 +16,11 @@ function fixture() {
       candidateDisplayName:r.candidateLabel, interviewDate:r.interviewDate,
       updatedAt:r.updatedAt, status:r.status, interviewerLabel:"",
       archivedAt:r.archivedAt ?? ""
-    }),
-    validateRecord: async () => true
+    })
   };
   const registry = { get: id => id === "CE" ? adapter : null };
   const repository = {
-    async listAll() { return [structuredClone(stored)]; },
-    async get(id) { return id === stored.id ? structuredClone(stored) : null; },
-    async update(id, next) { if (id !== stored.id) throw new Error("missing"); stored=structuredClone(next); }
+    async listAll() { return [structuredClone(stored)]; }
   };
   const lifecycle = {
     async open(id) { return id === stored.id ? structuredClone(stored) : null; },
@@ -34,7 +30,7 @@ function fixture() {
   return { controller:createInterviewRegisterController({registry,repository,lifecycle}), adapter };
 }
 
-test("controller requires unlock and clears search/projections on lock", async () => {
+test("controller requires unlock and clears projections on lock", async () => {
   const {controller}=fixture();
   assert.throws(()=>controller.query(),/unlocked/);
   const unlocked=await controller.unlock();
@@ -65,4 +61,29 @@ test("controller refreshes register after archive and unarchive", async () => {
   await controller.unarchive("record-1");
   controller.setQuery("", {archive:"Active"});
   assert.equal(controller.query().total,1);
+});
+
+test("controller exposes only sanitized unavailable placeholders for recovery review", async () => {
+  const valid = fixture();
+  const controller = createInterviewRegisterController({
+    registry: { get: () => null },
+    repository: {
+      async listAll() {
+        return [{
+          id: "broken-record",
+          module: "UNKNOWN",
+          candidate: { name: "Sensitive Candidate Name", passport: "DO-NOT-EXPOSE" },
+          payloadSecret: "private-payload"
+        }];
+      }
+    },
+    lifecycle: valid.controller
+  });
+  const snapshot = await controller.unlock();
+  assert.equal(snapshot.unavailableCount, 1);
+  assert.equal(snapshot.unavailableEntries.length, 1);
+  assert.equal(snapshot.unavailableEntries[0].id, "broken-record");
+  assert.equal(snapshot.unavailableEntries[0].candidateDisplayName, "Unavailable record");
+  assert.equal("payloadSecret" in snapshot.unavailableEntries[0], false);
+  assert.equal("candidate" in snapshot.unavailableEntries[0], false);
 });
