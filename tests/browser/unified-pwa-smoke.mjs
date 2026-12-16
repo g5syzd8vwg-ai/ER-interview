@@ -256,6 +256,18 @@ try {
   await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
+  await visible("#dashboard-layout");
+  assert.equal(await page.locator(".module-button").count(), 4, "Dashboard must show four independent interview modules.");
+  assert.equal(await page.locator(".department-grid").count(), 0, "Dashboard must not split modules into Deck and Engine departments.");
+  assert.equal(await page.locator(".sidebar-link").count(), 7, "Dashboard must expose the seven approved sidebar destinations.");
+  await page.locator('.sidebar-link[data-nav="register"]').click();
+  assert.ok((await page.locator('.sidebar-link[data-nav="register"]').getAttribute("class")).includes("active"),
+    "Interview Register sidebar item must become active.");
+  await page.locator('.sidebar-link[data-nav="new-interview"]').click();
+  assert.ok((await page.locator('.sidebar-link[data-nav="new-interview"]').getAttribute("class")).includes("active"),
+    "New Interview sidebar item must become active.");
+  await page.locator('.sidebar-link[data-nav="dashboard"]').click();
+  await page.waitForFunction(() => window.scrollY < 120, { timeout: 5000 }).catch(() => {});
   await page.waitForFunction(async () => {
     if (!("serviceWorker" in navigator)) return false;
     const registrations = await navigator.serviceWorker.getRegistrations();
