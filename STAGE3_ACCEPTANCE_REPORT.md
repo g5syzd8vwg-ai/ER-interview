@@ -2,8 +2,8 @@
 
 **Project:** Unified Seafarer Interview PWA  
 **Working branch:** `feature/dashboard-sidebar-nav`  
-**Candidate code commit:** `7f6332e9c9d1df03a8f35409f756ae810ed804ea`  
-**Status:** Dashboard implementation and automated browser acceptance PASS. Packaged-runtime acceptance is running. Full visual and independent security sign-off remain open.  
+**Candidate source commit:** `327e78960f8dde32419ba48eddc679439d7f9db4`  
+**Status:** Dashboard implementation, automated browser acceptance and packaged-runtime acceptance PASS. Full visual and independent security sign-off remain open.  
 **Release rule:** Do not merge to `main`, deploy to GitHub Pages, or use production candidate data until explicit release approval.
 
 ## Dashboard and navigation changes
@@ -33,7 +33,14 @@
 | PDF visual review | PARTIAL | First-page visual spot checks completed for CE, EOW, OOW and MST. Full page-by-page comparison against every approved original Form 001 remains open. |
 | PWA manifest / Service Worker | PASS — online-only | Manifest and same-origin Service Worker are part of the browser-tested runtime. Service Worker intentionally does not cache application assets or interview data. |
 | Offline mode | NOT IN SCOPE | PWA is intentionally online-only; offline-first behaviour and offline data access are not supported or claimed. |
-| Package build | RUNNING | [Package workflow](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49774133167) was triggered for this branch. |
+| Package build | PASS | [Package workflow #71](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49774218190) completed source validation, packaged-runtime Chromium acceptance and standalone ZIP creation. |
+
+## Standalone package
+
+- Artifact: `Unified-Seafarer-Interview-PWA.zip` from Package workflow #71.
+- SHA-256: `bccfe97164bce3dd40eb10e5b13c7b2563addfb77a300766ef5253f3cf2fc4c7`.
+- The ZIP passed archive integrity validation and contains the Dashboard sidebar, four module cards, updated guide, manifest icon, four module adapters, public Question Banks, and encrypted Vault platform code.
+- The package workflow ran browser acceptance against the assembled `index.html` before producing the ZIP.
 
 ## PDF spot-check evidence
 
