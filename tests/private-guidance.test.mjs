@@ -140,6 +140,10 @@ test("EOW private Guidance validates all 662 IDs and rank-specific evaluation", 
   assert.equal(result.index.get(firstId).evaluation_guidance.fourth_engineer, "Synthetic 4E evaluation.");
   assert.equal("source_file_name" in result.payload, false);
   assert.equal("accidentalCandidateData" in result.payload.guidance_by_question_id[firstId], false);
+  // The sanitized payload is the exact object written to Vault; it must validate again on reload.
+  const reloaded = validatePrivateGuidanceImport("EOW", result.payload, banks);
+  assert.equal(reloaded.count, 662);
+  assert.equal(reloaded.index.get(firstId).evaluation_guidance.second_engineer, "Synthetic 2E evaluation.");
 
   const missingRank = eowSource();
   delete missingRank.guidance_by_question_id[firstId].evaluation_guidance.third_engineer;
