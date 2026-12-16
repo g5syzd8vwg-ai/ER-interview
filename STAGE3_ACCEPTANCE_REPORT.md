@@ -2,7 +2,7 @@
 
 **Project:** Unified Seafarer Interview PWA  
 **Working branch:** `feature/dashboard-sidebar-nav`  
-**Candidate source commit:** `327e78960f8dde32419ba48eddc679439d7f9db4`  
+**Candidate source commit:** `aaf90e6913241403d248866034903bf65bfc3a93`  
 **Status:** Dashboard implementation, automated browser acceptance and packaged-runtime acceptance PASS. Full visual and independent security sign-off remain open.  
 **Release rule:** Do not merge to `main`, deploy to GitHub Pages, or use production candidate data until explicit release approval.
 
@@ -19,10 +19,10 @@
 
 | Area | Status | Evidence |
 |---|---|---|
-| JavaScript syntax and module checks | PASS | [Syntax run #257](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512674). |
+| JavaScript syntax and module checks | PASS | [Syntax run #258](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512674). |
 | Vault, lifecycle and module unit/integration tests | PASS | Same syntax workflow job completed successfully, including storage, lifecycle and all module adapter tests. |
 | Dashboard structure | PASS | Four module cards, no department grid, seven sidebar destinations, active navigation, and zero-initialized statistics asserted in browser smoke tests. |
-| Browser runtime — Chromium | PASS | [Browser run #93](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512638). |
+| Browser runtime — Chromium | PASS | [Browser run #94](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512638). |
 | Browser runtime — WebKit | PASS | Same browser run; WebKit smoke step completed successfully. |
 | Four module interview workflows | PASS | Synthetic CE, EOW, OOW and MST create/edit/save/complete/reopen scenarios completed. |
 | Register, search and persistence | PASS | Synthetic records remain isolated by module; lock/unlock and register search were verified. |
@@ -33,12 +33,12 @@
 | PDF visual review | PARTIAL | First-page visual spot checks completed for CE, EOW, OOW and MST. Full page-by-page comparison against every approved original Form 001 remains open. |
 | PWA manifest / Service Worker | PASS — online-only | Manifest and same-origin Service Worker are part of the browser-tested runtime. Service Worker intentionally does not cache application assets or interview data. |
 | Offline mode | NOT IN SCOPE | PWA is intentionally online-only; offline-first behaviour and offline data access are not supported or claimed. |
-| Package build | PASS | [Package workflow #71](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49774218190) completed source validation, packaged-runtime Chromium acceptance and standalone ZIP creation. |
+| Package build | PASS | [Package workflow #72](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49774591480) completed source validation, packaged-runtime Chromium acceptance and standalone ZIP creation. |
 
 ## Standalone package
 
 - Artifact: `Unified-Seafarer-Interview-PWA.zip` from Package workflow #71.
-- SHA-256: `bccfe97164bce3dd40eb10e5b13c7b2563addfb77a300766ef5253f3cf2fc4c7`.
+- SHA-256: `ab041c91a1418ccfec927e25fc4ee650f8ccf4ae74a4ce93f17458140a3234c3`.
 - The ZIP passed archive integrity validation and contains the Dashboard sidebar, four module cards, updated guide, manifest icon, four module adapters, public Question Banks, and encrypted Vault platform code.
 - The package workflow ran browser acceptance against the assembled `index.html` before producing the ZIP.
 
