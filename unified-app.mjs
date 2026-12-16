@@ -990,7 +990,6 @@ function renderEditor(record, adapter) {
   const profile = adapter.profiles.find(item => item.id === record.profileId);
   const profileLabel = profile?.label || record.profileId;
   $("#dashboard-layout").hidden = true;
-  $("#dashboard-view").hidden = true;
   $("#editor-view").hidden = false;
   $("#editor-module-label").textContent = record.module + " · " + profileLabel;
   $("#editor-title").textContent = `${record.candidate.rank} Interview`;
