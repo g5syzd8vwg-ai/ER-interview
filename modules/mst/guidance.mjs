@@ -49,8 +49,8 @@ export function createMSTGuidanceIndex(privateImport, reviewIndex, publicBank) {
   if (!isObject(publicBank) || !Array.isArray(publicBank.questions)) {
     throw new TypeError("Validated public MST question bank is required.");
   }
-  if (privateImport.guidance.length !== 658 || reviewIndex.entries.length !== 658) {
-    throw new Error("MST Guidance and review index must each contain all 658 approved Question IDs.");
+  if (privateImport.guidance.length !== 657 || reviewIndex.entries.length !== 658) {
+    throw new Error("MST Guidance must contain 657 included records; the review index must cover all 658 approved Question IDs.");
   }
 
   const sourceQuestions = new Map(publicBank.questions.map(question => [question.id, question]));
@@ -96,8 +96,13 @@ export function createMSTGuidanceIndex(privateImport, reviewIndex, publicBank) {
     }
     guidance.set(record.id, deepFreeze(clean));
   }
-  if (guidance.size !== sourceQuestions.size || reviewById.size !== sourceQuestions.size) {
-    throw new Error("MST Guidance coverage must match all 658 bank Question IDs.");
+  for (const [id, question] of sourceQuestions) {
+    if (question.active !== false && !guidance.has(id)) {
+      throw new Error(`MST Guidance is missing active Question ID ${id}.`);
+    }
+  }
+  if (reviewById.size !== sourceQuestions.size || guidance.size !== 657 || guidance.has("10.76")) {
+    throw new Error("MST Guidance must contain 657 included records and omit excluded inactive Question ID 10.76.");
   }
 
   return Object.freeze({
