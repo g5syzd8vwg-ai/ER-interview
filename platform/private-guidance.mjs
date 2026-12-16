@@ -31,16 +31,19 @@ function clone(value) { return structuredClone(value); }
 
 function normalizedIndex(moduleId, index, entries, reviewStatus) {
   const values = Object.freeze(entries.map(entry => Object.freeze(clone(entry))));
+  // JSON packages may encode the same Question ID as either a number or
+  // a string. Normalize both sides so valid private Guidance is not silently
+  // hidden by a JavaScript Map key-type mismatch.
   const map = new Map(values.map(entry => [
-    moduleId === "MST" ? entry.id : entry.question_id,
+    String(moduleId === "MST" ? entry.id : entry.question_id),
     entry
   ]));
   return Object.freeze({
     moduleId,
     count: index.size,
     reviewStatus,
-    get(questionId) { return map.get(questionId) ?? null; },
-    has(questionId) { return map.has(questionId); },
+    get(questionId) { return map.get(String(questionId)) ?? null; },
+    has(questionId) { return map.has(String(questionId)); },
     entries: values
   });
 }

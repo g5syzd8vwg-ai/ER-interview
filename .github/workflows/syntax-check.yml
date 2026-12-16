@@ -1,7 +1,7 @@
 name: JavaScript syntax validation
 on:
   push:
-    branches: [main, 'feature/production-vault-backup-restore', 'unified-seafarer-integration-audit', 'feature/dashboard-sidebar-nav', 'feature/sidebar-screen-navigation']
+    branches: [main, 'feature/production-vault-backup-restore', 'unified-seafarer-integration-audit', 'feature/dashboard-sidebar-nav', 'feature/sidebar-screen-navigation', 'fix/private-guidance-rendering']
     paths:
       - 'index.html'
       - 'app.js'
