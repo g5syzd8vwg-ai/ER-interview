@@ -1,8 +1,8 @@
-name: Deploy Unified Seafarer TEST to GitHub Pages
+name: Deploy Unified Seafarer Interview PWA to GitHub Pages
 
 on:
   push:
-    branches: ['unified-seafarer-integration-audit']
+    branches: ['main']
     paths:
       - 'index.html'
       - 'manifest.webmanifest'
@@ -40,7 +40,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout tested integration branch
+      - name: Checkout merged main branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Assemble isolated four-module site
@@ -79,6 +79,6 @@ jobs:
         with:
           path: dist
 
-      - name: Deploy test site
+      - name: Deploy Unified Seafarer site
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
