@@ -690,6 +690,8 @@ async function renderRegister() {
     ? `${snapshot.unavailableCount} unavailable record(s) require review`
     : "";
   $("#vault-record-count").textContent = plural(snapshot.totalStoredEntries, "interview");
+  $("#dashboard-total-count").textContent = String(snapshot.totalStoredEntries);
+  $("#dashboard-draft-count").textContent = String(snapshot.draftCount);
   const availableMarkup = result.entries.map(entry => {
     const archived = Boolean(entry.archivedAt);
     return `<article class="register-row">
