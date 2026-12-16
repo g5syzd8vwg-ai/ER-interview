@@ -74,7 +74,7 @@
           <button class="sidebar-link" type="button" data-nav="migration"><span class="nav-icon" aria-hidden="true">⇄</span>Legacy Migration</button>
           <div class="sidebar-bottom"><span class="sidebar-security"><span class="security-dot"></span>Encrypted local Vault</span></div>
         </aside>
-        <div class="workspace-main">
+        <div class="workspace-main" id="workspace-main" aria-live="polite">
       <div class="page-heading" id="dashboard-heading">
         <div>
           <p class="eyebrow">WORKSPACE</p>
@@ -83,7 +83,7 @@
         </div>
         <span id="vault-record-count" class="record-total">0 interviews</span>
       </div>
-      <div class="dashboard-stats" aria-label="Interview statistics">
+      <div class="dashboard-stats" id="dashboard-stats" aria-label="Interview statistics">
         <article class="dashboard-stat"><span>Total Interviews</span><strong id="dashboard-total-count">0</strong></article>
         <article class="dashboard-stat"><span>Draft Interviews</span><strong id="dashboard-draft-count">0</strong></article>
       </div>
