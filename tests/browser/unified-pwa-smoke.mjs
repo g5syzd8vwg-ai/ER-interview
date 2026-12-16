@@ -263,11 +263,14 @@ try {
   await page.locator('.sidebar-link[data-nav="register"]').click();
   assert.ok((await page.locator('.sidebar-link[data-nav="register"]').getAttribute("class")).includes("active"),
     "Interview Register sidebar item must become active.");
+  await page.waitForFunction(() => document.querySelector("#register-panel")?.getBoundingClientRect().top < window.innerHeight,
+    null, { timeout: 5000 });
   await page.locator('.sidebar-link[data-nav="new-interview"]').click();
   assert.ok((await page.locator('.sidebar-link[data-nav="new-interview"]').getAttribute("class")).includes("active"),
     "New Interview sidebar item must become active.");
   await page.locator('.sidebar-link[data-nav="dashboard"]').click();
-  await page.waitForFunction(() => window.scrollY < 120, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector("#dashboard-heading")?.getBoundingClientRect().top < window.innerHeight,
+    null, { timeout: 5000 });
   await page.waitForFunction(async () => {
     if (!("serviceWorker" in navigator)) return false;
     const registrations = await navigator.serviceWorker.getRegistrations();
