@@ -79,7 +79,7 @@ function oowSource() {
   };
 }
 function mstSource() {
-  const guidance = banks.MST.questions.map(question => ({
+  const guidance = banks.MST.questions.filter(question => question.id !== "10.76").map(question => ({
     id: question.id,
     questionText: question.text,
     questionRevision: question.revision,
@@ -167,13 +167,18 @@ test("OOW private Guidance validates 700 records and preserves its six-field con
 test("MST Guidance requires the review index and remains explicitly draft/unreviewed", () => {
   const source = mstSource();
   const result = validatePrivateGuidanceImport("MST", source, banks);
-  assert.equal(result.count, 658);
+  assert.equal(result.count, 657);
   assert.equal(result.index.reviewRequired, true);
   assert.equal(result.index.hasUnreviewedDraftGuidance, true);
   assert.match(result.reviewStatus, /NOT APPROVED FOR OPERATIONAL RELIANCE/);
   assert.equal(result.index.get("1.01").expectedAnswer, "Synthetic MST expected answer.");
+  assert.equal(result.index.has("10.76"), false, "Excluded inactive question must not have private Guidance.");
   assert.equal("accidentalCandidateData" in result.payload.privateImport.guidance[0], false);
   assert.equal("accidentalCandidateData" in result.payload.reviewIndex.entries[0], false);
+
+  const missingActiveGuidance = mstSource();
+  missingActiveGuidance.privateImport.guidance = missingActiveGuidance.privateImport.guidance.filter(record => record.id !== "1.01");
+  assert.throws(() => validatePrivateGuidanceImport("MST", missingActiveGuidance, banks), /missing active Question ID 1.01/);
 
   const missingReview = mstSource();
   missingReview.reviewIndex.entries.pop();
