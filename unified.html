@@ -28,7 +28,7 @@
       <div class="hero">
         <p class="eyebrow">INTERVIEW PLATFORM</p>
         <h1>Unified Seafarer<br><em>Interview Workspace</em></h1>
-        <p class="lead">One encrypted workspace for Engine and Deck Department interviews. Each module retains its own question bank, assessment rules and Form 001 report.</p>
+        <p class="lead">Four independent interview modules in one encrypted workspace. Each module retains its own question bank, assessment rules and approved Form 001 report.</p>
       </div>
       <section class="panel vault-panel">
         <div>
@@ -62,45 +62,42 @@
     </section>
 
     <section id="app-screen" hidden>
-      <div class="page-heading">
+      <div class="app-layout" id="dashboard-layout">
+        <aside class="sidebar" aria-label="Main navigation">
+          <p class="sidebar-label">MAIN MENU</p>
+          <button class="sidebar-link active" type="button" data-nav="dashboard" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span>Dashboard</button>
+          <button class="sidebar-link" type="button" data-nav="new-interview"><span class="nav-icon" aria-hidden="true">＋</span>New Interview</button>
+          <button class="sidebar-link" type="button" data-nav="register"><span class="nav-icon" aria-hidden="true">▤</span>Interview Register</button>
+          <button class="sidebar-link" type="button" data-nav="guidance"><span class="nav-icon" aria-hidden="true">▧</span>Auditor Guidance</button>
+          <button class="sidebar-link" type="button" data-nav="report-settings"><span class="nav-icon" aria-hidden="true">⚙</span>Report Settings</button>
+          <button class="sidebar-link" type="button" data-nav="backup"><span class="nav-icon" aria-hidden="true">▣</span>Backup &amp; Restore</button>
+          <button class="sidebar-link" type="button" data-nav="migration"><span class="nav-icon" aria-hidden="true">⇄</span>Legacy Migration</button>
+          <div class="sidebar-bottom"><span class="sidebar-security"><span class="security-dot"></span>Encrypted local Vault</span></div>
+        </aside>
+        <div class="workspace-main">
+      <div class="page-heading" id="dashboard-heading">
         <div>
           <p class="eyebrow">WORKSPACE</p>
-          <h1>Interview Dashboard</h1>
-          <p class="muted">Select a module to start an interview, or open an existing record from the register.</p>
+          <h1>Dashboard</h1>
+          <p class="muted">Select an interview module to begin, or open an existing record from the register.</p>
         </div>
         <span id="vault-record-count" class="record-total">0 interviews</span>
       </div>
 
       <section id="dashboard-view">
-        <div class="department-grid">
-          <article class="department-card">
-            <div class="department-heading">
-              <span class="department-mark">E</span>
-              <div><p class="eyebrow">ENGINE DEPARTMENT</p><h2>Engine Officers</h2></div>
-            </div>
-            <div class="module-buttons">
-              <button class="module-button" type="button" data-module="CE">
-                <strong>CE</strong><span><b>Chief Engineer</b><small>14 competencies · 700 questions</small></span><span class="chevron">›</span>
-              </button>
-              <button class="module-button" type="button" data-module="EOW">
-                <strong>EOW</strong><span><b>Engine Watchkeeping</b><small>9 sections · 662 questions</small></span><span class="chevron">›</span>
-              </button>
-            </div>
-          </article>
-          <article class="department-card">
-            <div class="department-heading">
-              <span class="department-mark deck-mark">D</span>
-              <div><p class="eyebrow">DECK DEPARTMENT</p><h2>Deck Officers</h2></div>
-            </div>
-            <div class="module-buttons">
-              <button class="module-button" type="button" data-module="OOW">
-                <strong>OOW</strong><span><b>Officer of the Watch</b><small>14 sections · 700 questions</small></span><span class="chevron">›</span>
-              </button>
-              <button class="module-button" type="button" data-module="MST">
-                <strong>MST</strong><span><b>Master / Chief Officer</b><small>15 Form 001 items · 658 approved questions</small></span><span class="chevron">›</span>
-              </button>
-            </div>
-          </article>
+        <div class="module-grid" id="module-grid" aria-label="Interview modules">
+          <button class="module-button module-card" type="button" data-module="MST">
+            <strong>M</strong><span class="module-card-copy"><b>MASTER</b><small>Master / Chief Officer</small><span class="module-card-meta">Master Interview</span></span><span class="chevron">›</span>
+          </button>
+          <button class="module-button module-card" type="button" data-module="OOW">
+            <strong>O</strong><span class="module-card-copy"><b>OOW</b><small>Officer of the Watch</small><span class="module-card-meta">Deck Officer Interview</span></span><span class="chevron">›</span>
+          </button>
+          <button class="module-button module-card" type="button" data-module="CE">
+            <strong>CE</strong><span class="module-card-copy"><b>CHIEF ENGINEER</b><small>Chief Engineer</small><span class="module-card-meta">Chief Engineer Interview</span></span><span class="chevron">›</span>
+          </button>
+          <button class="module-button module-card" type="button" data-module="EOW">
+            <strong>E</strong><span class="module-card-copy"><b>EOW</b><small>Engine Watchkeeping</small><span class="module-card-meta">Engine Officer Interview</span></span><span class="chevron">›</span>
+          </button>
         </div>
 
         <section id="selection-panel" class="panel selection-panel" hidden>
@@ -119,7 +116,7 @@
           </div>
         </section>
 
-        <section class="panel register-panel">
+        <section id="register-panel" class="panel register-panel">
           <div class="section-heading">
             <div><p class="eyebrow">SAVED RECORDS</p><h2>Interview Register</h2><p class="muted">Search and filter encrypted interviews. Names appear only while the Vault is unlocked.</p></div>
             <button id="refresh-register" class="button button-secondary" type="button">Refresh</button>
@@ -138,7 +135,7 @@
           <div class="register-summary"><span id="register-count">0 interviews</span><span id="register-unavailable"></span></div>
           <div id="register-list" class="register-list"><p class="muted">No interviews in this Vault.</p></div>
         </section>
-        <section class="panel guidance-manager">
+        <section id="guidance-panel" class="panel guidance-manager">
           <div class="section-heading">
             <div><p class="eyebrow">PRIVATE INTERVIEWER MATERIAL</p><h2>Auditor Guidance</h2>
               <p class="muted">Import the owner-held Guidance package for each module. Files are validated against the exact public bank wording and encrypted in a separate Vault asset store. Guidance is not copied into candidate records, public banks or official PDF reports.</p>
@@ -171,7 +168,7 @@
           <p class="guidance-boundary">MST Guidance remains <strong>DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE</strong>. It must not be used to assign grades or conclusions. No module Guidance is used for automatic assessment.</p>
           <p id="guidance-import-message" class="form-message" role="status" aria-live="polite"></p>
         </section>
-        <section class="panel mst-signature-panel">
+        <section id="report-settings-panel" class="panel mst-signature-panel">
           <div>
             <p class="eyebrow">MST REPORT SETTINGS</p>
             <h2>Interviewer Signature</h2>
@@ -185,7 +182,7 @@
             <p id="mst-signature-status" class="form-message" role="status" aria-live="polite">No signature saved. Reports will use the original form's unsigned state.</p>
           </div>
         </section>
-        <section class="panel backup-panel">
+        <section id="backup-panel" class="panel backup-panel">
           <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Use a unique, randomly generated passphrase (16+ characters recommended); keep it separate from the original Vault passphrase.</p></div>
           <form id="backup-form" class="backup-form">
             <label for="backup-passphrase">New backup passphrase<input id="backup-passphrase" type="password" minlength="12" required autocomplete="new-password"></label>
@@ -194,7 +191,7 @@
             <p id="backup-message" class="form-message" role="status" aria-live="polite"></p>
           </form>
         </section>
-        <section class="panel legacy-migration-panel">
+        <section id="legacy-migration-panel" class="panel legacy-migration-panel">
           <div class="section-heading">
             <div><p class="eyebrow">LEGACY DATA TRANSFER</p><h2>Legacy Vault Migration</h2>
               <p class="muted">Read-only migration from the original ER and Master RC20 Vaults. Source databases are never changed or deleted. A current encrypted backup of this Unified Vault is required before commit.</p>
@@ -238,6 +235,8 @@
           </div>
         </section>
       </section>
+        </div>
+      </div>
 
       <section id="editor-view" class="editor-view" hidden>
         <div class="editor-heading">
@@ -264,6 +263,6 @@
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <footer class="footer"><span>Unified Seafarer Interview PWA</span><span>Development branch · encrypted local storage</span></footer>
+  <footer class="footer"><span>Unified Seafarer Interview PWA</span><span>Online-only workspace · encrypted local storage</span></footer>
 </body>
 </html>
