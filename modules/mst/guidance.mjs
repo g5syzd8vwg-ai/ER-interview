@@ -6,8 +6,8 @@
  * or repository assets. The caller is responsible for sealing its payload in
  * the encrypted Vault. This module does not read or write storage.
  *
- * Review index status: all 658 guidance entries are non-normative drafts
- * requiring owner/compliance verification before operational reliance.
+ * Owner-approved private Guidance. It is interviewer reference only; it must
+ * never assign grades or generate interview conclusions automatically.
  */
 
 export const MST_GUIDANCE_FORMAT = "MST-AUDITOR-GUIDANCE";
@@ -34,8 +34,8 @@ function deepFreeze(value) {
 
 /**
  * Validates private Guidance and the review index against the public MST bank.
- * Returns an in-memory lookup marked as draft/unreviewed. It must not be
- * interpreted as approved assessment criteria or used to assign grades.
+ * Returns an in-memory lookup marked owner-approved. It remains advisory
+ * interviewer reference and must never assign grades or conclusions.
  */
 export function createMSTGuidanceIndex(privateImport, reviewIndex, publicBank) {
   if (!isObject(privateImport) || privateImport.format !== MST_GUIDANCE_FORMAT ||
@@ -84,7 +84,7 @@ export function createMSTGuidanceIndex(privateImport, reviewIndex, publicBank) {
       id: record.id,
       questionText: record.questionText,
       questionRevision: Number(record.questionRevision),
-      reviewStatus: "DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE",
+      reviewStatus: "OWNER APPROVED — PRIVATE INTERVIEWER REFERENCE",
       professionalReviewRequired: true,
       codeApplicabilityCheck: review.codeApplicabilityCheck
     };
@@ -107,8 +107,8 @@ export function createMSTGuidanceIndex(privateImport, reviewIndex, publicBank) {
 
   return Object.freeze({
     size: guidance.size,
-    reviewRequired: true,
-    hasUnreviewedDraftGuidance: true,
+    reviewRequired: false,
+    hasUnreviewedDraftGuidance: false,
     get(id) {
       return guidance.get(id) ?? null;
     },
