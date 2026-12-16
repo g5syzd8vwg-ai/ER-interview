@@ -257,6 +257,8 @@ try {
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
   await visible("#dashboard-layout");
+  assert.equal(await page.locator("#dashboard-total-count").textContent(), "0", "Dashboard total count must initialize from the Vault.");
+  assert.equal(await page.locator("#dashboard-draft-count").textContent(), "0", "Dashboard draft count must initialize from the Vault.");
   assert.equal(await page.locator(".module-button").count(), 4, "Dashboard must show four independent interview modules.");
   assert.equal(await page.locator(".department-grid").count(), 0, "Dashboard must not split modules into Deck and Engine departments.");
   assert.equal(await page.locator(".sidebar-link").count(), 7, "Dashboard must expose the seven approved sidebar destinations.");
