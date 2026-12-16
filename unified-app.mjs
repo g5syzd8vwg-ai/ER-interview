@@ -750,7 +750,7 @@ const DASHBOARD_NAV_TARGETS = {
   migration: "#legacy-migration-panel"
 };
 function setDashboardNavActive(navId) {
-  $(".sidebar-link").forEach(button => {
+  Array.from(document.querySelectorAll(".sidebar-link")).forEach(button => {
     const active = button.dataset.nav === navId;
     button.classList.toggle("active", active);
     if (active) button.setAttribute("aria-current", "page");
@@ -1367,8 +1367,8 @@ function bindUI() {
     state.initialized = true;
     showToast("Vault locked. In-memory register data was cleared.");
   });
-  $(".sidebar-link").forEach(button => button.addEventListener("click", () => navigateDashboard(button.dataset.nav)));
-  $(".module-button").forEach(button => button.addEventListener("click", () => openSelection(button.dataset.module)));
+  Array.from(document.querySelectorAll(".sidebar-link")).forEach(button => button.addEventListener("click", () => navigateDashboard(button.dataset.nav)));
+  Array.from(document.querySelectorAll(".module-button")).forEach(button => button.addEventListener("click", () => openSelection(button.dataset.module)));
   $("#profile-select").addEventListener("change", updatePurposeChoices);
   $("#rank-select").addEventListener("change", updatePurposeChoices);
   $("#selection-close").addEventListener("click", closeSelection);
