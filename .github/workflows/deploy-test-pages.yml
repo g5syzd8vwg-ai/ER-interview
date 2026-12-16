@@ -1,0 +1,84 @@
+name: Deploy Unified Seafarer TEST to GitHub Pages
+
+on:
+  push:
+    branches: ['unified-seafarer-integration-audit']
+    paths:
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'service-worker.js'
+      - 'unified-app.mjs'
+      - 'unified.css'
+      - 'data/**'
+      - 'modules/**'
+      - 'platform/**'
+      - 'assets/**'
+      - 'ce-report.js'
+      - 'eow-report.js'
+      - 'oow-report.js'
+      - 'mst-report.mjs'
+      - 'mst-pdf-core.mjs'
+      - 'print-common.js'
+      - 'storage.js'
+      - 'vault-backup.js'
+      - '.github/workflows/deploy-test-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: unified-seafarer-test-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout tested integration branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Assemble isolated four-module site
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp index.html dist/index.html
+          cp manifest.webmanifest service-worker.js dist/
+          cp unified-app.mjs unified.css dist/
+          cp -R data modules platform assets dist/
+          cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js dist/
+          touch dist/.nojekyll
+          test -f dist/index.html
+          test -f dist/modules/ce/adapter.mjs
+          test -f dist/modules/eow/adapter.mjs
+          test -f dist/modules/oow/adapter.mjs
+          test -f dist/modules/mst/adapter.mjs
+          test -f dist/platform/unified-vault.mjs
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for p in [
+              Path('dist/manifest.webmanifest'),
+              Path('dist/platform/module-manifest.json'),
+              Path('dist/data/ce-question-bank.json'),
+              Path('dist/data/eow-question-bank.json'),
+              Path('dist/data/oow-question-bank.json'),
+              Path('dist/data/mst-question-bank.json'),
+          ]:
+              json.loads(p.read_text(encoding='utf-8'))
+              print('Validated', p)
+          PY
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+      - name: Deploy test site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
