@@ -3,7 +3,7 @@ name: Unified PWA browser smoke test
 on:
   workflow_dispatch:
   push:
-    branches: ['unified-seafarer-integration-audit']
+    branches: ['unified-seafarer-integration-audit', 'feature/dashboard-sidebar-nav']
     paths:
       - 'index.html'
       - 'unified.html'

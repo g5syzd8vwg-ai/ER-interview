@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import { chromium, webkit } from "playwright";
 import { PDFDocument } from "pdf-lib";
 
+// Dashboard navigation and Vault startup regression coverage.
 const browserName = process.env.PW_BROWSER || "chromium";
 const browserType = browserName === "webkit" ? webkit : chromium;
 const baseUrl = process.env.UNIFIED_PWA_BASE_URL || "http://127.0.0.1:4173/unified.html";
@@ -13,7 +14,9 @@ const browser = await browserType.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const pageErrors = [];
+const consoleErrors = [];
 page.on("pageerror", error => pageErrors.push(error.message));
+page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
 async function visible(selector) {
   await page.locator(selector).waitFor({ state: "visible", timeout: 15000 });
@@ -255,7 +258,35 @@ try {
   await visible("#vault-form");
   await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
   await page.locator("#vault-submit").click();
-  await visible("#app-screen");
+  try {
+    await visible("#app-screen");
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      vaultMessage: document.querySelector("#vault-message")?.textContent,
+      vaultHeading: document.querySelector("#vault-heading")?.textContent,
+      appScreenHidden: document.querySelector("#app-screen")?.hidden,
+      dashboardLayoutExists: Boolean(document.querySelector("#dashboard-layout"))
+    }));
+    throw new Error("Vault unlock did not reach the application screen. Diagnostics: " +
+      JSON.stringify({ diagnostics, pageErrors, consoleErrors }) + " Original: " + error.message);
+  }
+  await visible("#dashboard-layout");
+  assert.equal(await page.locator("#dashboard-total-count").textContent(), "0", "Dashboard total count must initialize from the Vault.");
+  assert.equal(await page.locator("#dashboard-draft-count").textContent(), "0", "Dashboard draft count must initialize from the Vault.");
+  assert.equal(await page.locator(".module-button").count(), 4, "Dashboard must show four independent interview modules.");
+  assert.equal(await page.locator(".department-grid").count(), 0, "Dashboard must not split modules into Deck and Engine departments.");
+  assert.equal(await page.locator(".sidebar-link").count(), 7, "Dashboard must expose the seven approved sidebar destinations.");
+  await page.locator('.sidebar-link[data-nav="register"]').click();
+  assert.ok((await page.locator('.sidebar-link[data-nav="register"]').getAttribute("class")).includes("active"),
+    "Interview Register sidebar item must become active.");
+  await page.waitForFunction(() => document.querySelector("#register-panel")?.getBoundingClientRect().top < window.innerHeight,
+    null, { timeout: 5000 });
+  await page.locator('.sidebar-link[data-nav="new-interview"]').click();
+  assert.ok((await page.locator('.sidebar-link[data-nav="new-interview"]').getAttribute("class")).includes("active"),
+    "New Interview sidebar item must become active.");
+  await page.locator('.sidebar-link[data-nav="dashboard"]').click();
+  await page.waitForFunction(() => document.querySelector("#dashboard-heading")?.getBoundingClientRect().top < window.innerHeight,
+    null, { timeout: 5000 });
   await page.waitForFunction(async () => {
     if (!("serviceWorker" in navigator)) return false;
     const registrations = await navigator.serviceWorker.getRegistrations();

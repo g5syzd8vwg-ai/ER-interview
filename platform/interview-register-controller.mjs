@@ -58,8 +58,12 @@ export function createInterviewRegisterController({ registry, repository, lifecy
     },
     snapshot() {
       assertUnlocked();
+      const activeEntries = entries.filter(entry => !entry.unavailable && !entry.archivedAt);
       return Object.freeze({
         indexedCount, unavailableCount, totalStoredEntries: entries.length,
+        draftCount: activeEntries.filter(entry => entry.status === "Draft").length,
+        completedCount: activeEntries.filter(entry => entry.status === "Completed").length,
+        archivedCount: entries.filter(entry => !entry.unavailable && Boolean(entry.archivedAt)).length,
         unavailableEntries: Object.freeze(entries.filter(entry => entry.unavailable)),
         searchText, filters,
         result: queryInterviewRegister(entries, { ...filters, search: searchText })

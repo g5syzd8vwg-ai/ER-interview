@@ -690,6 +690,8 @@ async function renderRegister() {
     ? `${snapshot.unavailableCount} unavailable record(s) require review`
     : "";
   $("#vault-record-count").textContent = plural(snapshot.totalStoredEntries, "interview");
+  $("#dashboard-total-count").textContent = String(snapshot.totalStoredEntries);
+  $("#dashboard-draft-count").textContent = String(snapshot.draftCount);
   const availableMarkup = result.entries.map(entry => {
     const archived = Boolean(entry.archivedAt);
     return `<article class="register-row">
@@ -731,9 +733,36 @@ async function renderRegister() {
 async function renderDashboard() {
   populateRegisterProfileFilters();
   if (state.privateGuidanceStatuses === null) await refreshPrivateGuidanceStatuses();
+  $("#dashboard-layout").hidden = false;
   $("#dashboard-view").hidden = false;
+  setDashboardNavActive("dashboard");
   $("#editor-view").hidden = true;
   await renderRegister();
+}
+
+const DASHBOARD_NAV_TARGETS = {
+  dashboard: "#dashboard-heading",
+  "new-interview": "#module-grid",
+  register: "#register-panel",
+  guidance: "#guidance-panel",
+  "report-settings": "#report-settings-panel",
+  backup: "#backup-panel",
+  migration: "#legacy-migration-panel"
+};
+function setDashboardNavActive(navId) {
+  Array.from(document.querySelectorAll(".sidebar-link")).forEach(button => {
+    const active = button.dataset.nav === navId;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+}
+function navigateDashboard(navId) {
+  const selector = DASHBOARD_NAV_TARGETS[navId];
+  const target = selector ? $(selector) : null;
+  if (!target || $("#dashboard-layout").hidden) return;
+  setDashboardNavActive(navId);
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function contractsMarkup(record, readOnly) {
@@ -920,6 +949,7 @@ function renderEditor(record, adapter) {
   const readOnly = readOnlyRecord(record);
   const profile = adapter.profiles.find(item => item.id === record.profileId);
   const profileLabel = profile?.label || record.profileId;
+  $("#dashboard-layout").hidden = true;
   $("#dashboard-view").hidden = true;
   $("#editor-view").hidden = false;
   $("#editor-module-label").textContent = record.module + " · " + profileLabel;
@@ -1337,7 +1367,8 @@ function bindUI() {
     state.initialized = true;
     showToast("Vault locked. In-memory register data was cleared.");
   });
-  $$(".module-button").forEach(button => button.addEventListener("click", () => openSelection(button.dataset.module)));
+  Array.from(document.querySelectorAll(".sidebar-link")).forEach(button => button.addEventListener("click", () => navigateDashboard(button.dataset.nav)));
+  Array.from(document.querySelectorAll(".module-button")).forEach(button => button.addEventListener("click", () => openSelection(button.dataset.module)));
   $("#profile-select").addEventListener("change", updatePurposeChoices);
   $("#rank-select").addEventListener("change", updatePurposeChoices);
   $("#selection-close").addEventListener("click", closeSelection);
