@@ -22,6 +22,21 @@
 
 Не открывайте `index.html` через `file://`: ES modules и IndexedDB должны работать на HTTP(S)-origin.
 
+## Dashboard и навигация
+
+После разблокировки Vault открывается Dashboard с четырьмя независимыми карточками интервью в порядке **MASTER, OOW, CE, EOW**. На широком экране карточки расположены в одном горизонтальном ряду; на более узких экранах сетка адаптируется. Разделения на Deck Department и Engine Department в Dashboard нет.
+
+Слева расположено постоянное боковое меню:
+- Dashboard
+- New Interview
+- Interview Register
+- Auditor Guidance
+- Report Settings
+- Backup & Restore
+- Legacy Migration
+
+Выбор карточки открывает существующий модуль и его выбор профиля/ранга и цели интервью. Банки вопросов, правила модулей, формы Form 001 и PDF-renderers остаются независимыми.
+
 ## Ограничения
 
 - Используйте только синтетические записи.
