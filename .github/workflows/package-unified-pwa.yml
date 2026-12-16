@@ -5,6 +5,7 @@ on:
   push:
     branches: ['unified-seafarer-integration-audit']
     paths:
+      - 'index.html'
       - 'unified.html'
       - 'manifest.webmanifest'
       - 'service-worker.js'
@@ -67,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/Unified-Seafarer-Interview
-          cp unified.html dist/Unified-Seafarer-Interview/index.html
+          cp index.html dist/Unified-Seafarer-Interview/index.html
           cp manifest.webmanifest service-worker.js dist/Unified-Seafarer-Interview/
           python - <<'PY'
           import json
