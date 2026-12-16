@@ -247,7 +247,9 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
   }
 
   await page.locator("#editor-back").click();
-  await visible("#dashboard-view");
+  await visible("#dashboard-layout");
+  await page.locator('.sidebar-link[data-nav="register"]').click();
+  await visible("#register-list");
   return name;
 }
 
