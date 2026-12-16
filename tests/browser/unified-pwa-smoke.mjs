@@ -28,6 +28,7 @@ async function waitSaved() {
   }, { timeout: 10000 });
 }
 async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
+  await page.locator('.sidebar-link[data-nav="new-interview"]').click();
   await page.locator(`.module-button[data-module="${moduleId}"]`).click();
   await visible("#selection-panel");
   await page.locator("#profile-select").selectOption(profileId);
@@ -279,14 +280,20 @@ try {
   await page.locator('.sidebar-link[data-nav="register"]').click();
   assert.ok((await page.locator('.sidebar-link[data-nav="register"]').getAttribute("class")).includes("active"),
     "Interview Register sidebar item must become active.");
-  await page.waitForFunction(() => document.querySelector("#register-panel")?.getBoundingClientRect().top < window.innerHeight,
-    null, { timeout: 5000 });
+  assert.equal(await page.locator("#register-panel").isVisible(), true, "Register screen must be visible after navigation.");
+  assert.equal(await page.locator("#guidance-panel").isVisible(), false, "Other sections must be hidden on the Register screen.");
+  assert.equal(await page.locator("#module-grid").isVisible(), false, "Module cards must not remain below the Register screen.");
+  await page.locator('.sidebar-link[data-nav="guidance"]').click();
+  assert.equal(await page.locator("#guidance-panel").isVisible(), true, "Guidance screen must replace Register.");
+  assert.equal(await page.locator("#register-panel").isVisible(), false, "Register must be hidden when Guidance is active.");
   await page.locator('.sidebar-link[data-nav="new-interview"]').click();
   assert.ok((await page.locator('.sidebar-link[data-nav="new-interview"]').getAttribute("class")).includes("active"),
     "New Interview sidebar item must become active.");
+  assert.equal(await page.locator("#module-grid").isVisible(), true, "New Interview screen must show the module selector.");
+  assert.equal(await page.locator("#guidance-panel").isVisible(), false, "Guidance must be hidden on New Interview screen.");
   await page.locator('.sidebar-link[data-nav="dashboard"]').click();
-  await page.waitForFunction(() => document.querySelector("#dashboard-heading")?.getBoundingClientRect().top < window.innerHeight,
-    null, { timeout: 5000 });
+  assert.equal(await page.locator("#dashboard-stats").isVisible(), true, "Dashboard overview must be visible.");
+  assert.equal(await page.locator("#module-grid").isVisible(), false, "Dashboard must not duplicate the New Interview selector.");
   await page.waitForFunction(async () => {
     if (!("serviceWorker" in navigator)) return false;
     const registrations = await navigator.serviceWorker.getRegistrations();
