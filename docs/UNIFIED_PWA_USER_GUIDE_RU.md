@@ -36,7 +36,7 @@ Unified PWA не обновляет и не удаляет эти источни
 
 ## 3. Создание интервью
 
-Выберите подразделение, модуль, профиль/ранг и цель интервью. Профиль и purpose ограничиваются модульными правилами.
+На Dashboard выберите одну из четырёх карточек: MASTER, OOW, CE или EOW. Боковое меню слева открывает Dashboard, New Interview, Interview Register, Auditor Guidance, Report Settings, Backup & Restore и Legacy Migration. Разделения на Deck Department и Engine Department нет. После выбора карточки укажите профиль/ранг и цель интервью; доступные значения ограничиваются правилами выбранного модуля.
 
 - CE: четыре исходных профиля.
 - EOW: 2nd / 3rd / 4th Engineer Watchkeeping; Newcomer / Promotion.
@@ -53,7 +53,7 @@ Unified PWA не обновляет и не удаляет эти источни
 
 Draft автоматически сохраняется. Completed-интервью остаётся редактируемым — это сохранение поведения исходных приложений и требования Integration Specification v1.1. После редактирования статус остаётся Completed. Archived-записи доступны только для чтения; архивация обратима и не является удалением. Перед изменениями архивированную запись нужно восстановить из реестра.
 
-PDF формируется через renderer соответствующего модуля. Автоматизированный Chromium smoke-test на синтетических данных проверяет работу всех четырёх модулей, но не оценивает геометрию печатной страницы. Визуальная проверка PDF и сравнение со всеми утверждёнными бумажными формами ещё не завершены.
+PDF формируется через renderer соответствующего модуля. Последний browser acceptance run проверил синтетические сценарии CE, EOW, OOW и MST в Chromium и WebKit, включая создание, автосохранение, замену вопроса, редактирование Completed, Interview Register и формирование PDF. Автоматически проверены ожидаемое число страниц и формат A4; дополнительно выполнена выборочная визуальная проверка первых страниц четырёх отчётов. Полное постраничное pixel-by-pixel сравнение со всеми утверждёнными бумажными формами остаётся открытым.
 
 ## 5. Interview Register
 
@@ -79,7 +79,7 @@ Backup содержит уже зашифрованные записи Unified V
 4. Введите исходный пароль Vault, который был использован для создания данного Vault.
 5. Дождитесь проверки и восстановления.
 
-Для восстановления нужны **оба пароля**. Restore отклоняется, если целевая база не пуста. Существующие записи не перезаписываются. Автоматические тесты проверяют restore в изолированном состоянии IndexedDB; отдельная ручная проверка в другом реальном профиле/установке браузера остаётся открытой.
+Для восстановления нужны **оба пароля**. Restore отклоняется, если целевая база не пуста. Существующие записи не перезаписываются. Browser acceptance проверяет восстановление четырёх синтетических интервью в отдельном изолированном Playwright browser context и поиск восстановленных записей. Это не заменяет проверку на реальном пользовательском устройстве перед вводом эксплуатационных данных.
 
 ## 7. Перенос старых интервью ER — Preview first
 
@@ -124,7 +124,7 @@ OOW legacy PWA storage в аудированном исходном пакете
 - `unified.html` доступен только в рабочей ветке; это не published Pages release.
 - Приватные Auditor Guidance CE/EOW/OOW/MST подключены через отдельный импорт, проверку покрытия/соответствия и зашифрованные Vault assets. Guidance не помещается в публичные Question Banks, записи кандидатов или Form 001 PDF. MST Guidance остаётся DRAFT / NOT APPROVED FOR OPERATIONAL RELIANCE.
 - ER и MST preview/commit реализованы. MST bank/settings сохраняются в отдельные зашифрованные архивные активы и не активируются автоматически.
-- Функциональные сценарии всех четырёх модулей прошли в Chromium, Firefox и WebKit. Chromium/WebKit также прошли сценарии формирования MST PDF; Chromium проверил PDF CE/EOW/OOW, A4 page size, пагинацию и подпись. Проверены mobile viewport 390 px, PWA manifest/service worker и encrypted backup/restore в отдельном browser profile. Полное pixel-by-pixel сравнение каждой страницы со всеми утверждёнными оригиналами и независимый security review остаются обязательными.
+- Функциональные сценарии всех четырёх модулей прошли в Chromium, Firefox и WebKit в предыдущих cross-browser runs. Последний dashboard branch run отдельно прошёл Chromium и WebKit: четыре модуля, боковая навигация, счётчики Dashboard, мобильный viewport 390 px, PDF и encrypted backup/restore в отдельном browser context. Проверены A4 page size и ожидаемая пагинация. Полное pixel-by-pixel сравнение каждой страницы со всеми утверждёнными оригиналами и независимый security review остаются обязательными.
 - Threat model и независимый security review Vault, backup/restore и миграции не завершены.
 - Для локальной проверки собирается отдельный ZIP через `package-unified-pwa.yml`. Запуск — через локальный HTTP server, инструкции в `UNIFIED_PWA_README_RU.md`. PWA manifest и Service Worker зарегистрированы; Service Worker работает строго online-only и не кэширует приложение или данные. Offline mode намеренно не поддерживается.
 - Не использовать реальные конфиденциальные данные кандидатов до отдельного письменного допуска после security и operational acceptance.
@@ -132,7 +132,7 @@ OOW legacy PWA storage в аудированном исходном пакете
 ## 10. Автоматизированная проверка и пакет
 
 - Unit/integration CI: [Run #237](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929539) — 108 тестов, 0 ошибок.
-- Browser CI: [Run #75](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929663) — Chromium и WebKit, PDF, mobile и backup/restore; [Cross-browser Run #4](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929520) — Firefox и WebKit.
+- Browser CI: [Dashboard branch Run #90](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49773512638) — Chromium и WebKit, боковая навигация, четыре модуля, PDF, mobile и отдельный browser-context backup/restore; [Cross-browser Run #4](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49631929520) — Firefox и WebKit.
 - Source package: [Unified PWA package Run #61](https://github.com/g5syzd8vwg-ai/Interview-PWA/actions/runs/49632777674) — архив создан как GitHub Actions artifact; он не является Pages deployment.
 
 ## 11. Основные правила сохранности
