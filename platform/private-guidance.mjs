@@ -122,7 +122,7 @@ function validateMST(source, bank) {
       id: record.id,
       questionText: record.questionText,
       questionRevision: Number(record.questionRevision),
-      reviewStatus: "DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE",
+      reviewStatus: "OWNER APPROVED — PRIVATE INTERVIEWER REFERENCE",
       professionalReviewRequired: true,
       codeApplicabilityCheck: review?.codeApplicabilityCheck,
       ...Object.fromEntries(MST_GUIDANCE_FIELDS.map(field => [field, record[field]]))
@@ -153,7 +153,7 @@ function validateMST(source, bank) {
     "MST",
     index,
     records,
-    "DRAFT — NOT APPROVED FOR OPERATIONAL RELIANCE"
+    "OWNER APPROVED — PRIVATE INTERVIEWER REFERENCE"
   );
   return {
     count: index.size,
@@ -161,8 +161,8 @@ function validateMST(source, bank) {
     payload,
     index: Object.freeze({
       ...lookup,
-      reviewRequired: true,
-      hasUnreviewedDraftGuidance: true
+      reviewRequired: false,
+      hasUnreviewedDraftGuidance: false
     })
   };
 }
