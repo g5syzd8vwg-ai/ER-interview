@@ -25,6 +25,7 @@ on:
       - 'storage.js'
       - 'vault-backup.js'
       - 'docs/UNIFIED_PWA_USER_GUIDE_RU.md'
+      - 'tests/browser/unified-pwa-smoke.mjs'
       - 'UNIFIED_PWA_README_RU.md'
       - '.github/workflows/package-unified-pwa.yml'
 
