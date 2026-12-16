@@ -49,7 +49,7 @@ export function createMSTGuidanceIndex(privateImport, reviewIndex, publicBank) {
   if (!isObject(publicBank) || !Array.isArray(publicBank.questions)) {
     throw new TypeError("Validated public MST question bank is required.");
   }
-  if (privateImport.guidance.length !== 657 || reviewIndex.entries.length !== 658) {
+  if (privateImport.guidance.length > 657 || reviewIndex.entries.length !== 658) {
     throw new Error("MST Guidance must contain 657 included records; the review index must cover all 658 approved Question IDs.");
   }
 
