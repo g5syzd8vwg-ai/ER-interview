@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, 'feature/production-vault-backup-restore', 'unified-seafarer-integration-audit']
     paths:
+      - 'index.html'
       - 'app.js'
       - 'unified.html'
       - 'manifest.webmanifest'
