@@ -73,7 +73,9 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
   }
 
   await page.locator("#editor-back").click();
-  await visible("#dashboard-view");
+  await visible("#dashboard-layout");
+  await page.locator('.sidebar-link[data-nav="register"]').click();
+  await visible("#register-list");
   const row = page.locator("#register-list .register-row").filter({ hasText: name });
   await row.waitFor({ state: "visible", timeout: 15000 });
   await row.locator('[data-open-record]').click();
@@ -516,7 +518,7 @@ try {
     mobileEditorWidth.body <= mobileEditorWidth.viewport + 1,
     "Mobile interview editor must not introduce horizontal page overflow: " + JSON.stringify(mobileEditorWidth));
   await mobilePage.locator("#editor-back").click();
-  await mobilePage.locator("#dashboard-view").waitFor({ state: "visible" });
+  await mobilePage.locator("#dashboard-layout").waitFor({ state: "visible" });
   await mobilePage.close();
 
   assert.deepEqual(pageErrors, [], "Browser runtime should not emit uncaught page errors: " + JSON.stringify(pageErrors));
