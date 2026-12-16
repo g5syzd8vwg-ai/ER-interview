@@ -3,7 +3,7 @@ name: Package Unified Seafarer Interview PWA
 on:
   workflow_dispatch:
   push:
-    branches: ['unified-seafarer-integration-audit', 'feature/dashboard-sidebar-nav', 'feature/sidebar-screen-navigation']
+    branches: ['unified-seafarer-integration-audit', 'feature/dashboard-sidebar-nav', 'feature/sidebar-screen-navigation', 'fix/private-guidance-rendering']
     paths:
       - 'index.html'
       - 'unified.html'
