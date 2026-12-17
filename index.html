@@ -37,8 +37,8 @@
           <p id="vault-description" class="muted">Candidate and interview data remain encrypted in this browser.</p>
         </div>
         <form id="vault-form" class="vault-form">
-          <label for="vault-passphrase">Four-digit Vault PIN</label>
-          <input id="vault-passphrase" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="current-password" required placeholder="Enter 4-digit PIN">
+          <label id="vault-credential-label" for="vault-passphrase">Vault passphrase</label>
+          <input id="vault-passphrase" type="password" autocomplete="current-password" required placeholder="Enter your Vault credential">
           <button id="vault-submit" class="button button-primary" type="submit">Unlock Vault</button>
           <p id="vault-message" class="form-message" role="status" aria-live="polite"></p>
         </form>
@@ -189,12 +189,13 @@
         <section id="backup-panel" class="panel backup-panel">
           <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Use a unique, randomly generated passphrase (16+ characters recommended); keep it separate from the original Vault passphrase.</p></div>
           <form id="vault-pin-form" class="backup-form">
-            <h3>Change existing Vault to a four-digit PIN</h3>
-            <p class="small-help">Unlock with the current passphrase first. The PIN replaces it for future Vault access. Use a separate strong passphrase for encrypted backups.</p>
-            <label for="pin-current-passphrase">Current Vault passphrase<input id="pin-current-passphrase" type="password" minlength="12" required autocomplete="current-password"></label>
-            <label for="pin-new-value">New four-digit PIN<input id="pin-new-value" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
-            <label for="pin-confirm-value">Confirm four-digit PIN<input id="pin-confirm-value" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
-            <button class="button button-secondary" type="submit">Set Vault PIN</button>
+            <h3>Change Vault login method</h3>
+            <p class="small-help">Switch securely between a four-digit PIN and a passphrase of at least 12 characters. Your interview data and encryption key remain unchanged.</p>
+            <label for="pin-current-credential">Current Vault credential<input id="pin-current-credential" type="password" required autocomplete="current-password"></label>
+            <label for="pin-new-mode">New Vault login method<select id="pin-new-mode"><option value="pin">Four-digit PIN</option><option value="passphrase">12-character passphrase</option></select></label>
+            <label for="pin-new-value">New credential<input id="pin-new-value" type="password" required autocomplete="new-password"></label>
+            <label for="pin-confirm-value">Confirm new credential<input id="pin-confirm-value" type="password" required autocomplete="new-password"></label>
+            <button class="button button-secondary" type="submit">Change Vault login method</button>
             <p id="vault-pin-message" class="form-message" role="status" aria-live="polite"></p>
           </form>
           <form id="backup-form" class="backup-form">
