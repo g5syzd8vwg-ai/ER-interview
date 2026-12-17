@@ -354,8 +354,6 @@ async function initialize() {
     const pinMode = !status.initialized || state.vaultAuthMode === "pin";
     $("#vault-passphrase").inputMode = pinMode ? "numeric" : "text";
     $("#vault-passphrase").pattern = pinMode ? "[0-9]{4}" : ".{12,}";
-    $("#vault-passphrase").setAttribute("minlength", pinMode ? "4" : "12");
-    $("#vault-passphrase").setAttribute("maxlength", pinMode ? "4" : "256");
     $("#vault-passphrase").placeholder = pinMode ? "Enter 4-digit PIN" : "Current Vault passphrase";
     $("#vault-passphrase").previousElementSibling.textContent = pinMode ? "Four-digit Vault PIN" : "Current Vault passphrase";
     $("#vault-passphrase").autocomplete = status.initialized ? "current-password" : "new-password";
