@@ -325,6 +325,7 @@ export function createUnifiedVaultRepository({
       const privateAssetCount = (await readAll("privateAssets")).length;
       return Object.freeze({
         initialized: Boolean(meta),
+        authMode: meta?.authMode === "pin" ? "pin" : "passphrase",
         unlocked: dataKey !== null,
         recordCount,
         privateAssetCount,
