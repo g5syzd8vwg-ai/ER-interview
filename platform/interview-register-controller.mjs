@@ -7,9 +7,8 @@ import { buildInterviewRegister, queryInterviewRegister } from "./interview-regi
 export function createInterviewRegisterController({ registry, repository, lifecycle }) {
   if (!registry || typeof registry.get !== "function") throw new TypeError("A module registry is required.");
   if (typeof repository?.listAll !== "function") throw new TypeError("Repository must implement listAll().");
-  if (!lifecycle || typeof lifecycle.open !== "function" ||
-      typeof lifecycle.archive !== "function" || typeof lifecycle.unarchive !== "function") {
-    throw new TypeError("Interview lifecycle with archive operations is required.");
+  if (!lifecycle || typeof lifecycle.open !== "function") {
+    throw new TypeError("Interview lifecycle with open() is required.");
   }
 
   let unlocked = false;
@@ -86,12 +85,14 @@ export function createInterviewRegisterController({ registry, repository, lifecy
     },
     async archive(id) {
       assertUnlocked();
+      if (typeof lifecycle.archive !== "function") throw new TypeError("Interview lifecycle does not support archive.");
       const record = await lifecycle.archive(id);
       await this.refresh();
       return record;
     },
     async unarchive(id) {
       assertUnlocked();
+      if (typeof lifecycle.unarchive !== "function") throw new TypeError("Interview lifecycle does not support unarchive.");
       const record = await lifecycle.unarchive(id);
       await this.refresh();
       return record;
