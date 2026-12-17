@@ -352,10 +352,15 @@ async function initialize() {
       : "Set a strong passphrase of at least 12 characters. It cannot be recovered if lost.";
     $("#vault-submit").textContent = status.initialized ? "Unlock Vault" : "Create Encrypted Vault";
     const pinMode = !status.initialized || state.vaultAuthMode === "pin";
-    $("#vault-passphrase").inputMode = pinMode ? "numeric" : "text";
-    $("#vault-passphrase").pattern = pinMode ? "[0-9]{4}" : ".{12,}";
-    $("#vault-passphrase").placeholder = pinMode ? "Enter 4-digit PIN" : "Current Vault passphrase";
-    $("#vault-passphrase").previousElementSibling.textContent = pinMode ? "Four-digit Vault PIN" : "Current Vault passphrase";
+    const loginInput = $("#vault-passphrase");
+    const loginLabel = $("#vault-credential-label");
+    if (!loginInput || !loginLabel) throw new Error("Vault login controls are missing. Reload the page.");
+    loginInput.inputMode = pinMode ? "numeric" : "text";
+    loginInput.pattern = pinMode ? "[0-9]{4}" : ".{12,}";
+    loginInput.minLength = pinMode ? 4 : 12;
+    loginInput.maxLength = pinMode ? 4 : 256;
+    loginInput.placeholder = pinMode ? "Enter 4-digit PIN" : "Enter 12-character passphrase";
+    loginLabel.textContent = pinMode ? "Four-digit Vault PIN" : "Vault passphrase (at least 12 characters)";
     $("#vault-passphrase").autocomplete = status.initialized ? "current-password" : "new-password";
     $("#vault-restore-form").hidden = status.initialized;
   } catch (error) {
@@ -379,7 +384,7 @@ async function unlockWorkspace(passphrase) {
   else {
     await state.workspace.createVault(passphrase);
     state.initialized = true;
-    state.vaultAuthMode = "pin";
+    state.vaultAuthMode = /^[0-9]{4}$/.test(passphrase) ? "pin" : "passphrase";
   }
   $("#vault-passphrase").value = "";
   await showUnlockedWorkspace();
@@ -1283,22 +1288,39 @@ function bindUI() {
       event.target.value = "";
     }
   });
+  $("#pin-new-mode").addEventListener("change", () => {
+    const pinMode = $("#pin-new-mode").value === "pin";
+    const next = $("#pin-new-value");
+    const confirm = $("#pin-confirm-value");
+    for (const input of [next, confirm]) {
+      input.inputMode = pinMode ? "numeric" : "text";
+      input.pattern = pinMode ? "[0-9]{4}" : ".{12,}";
+      input.minLength = pinMode ? 4 : 12;
+      input.maxLength = pinMode ? 4 : 256;
+      input.placeholder = pinMode ? "Exactly 4 digits" : "At least 12 characters";
+    }
+  });
   $("#vault-pin-form").addEventListener("submit", async event => {
     event.preventDefault();
     const message = $("#vault-pin-message");
-    const current = $("#pin-current-passphrase").value;
-    const pin = $("#pin-new-value").value;
-    const confirmPin = $("#pin-confirm-value").value;
+    const current = $("#pin-current-credential").value;
+    const next = $("#pin-new-value").value;
+    const confirm = $("#pin-confirm-value").value;
+    const mode = $("#pin-new-mode").value;
     try {
-      if (!/^[0-9]{4}$/.test(pin)) throw new Error("New Vault PIN must contain exactly four digits.");
-      if (pin !== confirmPin) throw new Error("PIN entries do not match.");
-      await state.workspace.changeUnlockPin(current, pin);
-      $("#pin-current-passphrase").value = "";
+      if (mode === "pin" && !/^[0-9]{4}$/.test(next)) throw new Error("New Vault PIN must contain exactly four digits.");
+      if (mode === "passphrase" && next.length < 12) throw new Error("New Vault passphrase must contain at least 12 characters.");
+      if (next !== confirm) throw new Error("New Vault credentials do not match.");
+      await state.workspace.changeUnlockCredential(current, next, mode);
+      $("#pin-current-credential").value = "";
       $("#pin-new-value").value = "";
       $("#pin-confirm-value").value = "";
+      state.vaultAuthMode = mode;
       message.style.color = "";
-      message.textContent = "Four-digit PIN configured. Use it the next time you unlock this Vault.";
-      showToast("Vault PIN updated.");
+      message.textContent = mode === "pin"
+        ? "Vault login changed to a four-digit PIN. Use it next time you unlock."
+        : "Vault login changed to a 12-character-minimum passphrase. Use it next time you unlock.";
+      showToast("Vault login method updated.");
     } catch (error) {
       message.style.color = "#a33d3d";
       message.textContent = error.message || String(error);
