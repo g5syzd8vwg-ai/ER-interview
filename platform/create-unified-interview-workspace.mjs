@@ -284,6 +284,10 @@ export function createUnifiedInterviewWorkspace({
       assertOpen();
       return repository.changeUnlockPin(currentPassphrase, newPin);
     },
+    async changeUnlockCredential(currentCredential, newCredential, newMode) {
+      assertOpen();
+      return repository.changeUnlockCredential(currentCredential, newCredential, newMode);
+    },
 
     lock() {
       register.lock();
