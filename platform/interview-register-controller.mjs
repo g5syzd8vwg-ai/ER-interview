@@ -8,7 +8,7 @@ export function createInterviewRegisterController({ registry, repository, lifecy
   if (!registry || typeof registry.get !== "function") throw new TypeError("A module registry is required.");
   if (typeof repository?.listAll !== "function") throw new TypeError("Repository must implement listAll().");
   if (!lifecycle || typeof lifecycle.open !== "function" ||
-      typeof lifecycle.archive !== "function" || typeof lifecycle.unarchive !== "function") {
+      typeof lifecycle.archive !== "function" || typeof lifecycle.unarchive !== "function" || typeof lifecycle.delete !== "function") {
     throw new TypeError("Interview lifecycle with archive operations is required.");
   }
 
@@ -76,6 +76,12 @@ export function createInterviewRegisterController({ registry, repository, lifecy
       const adapter = registry.get(record.module);
       if (!adapter) throw new Error(`No module adapter for ${record.module}.`);
       return Object.freeze({ moduleId: record.module, adapter, record });
+    },
+    async delete(id) {
+      assertUnlocked();
+      const result = await lifecycle.delete(id);
+      await this.refresh();
+      return result;
     },
     async archive(id) {
       assertUnlocked();
