@@ -343,11 +343,19 @@ async function initialize() {
     await loadSources();
     const status = await state.workspace.getStatus();
     state.initialized = status.initialized;
+    state.vaultAuthMode = status.authMode || "passphrase";
     $("#vault-heading").textContent = status.initialized ? "Unlock your interview Vault" : "Create a new interview Vault";
     $("#vault-description").textContent = status.initialized
       ? `An encrypted Vault is already present in this browser. Stored interview records: ${status.recordCount}.`
       : "Set a strong passphrase of at least 12 characters. It cannot be recovered if lost.";
     $("#vault-submit").textContent = status.initialized ? "Unlock Vault" : "Create Encrypted Vault";
+    const pinMode = !status.initialized || state.vaultAuthMode === "pin";
+    $("#vault-passphrase").inputMode = pinMode ? "numeric" : "text";
+    $("#vault-passphrase").pattern = pinMode ? "[0-9]{4}" : ".{12,}";
+    $("#vault-passphrase").minLength = pinMode ? 4 : 12;
+    $("#vault-passphrase").maxLength = pinMode ? 4 : 256;
+    $("#vault-passphrase").placeholder = pinMode ? "Enter 4-digit PIN" : "Current Vault passphrase";
+    $("#vault-passphrase").previousElementSibling.textContent = pinMode ? "Four-digit Vault PIN" : "Current Vault passphrase";
     $("#vault-passphrase").autocomplete = status.initialized ? "current-password" : "new-password";
     $("#vault-restore-form").hidden = status.initialized;
   } catch (error) {
@@ -1232,7 +1240,8 @@ function bindUI() {
     button.disabled = true;
     try {
       const passphrase = $("#vault-passphrase").value;
-      if (passphrase.length < 12) throw new Error("Passphrase must contain at least 12 characters.");
+      if ((!state.initialized || state.vaultAuthMode === "pin") && !/^[0-9]{4}$/.test(passphrase)) throw new Error("Enter exactly four digits.");
+      if (state.initialized && state.vaultAuthMode !== "pin" && passphrase.length < 12) throw new Error("Enter the current Vault passphrase (at least 12 characters).");
       await unlockWorkspace(passphrase);
     } catch (error) {
       setVaultMessage(error.message || String(error), true);
@@ -1270,6 +1279,27 @@ function bindUI() {
       status.style.color = "#a33d3d";
     } finally {
       event.target.value = "";
+    }
+  });
+  $("#vault-pin-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const message = $("#vault-pin-message");
+    const current = $("#pin-current-passphrase").value;
+    const pin = $("#pin-new-value").value;
+    const confirmPin = $("#pin-confirm-value").value;
+    try {
+      if (!/^[0-9]{4}$/.test(pin)) throw new Error("New Vault PIN must contain exactly four digits.");
+      if (pin !== confirmPin) throw new Error("PIN entries do not match.");
+      await state.workspace.changeUnlockPin(current, pin);
+      $("#pin-current-passphrase").value = "";
+      $("#pin-new-value").value = "";
+      $("#pin-confirm-value").value = "";
+      message.style.color = "";
+      message.textContent = "Four-digit PIN configured. Use it the next time you unlock this Vault.";
+      showToast("Vault PIN updated.");
+    } catch (error) {
+      message.style.color = "#a33d3d";
+      message.textContent = error.message || String(error);
     }
   });
   $("#backup-form").addEventListener("submit", async event => {
