@@ -37,7 +37,7 @@ export function createInterviewLifecycle({ registry, repository, clock = () => n
   if (!registry || typeof registry.get !== "function") {
     throw new TypeError("A module registry is required.");
   }
-  for (const method of ["insert", "get", "update", "delete"]) {
+  for (const method of ["insert", "get", "update"]) {
     requireFunction(repository, method, "Interview repository");
   }
 
@@ -93,6 +93,7 @@ export function createInterviewLifecycle({ registry, repository, clock = () => n
     async delete(id) {
       const current = await this.open(id);
       if (!current) throw new Error(`Interview not found: ${id}`);
+      requireFunction(repository, "delete", "Interview repository");
       await repository.delete(id);
       return Object.freeze({ id, deleted: true });
     },
