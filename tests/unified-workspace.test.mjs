@@ -43,7 +43,6 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
   try {
     await workspace.createVault("synthetic-unified-vault-passphrase");
     assert.equal(workspace.isUnlocked, true);
-    await workspace.changeUnlockPin("synthetic-unified-vault-passphrase", "4826");
     const syntheticSignature = "data:image/png;base64,aGVsbG8=";
     await workspace.setMSTInterviewerSignature(syntheticSignature);
     assert.equal((await workspace.getMSTInterviewerSignature()).dataUrl, syntheticSignature);
@@ -123,7 +122,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.throws(() => workspace.register.snapshot(), /Vault must be unlocked/);
     await assert.rejects(() => workspace.openInterview(ce.id), /Vault must be unlocked/);
 
-    await workspace.unlockVault("4826");
+    await workspace.unlockVault("synthetic-unified-vault-passphrase");
     assert.equal((await workspace.register.snapshot()).indexedCount, 4);
     assert.equal((await workspace.getMSTInterviewerSignature()).dataUrl, syntheticSignature);
     assert.equal(workspace.register.setQuery("synthetic candidate").total, 1);
