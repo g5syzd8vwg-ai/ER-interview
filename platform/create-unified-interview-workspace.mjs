@@ -331,6 +331,11 @@ export function createUnifiedInterviewWorkspace({
       return next;
     },
 
+    async deleteInterview(id) {
+      assertOpen();
+      return register.delete(id);
+    },
+
     async archiveInterview(id) {
       assertOpen();
       return register.archive(id);
