@@ -37,8 +37,8 @@
           <p id="vault-description" class="muted">Candidate and interview data remain encrypted in this browser.</p>
         </div>
         <form id="vault-form" class="vault-form">
-          <label for="vault-passphrase">Vault passphrase</label>
-          <input id="vault-passphrase" type="password" minlength="12" autocomplete="current-password" required placeholder="At least 12 characters">
+          <label for="vault-passphrase">Four-digit Vault PIN</label>
+          <input id="vault-passphrase" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="current-password" required placeholder="Enter 4-digit PIN">
           <button id="vault-submit" class="button button-primary" type="submit">Unlock Vault</button>
           <p id="vault-message" class="form-message" role="status" aria-live="polite"></p>
         </form>
@@ -56,7 +56,7 @@
         </form>
         <div class="security-note">
           <strong>Important</strong>
-          <span>This is a pre-release workspace. Do not enter real candidate data before independent security review and owner release approval. Use a unique, randomly generated passphrase; 16+ characters is recommended. Never reuse the legacy MST PIN. Keep backup and Vault passphrases separate.</span>
+          <span>This is a pre-release workspace. Do not enter real candidate data before independent security review and owner release approval. Vault access uses a four-digit PIN for convenience. This is weaker against offline guessing than a long passphrase. Keep encrypted backups protected with a separate strong passphrase.</span>
         </div>
       </section>
     </section>
@@ -188,6 +188,15 @@
         </section>
         <section id="backup-panel" class="panel backup-panel">
           <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Use a unique, randomly generated passphrase (16+ characters recommended); keep it separate from the original Vault passphrase.</p></div>
+          <form id="vault-pin-form" class="backup-form">
+            <h3>Change existing Vault to a four-digit PIN</h3>
+            <p class="small-help">Unlock with the current passphrase first. The PIN replaces it for future Vault access. Use a separate strong passphrase for encrypted backups.</p>
+            <label for="pin-current-passphrase">Current Vault passphrase<input id="pin-current-passphrase" type="password" minlength="12" required autocomplete="current-password"></label>
+            <label for="pin-new-value">New four-digit PIN<input id="pin-new-value" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
+            <label for="pin-confirm-value">Confirm four-digit PIN<input id="pin-confirm-value" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required autocomplete="new-password"></label>
+            <button class="button button-secondary" type="submit">Set Vault PIN</button>
+            <p id="vault-pin-message" class="form-message" role="status" aria-live="polite"></p>
+          </form>
           <form id="backup-form" class="backup-form">
             <label for="backup-passphrase">New backup passphrase<input id="backup-passphrase" type="password" minlength="12" required autocomplete="new-password"></label>
             <label for="backup-passphrase-confirm">Confirm backup passphrase<input id="backup-passphrase-confirm" type="password" minlength="12" required autocomplete="new-password"></label>
