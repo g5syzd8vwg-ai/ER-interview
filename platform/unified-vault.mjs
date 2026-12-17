@@ -409,25 +409,33 @@ export function createUnifiedVaultRepository({
       return true;
     },
 
-    async changeUnlockPin(currentPassphrase, newPin) {
+    async changeUnlockCredential(currentCredential, newCredential, newMode) {
       requireUnlocked();
-      validatePassphrase(currentPassphrase);
-      validatePin(newPin);
       const meta = await readValue("meta", META_KEY);
-      if (!meta || meta.authMode === "pin") throw new Error("Vault is already configured for PIN access or metadata is unavailable.");
-      const currentWrappingKey = await deriveWrappingKey(currentPassphrase, decodeBase64(meta.salt), "passphrase");
+      const currentMode = meta?.authMode === "pin" ? "pin" : "passphrase";
+      if (!meta || meta.format !== "UNIFIED-SEAFARER-VAULT") throw new Error("Vault metadata is unavailable.");
+      validateCredential(currentCredential, currentMode);
+      validateCredential(newCredential, newMode);
+      const currentWrappingKey = await deriveWrappingKey(currentCredential, decodeBase64(meta.salt), currentMode);
       let masterRaw;
       try {
         masterRaw = await decryptWithKey(currentWrappingKey, { iv: meta.wrapIv, cipher: meta.wrappedKey }, VAULT_AAD);
       } catch {
-        throw new Error("Current Vault passphrase is incorrect.");
+        throw new Error("Current Vault credential is incorrect.");
       }
       const salt = cryptoProvider.getRandomValues(new Uint8Array(16));
-      const pinWrappingKey = await deriveWrappingKey(newPin, salt, "pin");
-      const wrapped = await encryptWithKey(pinWrappingKey, masterRaw, VAULT_AAD);
-      masterRaw.fill(0);
-      await writeValue("meta", { ...meta, authMode: "pin", salt: encodeBase64(salt), wrapIv: wrapped.iv, wrappedKey: wrapped.cipher, updatedAt: nowIso() });
+      try {
+        const newWrappingKey = await deriveWrappingKey(newCredential, salt, newMode);
+        const wrapped = await encryptWithKey(newWrappingKey, masterRaw, VAULT_AAD);
+        await writeValue("meta", { ...meta, authMode: newMode, salt: encodeBase64(salt), wrapIv: wrapped.iv, wrappedKey: wrapped.cipher, updatedAt: nowIso() });
+      } finally {
+        masterRaw.fill(0);
+      }
       return true;
+    },
+
+    async changeUnlockPin(currentPassphrase, newPin) {
+      return this.changeUnlockCredential(currentPassphrase, newPin, "pin");
     },
 
     lock() {
