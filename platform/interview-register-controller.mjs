@@ -8,7 +8,7 @@ export function createInterviewRegisterController({ registry, repository, lifecy
   if (!registry || typeof registry.get !== "function") throw new TypeError("A module registry is required.");
   if (typeof repository?.listAll !== "function") throw new TypeError("Repository must implement listAll().");
   if (!lifecycle || typeof lifecycle.open !== "function" ||
-      typeof lifecycle.archive !== "function" || typeof lifecycle.unarchive !== "function" || typeof lifecycle.delete !== "function") {
+      typeof lifecycle.archive !== "function" || typeof lifecycle.unarchive !== "function") {
     throw new TypeError("Interview lifecycle with archive operations is required.");
   }
 
@@ -79,6 +79,7 @@ export function createInterviewRegisterController({ registry, repository, lifecy
     },
     async delete(id) {
       assertUnlocked();
+      if (typeof lifecycle.delete !== "function") throw new TypeError("Interview lifecycle does not support permanent deletion.");
       const result = await lifecycle.delete(id);
       await this.refresh();
       return result;
