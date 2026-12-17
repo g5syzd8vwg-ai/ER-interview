@@ -201,3 +201,5 @@ input:disabled,select:disabled,textarea:disabled{background:#f3f5f7;color:#69758
 .dashboard-stat span{font-size:10px;font-weight:750;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .dashboard-stat strong{font-size:25px;line-height:1.15;letter-spacing:-.04em;color:var(--navy);font-variant-numeric:tabular-nums}
 @media(max-width:680px){.dashboard-stats{gap:9px}.dashboard-stat{padding:11px 12px}.dashboard-stat strong{font-size:22px}}
+
+.button-danger{background:#fff1f0;color:#a12622;border:1px solid #e1aaa6}.button-danger:hover{background:#ffe5e3}
