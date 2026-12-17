@@ -335,20 +335,21 @@ export function createUnifiedVaultRepository({
     },
 
     async createVault(passphrase) {
-      validatePin(passphrase);
+      const authMode = /^\\d{4}$/.test(passphrase) ? "pin" : "passphrase";
+      validateCredential(passphrase, authMode);
       const existing = await readValue("meta", META_KEY);
       if (existing) throw new Error("Unified Vault already exists. Use unlockVault instead.");
 
       const salt = cryptoProvider.getRandomValues(new Uint8Array(16));
       const masterRaw = cryptoProvider.getRandomValues(new Uint8Array(32));
-      const wrappingKey = await deriveWrappingKey(passphrase, salt, "pin");
+      const wrappingKey = await deriveWrappingKey(passphrase, salt, authMode);
       const wrapped = await encryptWithKey(wrappingKey, masterRaw, VAULT_AAD);
       const meta = {
         key: META_KEY,
         format: "UNIFIED-SEAFARER-VAULT",
         version: UNIFIED_VAULT_DB_VERSION,
         kdf: "PBKDF2-HMAC-SHA-256",
-        authMode: "pin",
+        authMode,
         iterations: UNIFIED_VAULT_KDF_ITERATIONS,
         cipher: "AES-256-GCM",
         salt: encodeBase64(salt),
@@ -536,7 +537,8 @@ export function createUnifiedVaultRepository({
         if (salt.length !== 16 || decodeBase64(meta.wrapIv).length !== 12) {
           throw new Error("Invalid Vault key metadata lengths.");
         }
-        const wrappingKey = await deriveWrappingKey(vaultPassphrase, salt);
+        const restoreAuthMode = meta.authMode === "pin" ? "pin" : "passphrase";
+        const wrappingKey = await deriveWrappingKey(vaultPassphrase, salt, restoreAuthMode);
         const masterRaw = await decryptWithKey(
           wrappingKey,
           { iv: meta.wrapIv, cipher: meta.wrappedKey },
