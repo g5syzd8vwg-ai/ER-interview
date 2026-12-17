@@ -357,8 +357,8 @@ async function initialize() {
     if (!loginInput || !loginLabel) throw new Error("Vault login controls are missing. Reload the page.");
     loginInput.inputMode = pinMode ? "numeric" : "text";
     loginInput.pattern = pinMode ? "[0-9]{4}" : ".{12,}";
+    loginInput.maxLength = 256;
     loginInput.minLength = pinMode ? 4 : 12;
-    loginInput.maxLength = pinMode ? 4 : 256;
     loginInput.placeholder = pinMode ? "Enter 4-digit PIN" : "Enter 12-character passphrase";
     loginLabel.textContent = pinMode ? "Four-digit Vault PIN" : "Vault passphrase (at least 12 characters)";
     $("#vault-passphrase").autocomplete = status.initialized ? "current-password" : "new-password";
@@ -1295,8 +1295,8 @@ function bindUI() {
     for (const input of [next, confirm]) {
       input.inputMode = pinMode ? "numeric" : "text";
       input.pattern = pinMode ? "[0-9]{4}" : ".{12,}";
+      input.maxLength = 256;
       input.minLength = pinMode ? 4 : 12;
-      input.maxLength = pinMode ? 4 : 256;
       input.placeholder = pinMode ? "Exactly 4 digits" : "At least 12 characters";
     }
   });
