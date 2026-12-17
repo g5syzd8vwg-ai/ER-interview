@@ -715,6 +715,7 @@ async function renderRegister() {
         <span class="status-pill ${entry.status === "Completed" ? "completed" : ""} ${archived ? "archived" : ""}">${archived ? "Archived" : esc(entry.status)}</span>
         <button class="button button-secondary" type="button" data-open-record="${esc(entry.id)}">Open</button>
         <button class="button button-quiet" type="button" data-archive-record="${esc(entry.id)}" data-archived="${archived}">${archived ? "Restore" : "Archive"}</button>
+        <button class="button button-danger" type="button" data-delete-record="${esc(entry.id)}">Delete</button>
       </div>
     </article>`;
   }).join("");
@@ -1183,9 +1184,19 @@ async function generateReport() {
 async function handleRegisterClick(event) {
   const openButton = event.target.closest("[data-open-record]");
   const archiveButton = event.target.closest("[data-archive-record]");
+  const deleteButton = event.target.closest("[data-delete-record]");
   const pageButton = event.target.closest("[data-page]");
   if (openButton) {
     await openEditor(openButton.dataset.openRecord);
+    return;
+  }
+  if (deleteButton) {
+    const id = deleteButton.dataset.deleteRecord;
+    const confirmed = window.confirm("Permanently delete this interview and its encrypted record? This action cannot be undone. Create a Vault backup first if you may need this record later.");
+    if (!confirmed) return;
+    await state.workspace.deleteInterview(id);
+    await renderRegister();
+    showToast("Interview permanently deleted.");
     return;
   }
   if (archiveButton) {
