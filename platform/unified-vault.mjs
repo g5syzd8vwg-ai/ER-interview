@@ -159,6 +159,14 @@ export function createUnifiedVaultRepository({
     return result;
   }
 
+  async function deleteValue(storeName, key) {
+    const db = await openDatabase();
+    const tx = db.transaction(storeName, "readwrite");
+    const done = transactionResult(tx);
+    const request = tx.objectStore(storeName).delete(key);
+    await Promise.all([requestResult(request), done]);
+  }
+
   async function writeValue(storeName, value, mode = "put") {
     const db = await openDatabase();
     const tx = db.transaction(storeName, "readwrite");
@@ -399,6 +407,15 @@ export function createUnifiedVaultRepository({
       const sealed = await encryptRecord(record);
       await writeValue("sealedRecords", sealed, "add");
       return Object.freeze({ id: sealed.id, module: sealed.module, updatedAt: sealed.updatedAt });
+    },
+
+    async delete(id) {
+      requireUnlocked();
+      if (typeof id !== "string" || !id) throw new TypeError("A record ID is required.");
+      const existing = await readValue("sealedRecords", id);
+      if (!existing) throw new Error("Vault record does not exist.");
+      await deleteValue("sealedRecords", id);
+      return Object.freeze({ id, deleted: true });
     },
 
     async get(id) {
