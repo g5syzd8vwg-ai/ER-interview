@@ -335,10 +335,10 @@ export function createUnifiedVaultRepository({
     },
 
     async createVault(passphrase) {
-      const authMode = /^\d{4}$/.test(passphrase) ? "pin" : "passphrase";
-      validateCredential(passphrase, authMode);
       const existing = await readValue("meta", META_KEY);
       if (existing) throw new Error("Unified Vault already exists. Use unlockVault instead.");
+      const authMode = /^\d{4}$/.test(passphrase) ? "pin" : "passphrase";
+      validateCredential(passphrase, authMode);
 
       const salt = cryptoProvider.getRandomValues(new Uint8Array(16));
       const masterRaw = cryptoProvider.getRandomValues(new Uint8Array(32));
