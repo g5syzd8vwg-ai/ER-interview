@@ -49,7 +49,7 @@
           <label for="restore-backup-passphrase">Backup passphrase</label>
           <input id="restore-backup-passphrase" type="password" minlength="12" required autocomplete="off">
           <label for="restore-vault-passphrase">Original Vault passphrase</label>
-          <input id="restore-vault-passphrase" type="password" minlength="12" required autocomplete="off">
+          <input id="restore-vault-passphrase" type="password" minlength="4" required autocomplete="off" placeholder="Original Vault PIN or passphrase">
           <button id="restore-vault-submit" class="button button-secondary" type="submit">Verify and Restore Backup</button>
           <p id="restore-vault-message" class="form-message" role="status" aria-live="polite"></p>
           <p class="small-help">Restore is permitted only in a new, empty browser Vault. Both passphrases are required.</p>
