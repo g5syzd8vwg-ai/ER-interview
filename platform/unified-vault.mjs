@@ -55,6 +55,15 @@ function validatePassphrase(passphrase) {
     throw new Error("Vault passphrase must contain at least 12 characters.");
   }
 }
+function validatePin(pin) {
+  if (typeof pin !== "string" || !/^\d{4}$/.test(pin)) {
+    throw new Error("Vault PIN must contain exactly four digits.");
+  }
+}
+function validateCredential(value, mode = "passphrase") {
+  if (mode === "pin") validatePin(value);
+  else validatePassphrase(value);
+}
 
 function validateModuleRecord(record, registry) {
   if (!isObject(record) || typeof record.id !== "string" || !record.id.trim() ||
@@ -176,8 +185,8 @@ export function createUnifiedVaultRepository({
     await Promise.all([requestResult(request), done]);
   }
 
-  async function deriveWrappingKey(passphrase, salt) {
-    validatePassphrase(passphrase);
+  async function deriveWrappingKey(passphrase, salt, mode = "passphrase") {
+    validateCredential(passphrase, mode);
     const material = await cryptoProvider.subtle.importKey(
       "raw",
       bytes(passphrase.normalize("NFC")),
@@ -325,19 +334,20 @@ export function createUnifiedVaultRepository({
     },
 
     async createVault(passphrase) {
-      validatePassphrase(passphrase);
+      validatePin(passphrase);
       const existing = await readValue("meta", META_KEY);
       if (existing) throw new Error("Unified Vault already exists. Use unlockVault instead.");
 
       const salt = cryptoProvider.getRandomValues(new Uint8Array(16));
       const masterRaw = cryptoProvider.getRandomValues(new Uint8Array(32));
-      const wrappingKey = await deriveWrappingKey(passphrase, salt);
+      const wrappingKey = await deriveWrappingKey(passphrase, salt, "pin");
       const wrapped = await encryptWithKey(wrappingKey, masterRaw, VAULT_AAD);
       const meta = {
         key: META_KEY,
         format: "UNIFIED-SEAFARER-VAULT",
         version: UNIFIED_VAULT_DB_VERSION,
         kdf: "PBKDF2-HMAC-SHA-256",
+        authMode: "pin",
         iterations: UNIFIED_VAULT_KDF_ITERATIONS,
         cipher: "AES-256-GCM",
         salt: encodeBase64(salt),
@@ -364,8 +374,9 @@ export function createUnifiedVaultRepository({
     },
 
     async unlockVault(passphrase) {
-      validatePassphrase(passphrase);
       const meta = await readValue("meta", META_KEY);
+      const authMode = meta?.authMode === "pin" ? "pin" : "passphrase";
+      validateCredential(passphrase, authMode);
       if (!meta || meta.format !== "UNIFIED-SEAFARER-VAULT" ||
           ![1, UNIFIED_VAULT_DB_VERSION].includes(meta.version) ||
           meta.kdf !== "PBKDF2-HMAC-SHA-256" ||
@@ -374,7 +385,7 @@ export function createUnifiedVaultRepository({
         throw new Error("Unified Vault metadata is missing or unsupported.");
       }
       try {
-        const wrappingKey = await deriveWrappingKey(passphrase, decodeBase64(meta.salt));
+        const wrappingKey = await deriveWrappingKey(passphrase, decodeBase64(meta.salt), authMode);
         const masterRaw = await decryptWithKey(
           wrappingKey,
           { iv: meta.wrapIv, cipher: meta.wrappedKey },
@@ -393,6 +404,27 @@ export function createUnifiedVaultRepository({
         dataKey = null;
         throw new Error("Vault unlock failed: invalid passphrase or corrupted key metadata.");
       }
+      return true;
+    },
+
+    async changeUnlockPin(currentPassphrase, newPin) {
+      requireUnlocked();
+      validatePassphrase(currentPassphrase);
+      validatePin(newPin);
+      const meta = await readValue("meta", META_KEY);
+      if (!meta || meta.authMode === "pin") throw new Error("Vault is already configured for PIN access or metadata is unavailable.");
+      const currentWrappingKey = await deriveWrappingKey(currentPassphrase, decodeBase64(meta.salt), "passphrase");
+      let masterRaw;
+      try {
+        masterRaw = await decryptWithKey(currentWrappingKey, { iv: meta.wrapIv, cipher: meta.wrappedKey }, VAULT_AAD);
+      } catch {
+        throw new Error("Current Vault passphrase is incorrect.");
+      }
+      const salt = cryptoProvider.getRandomValues(new Uint8Array(16));
+      const pinWrappingKey = await deriveWrappingKey(newPin, salt, "pin");
+      const wrapped = await encryptWithKey(pinWrappingKey, masterRaw, VAULT_AAD);
+      masterRaw.fill(0);
+      await writeValue("meta", { ...meta, authMode: "pin", salt: encodeBase64(salt), wrapIv: wrapped.iv, wrappedKey: wrapped.cipher, updatedAt: nowIso() });
       return true;
     },
 
