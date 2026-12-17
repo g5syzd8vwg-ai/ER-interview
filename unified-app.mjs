@@ -378,6 +378,7 @@ async function unlockWorkspace(passphrase) {
   else {
     await state.workspace.createVault(passphrase);
     state.initialized = true;
+    state.vaultAuthMode = "pin";
   }
   $("#vault-passphrase").value = "";
   await showUnlockedWorkspace();
