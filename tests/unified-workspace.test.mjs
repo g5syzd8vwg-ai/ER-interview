@@ -43,6 +43,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
   try {
     await workspace.createVault("synthetic-unified-vault-passphrase");
     assert.equal(workspace.isUnlocked, true);
+    await workspace.changeUnlockPin("synthetic-unified-vault-passphrase", "4826");
     const syntheticSignature = "data:image/png;base64,aGVsbG8=";
     await workspace.setMSTInterviewerSignature(syntheticSignature);
     assert.equal((await workspace.getMSTInterviewerSignature()).dataUrl, syntheticSignature);
@@ -55,7 +56,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
       { initialized: true, unlocked: true }
     );
     await assert.rejects(
-      () => workspace.createVault("another-synthetic-passphrase"),
+      () => workspace.createVault("5931"),
       /already exists/
     );
 
@@ -122,7 +123,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.throws(() => workspace.register.snapshot(), /Vault must be unlocked/);
     await assert.rejects(() => workspace.openInterview(ce.id), /Vault must be unlocked/);
 
-    await workspace.unlockVault("synthetic-unified-vault-passphrase");
+    await workspace.unlockVault("4826");
     assert.equal((await workspace.register.snapshot()).indexedCount, 4);
     assert.equal((await workspace.getMSTInterviewerSignature()).dataUrl, syntheticSignature);
     assert.equal(workspace.register.setQuery("synthetic candidate").total, 1);
@@ -344,6 +345,9 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.equal(restoredWorkspace.register.setQuery("synthetic candidate").total, 1);
     const restoredAuxiliary = await restoredWorkspace.listRetainedMSTAuxiliary();
     assert.deepEqual(restoredAuxiliary.map(asset => asset.sourceKey).sort(), ["bank", "settings"]);
+    await restoredWorkspace.deleteInterview(legacyMST.id);
+    assert.equal((await restoredWorkspace.register.snapshot()).indexedCount, 6);
+    assert.equal(await restoredWorkspace.openInterview(legacyMST.id), null);
     assert.deepEqual(
       (await restoredWorkspace.getRetainedMSTAuxiliary("bank")).payload.retainedPayload,
       legacyBank
