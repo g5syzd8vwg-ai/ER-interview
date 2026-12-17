@@ -339,8 +339,10 @@ async function loadSources() {
 }
 
 async function initialize() {
+  let initStage = "loading module files";
   try {
     await loadSources();
+    initStage = "checking encrypted Vault";
     const status = await state.workspace.getStatus();
     state.initialized = status.initialized;
     state.vaultAuthMode = status.authMode || "passphrase";
@@ -359,8 +361,9 @@ async function initialize() {
     $("#vault-passphrase").autocomplete = status.initialized ? "current-password" : "new-password";
     $("#vault-restore-form").hidden = status.initialized;
   } catch (error) {
+    console.error("Unified Interview Workspace initialization failed at:", initStage, error);
     $("#vault-heading").textContent = "Workspace initialization failed";
-    $("#vault-description").textContent = error.message || String(error);
+    $("#vault-description").textContent = initStage + ": " + (error?.stack || error.message || String(error));
     $("#vault-submit").disabled = true;
   }
 }
