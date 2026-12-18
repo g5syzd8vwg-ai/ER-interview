@@ -10,6 +10,7 @@ on:
       - 'manifest.webmanifest'
       - 'service-worker.js'
       - 'unified-app.mjs'
+      - 'word-report.mjs'
       - 'unified.css'
       - 'data/**'
       - 'modules/**'
@@ -44,6 +45,7 @@ jobs:
       - name: Validate Unified PWA source
         run: |
           node --check unified-app.mjs
+          node --check word-report.mjs
           node --check ce-report.js
           node --check eow-report.js
           node --check oow-report.js
@@ -83,10 +85,11 @@ jobs:
           PY
           cp unified-app.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
           cp -R data modules platform assets dist/Unified-Seafarer-Interview/
-          cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js dist/Unified-Seafarer-Interview/
+          cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js word-report.mjs dist/Unified-Seafarer-Interview/
           mkdir -p dist/Unified-Seafarer-Interview/docs
           cp docs/UNIFIED_PWA_USER_GUIDE_RU.md dist/Unified-Seafarer-Interview/docs/
           test -f dist/Unified-Seafarer-Interview/index.html
+          test -f dist/Unified-Seafarer-Interview/word-report.mjs
           test -f dist/Unified-Seafarer-Interview/manifest.webmanifest
           test -f dist/Unified-Seafarer-Interview/service-worker.js
           test -f dist/Unified-Seafarer-Interview/assets/unified-app-icon.svg
