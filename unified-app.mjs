@@ -1,4 +1,5 @@
 import { createUnifiedInterviewWorkspace } from "./platform/create-unified-interview-workspace.mjs";
+import { downloadWordReport } from "./word-report.mjs";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -1573,6 +1574,16 @@ function bindUI() {
   });
   $("#complete-interview").addEventListener("click", () => completeCurrent().catch(error => showToast("Could not complete interview: " + error.message, true)));
   $("#generate-report").addEventListener("click", () => generateReport().catch(error => showToast("Report generation failed: " + error.message, true)));
+  $("#generate-word-report").addEventListener("click", () => {
+    if (!state.activeRecord) return;
+    clearTimeout(state.saveTimer);
+    const exportReport = async () => {
+      if (!readOnlyRecord(state.activeRecord)) await saveCurrent();
+      downloadWordReport(state.activeRecord);
+      showToast("Editable Word report downloaded.");
+    };
+    exportReport().catch(error => showToast("Word report export failed: " + error.message, true));
+  });
 }
 
 bindUI();
