@@ -10,6 +10,7 @@ on:
       - 'service-worker.js'
       - 'unified.css'
       - 'unified-app.mjs'
+      - 'word-report.mjs'
       - 'ce-report.js'
       - 'eow-report.js'
       - 'oow-report.js'
@@ -36,6 +37,7 @@ jobs:
         run: |
           node --check app.js
           node --check unified-app.mjs
+          node --check word-report.mjs
           node --check service-worker.js
           node --check ce-report.js
           node --check eow-report.js
