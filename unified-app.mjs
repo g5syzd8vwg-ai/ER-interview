@@ -1131,16 +1131,35 @@ async function completeCurrent() {
 }
 async function replaceQuestion(sectionNumber, questionId = "") {
   if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
-  // Preserve the expanded/collapsed state of every questionnaire card across the full editor re-render.
-  const questionCardOpenState = [...$("#editor-content").querySelectorAll("details.question-card")].map(card => card.open);
+  const editor = $("#editor-content");
+  // Save every disclosure state (including parent sections and nested question cards)
+  // by its DOM path. The editor is rebuilt after replacement, so element references
+  // and question-card indexes alone are not reliable.
+  const disclosureState = [...editor.querySelectorAll("details")].map(details => {
+    const path = [];
+    let node = details;
+    while (node && node !== editor) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      path.unshift([...parent.children].indexOf(node));
+      node = parent;
+    }
+    return { path, open: details.open };
+  });
   clearTimeout(state.saveTimer);
   await saveCurrent();
   const updated = await state.workspace.replaceQuestion(state.activeRecord.id, Number(sectionNumber), questionId);
   state.activeRecord = updated;
   renderEditor(updated, state.activeAdapter);
-  $("#editor-content").querySelectorAll("details.question-card").forEach((card, index) => {
-    if (index < questionCardOpenState.length) card.open = questionCardOpenState[index];
-  });
+  const restoredEditor = $("#editor-content");
+  for (const saved of disclosureState) {
+    let node = restoredEditor;
+    for (const childIndex of saved.path) {
+      node = node?.children?.[childIndex];
+      if (!node) break;
+    }
+    if (node instanceof HTMLDetailsElement) node.open = saved.open;
+  }
   await renderRegister();
   showToast("Question replaced. Previous assessment for this question was cleared.");
 }
