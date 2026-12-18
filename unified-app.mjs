@@ -381,6 +381,9 @@ async function showUnlockedWorkspace() {
   await renderDashboard();
 }
 async function unlockWorkspace(passphrase) {
+  if (!state.workspace || typeof state.workspace.createVault !== "function" || typeof state.workspace.unlockVault !== "function") {
+    throw new Error("Interview workspace is not ready. Reload the page; if the problem persists, check that all application modules loaded successfully.");
+  }
   if (state.initialized) await state.workspace.unlockVault(passphrase);
   else {
     await state.workspace.createVault(passphrase);
