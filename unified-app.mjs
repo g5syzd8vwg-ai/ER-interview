@@ -380,10 +380,39 @@ async function showUnlockedWorkspace() {
   await refreshMSTSignatureProfile();
   await renderDashboard();
 }
-async function unlockWorkspace(passphrase) {
-  if (!state.workspace || typeof state.workspace.createVault !== "function" || typeof state.workspace.unlockVault !== "function") {
-    throw new Error("Interview workspace is not ready. Reload the page; if the problem persists, check that all application modules loaded successfully.");
+async function ensureWorkspaceReady() {
+  // Initialization can fail transiently while Pages is publishing or while the
+  // browser is fetching one of the module assets. Retry the complete source load
+  // at the point of use rather than attempting to access a null workspace.
+  if (!state.workspace ||
+      typeof state.workspace.createVault !== "function" ||
+      typeof state.workspace.unlockVault !== "function" ||
+      typeof state.workspace.getStatus !== "function") {
+    state.workspace = null;
+    await loadSources();
   }
+  if (!state.workspace ||
+      typeof state.workspace.createVault !== "function" ||
+      typeof state.workspace.unlockVault !== "function" ||
+      typeof state.workspace.getStatus !== "function") {
+    throw new Error("Workspace modules loaded, but the Vault controller was not created. Reload the page and check the module loading error.");
+  }
+  const status = await state.workspace.getStatus();
+  state.initialized = Boolean(status.initialized);
+  state.vaultAuthMode = status.authMode || "passphrase";
+  const pinMode = !state.initialized || state.vaultAuthMode === "pin";
+  const loginInput = $("#vault-passphrase");
+  loginInput.inputMode = pinMode ? "numeric" : "text";
+  loginInput.pattern = pinMode ? "[0-9]{4}" : ".{12,}";
+  loginInput.minLength = pinMode ? 4 : 12;
+  loginInput.placeholder = pinMode ? "Enter 4-digit PIN" : "Enter 12-character passphrase";
+  $("#vault-credential-label").textContent = pinMode ? "Four-digit Vault PIN" : "Vault passphrase (at least 12 characters)";
+  $("#vault-submit").textContent = state.initialized ? "Unlock Vault" : "Create Encrypted Vault";
+  return status;
+}
+
+async function unlockWorkspace(passphrase) {
+  await ensureWorkspaceReady();
   if (state.initialized) await state.workspace.unlockVault(passphrase);
   else {
     await state.workspace.createVault(passphrase);
@@ -1275,6 +1304,7 @@ function bindUI() {
     button.disabled = true;
     try {
       const passphrase = $("#vault-passphrase").value;
+      await ensureWorkspaceReady();
       if ((!state.initialized || state.vaultAuthMode === "pin") && !/^[0-9]{4}$/.test(passphrase)) throw new Error("Enter exactly four digits.");
       if (state.initialized && state.vaultAuthMode !== "pin" && passphrase.length < 12) throw new Error("Enter the current Vault passphrase (at least 12 characters).");
       await unlockWorkspace(passphrase);
