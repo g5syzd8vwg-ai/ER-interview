@@ -1131,11 +1131,16 @@ async function completeCurrent() {
 }
 async function replaceQuestion(sectionNumber, questionId = "") {
   if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
+  // Preserve the expanded/collapsed state of every questionnaire card across the full editor re-render.
+  const questionCardOpenState = [...$("#editor-content").querySelectorAll("details.question-card")].map(card => card.open);
   clearTimeout(state.saveTimer);
   await saveCurrent();
   const updated = await state.workspace.replaceQuestion(state.activeRecord.id, Number(sectionNumber), questionId);
   state.activeRecord = updated;
   renderEditor(updated, state.activeAdapter);
+  $("#editor-content").querySelectorAll("details.question-card").forEach((card, index) => {
+    if (index < questionCardOpenState.length) card.open = questionCardOpenState[index];
+  });
   await renderRegister();
   showToast("Question replaced. Previous assessment for this question was cleared.");
 }
