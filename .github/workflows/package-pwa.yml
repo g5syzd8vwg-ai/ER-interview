@@ -46,7 +46,7 @@ jobs:
           cp -R index.html app.js eow-report.js ce-report.js print-common.js storage.js vault-backup.js styles.css vault-bootstrap.js manifest.webmanifest service-worker.js data README_RU.md PHASE1_VALIDATION_REPORT.json PHASE2_VALIDATION_REPORT.json PHASE3_VALIDATION_REPORT.json STAGE3_ACCEPTANCE_REPORT.md dist/ER-interview-PWA/
           cd dist
           zip -r ER-interview-PWA-GitHub.zip ER-interview-PWA
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ER-interview-PWA-GitHub
           path: dist/ER-interview-PWA-GitHub.zip
