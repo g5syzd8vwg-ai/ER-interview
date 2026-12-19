@@ -86,8 +86,17 @@ function setCell(cell, value, {append=false}={}) {
 }
 function addParagraph(cell, value) {
   if(!clean(value)) return;
-  const p=cell.ownerDocument.createElementNS(W,"w:p"),r=cell.ownerDocument.createElementNS(W,"w:r"),t=cell.ownerDocument.createElementNS(W,"w:t");
-  t.textContent=String(value);t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");r.appendChild(t);p.appendChild(r);cell.appendChild(p);
+  const doc=cell.ownerDocument, templateP=cell.getElementsByTagNameNS(W,"p")[0];
+  const templateRun=templateP?.getElementsByTagNameNS(W,"r")[0];
+  const p=doc.createElementNS(W,"w:p"),r=doc.createElementNS(W,"w:r"),t=doc.createElementNS(W,"w:t");
+  // Inherit the paragraph and character formatting from the competency heading
+  // already present in the original Rev.2 template cell.
+  const pPr=templateP?.getElementsByTagNameNS(W,"pPr")[0];
+  const rPr=templateRun?.getElementsByTagNameNS(W,"rPr")[0];
+  if(pPr) p.appendChild(pPr.cloneNode(true));
+  if(rPr) r.appendChild(rPr.cloneNode(true));
+  t.textContent=String(value);t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");
+  r.appendChild(t);p.appendChild(r);cell.appendChild(p);
 }
 function fillCE(xml, record) {
   const doc=new DOMParser().parseFromString(xml,"application/xml");
