@@ -6,6 +6,7 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 const clean = v => String(v ?? "").trim();
 const fname = v => clean(v).replace(/[^\p{L}\p{N}-]+/gu,"_").replace(/^_+|_+$/g,"").slice(0,60);
 const ordinal = n => {const x=n%100;return String(n)+(x>=11&&x<=13?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th"));};
+const formDate = v => {const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"."+m[2]+"."+m[1]:clean(v);};
 const dateText = v => {const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return clean(v);const months=["Jan.","Feb.","Mar.","Apr.","May","Jun.","Jul.","Aug.","Sep.","Oct.","Nov.","Dec."];return ordinal(+m[3])+" – "+months[+m[2]-1]+", "+m[1];};
 const rankShort = v => ({"Chief Engineer":"CH-ENG","Second Engineer":"2ND ENG","Master":"MASTER","Chief Officer":"CH-OFF","Second Officer":"2ND OFF","Third Officer":"3RD OFF"}[v]||v||"");
 const run = (v,o={}) => "<w:r><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/>"+(o.bold?"<w:b/>":"")+(o.italic?"<w:i/>":"")+"<w:sz w:val=\""+(o.size||18)+"\"/>"+(o.color?"<w:color w:val=\""+o.color+"\"/>":"")+"</w:rPr><w:t xml:space=\"preserve\">"+esc(v)+"</w:t></w:r>";
@@ -30,7 +31,7 @@ function ceXml(r){
  const logo=para("INTERCREWING",{bold:true,size:14,align:"right",color:"365F91",after:25});
  const title=para("SEAFARERS INTERVIEW FORM: CHIEF ENGINEER or 2ENG PROMOTION.",{bold:true,size:22,align:"center",after:90,keep:true});
  const candidate=table([2160,3540,2160,3540],[
-  row([cellP("Date:",2160,{bold:true,size:16}),cellP(dateText(c.date),3540,{size:16}),cellP("Vessel:",2160,{bold:true,size:16}),cellP(c.vessel||"",3540,{size:16})]),
+  row([cellP("Date:",2160,{bold:true,size:16}),cellP(formDate(c.date),3540,{size:16}),cellP("Vessel:",2160,{bold:true,size:16}),cellP(c.vessel||"",3540,{size:16})]),
   row([cellP("Rank / Name:",2160,{bold:true,size:16}),cellP([rankShort(rank),c.name||""].filter(Boolean).join(" / "),9240,{size:16})]),
   row([cellP("ID number:",2160,{bold:true,size:16}),cellP(c.idNumber||"",9240,{size:16})])
  ]);
@@ -52,7 +53,7 @@ function ceXml(r){
  const remarksRows=Array.from({length:Math.max(2,remarks.length)},(_,i)=>row([cellP(remarks[i]||"",11400,{size:14,margin:65,valign:"top"})]));
  const p2=[logo,heading("C","QUESTIONNAIRE"),qtab,para("* Any remarks and comments or/and excellent, very good, good, satisfactory, below satisfactory.",{size:11,color:"A33",before:35}),heading("D","CONCLUSION"),table([11400],[row([cellP("CANDIDATE ACCEPTABLE: "+(r.acceptable||"NOT SELECTED"),11400,{bold:true,size:15})])]),heading("E","REMARKS (Positive or Negative Aspects of Interview):"),table([11400],remarksRows)].join("");
  const detail=table([2850,3990,4560],[
-  row([cellP("Date: "+dateText(c.date),2850,{bold:true,size:15}),cellP("Purpose of interview:",3990,{bold:true,size:15}),cellP("Completed by:",4560,{bold:true,size:15})]),
+  row([cellP("Date: "+formDate(c.date),2850,{bold:true,size:15}),cellP("Purpose of interview:",3990,{bold:true,size:15}),cellP("Completed by:",4560,{bold:true,size:15})]),
   row([cellP("Office:",2850,{size:14}),cellP("Newcomer: "+(/newcomer/i.test(purpose)?"✓":""),3990,{size:14}),cellP("Name: "+(iv.name||""),4560,{size:14})]),
   row([cellP("Web Camera:",2850,{size:14}),cellP("Promotion: "+(/promotion/i.test(purpose)?"✓":""),3990,{size:14}),cellP("Position: "+(iv.position||""),4560,{size:14})]),
   row([cellP("Telephone*:",2850,{size:14}),cellP("",3990,{size:14}),cellP("",4560,{size:14})]
