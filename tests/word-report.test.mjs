@@ -18,7 +18,7 @@ test("CE export maps the full Form 001 record, including all 14 competency rows"
   for (const field of [
     "cand.date", "cand.vessel", "cand.rank", "cand.name", "cand.idNumber",
     "record.contracts", "record.experienceAssessment", "record.inspectionExperience",
-    "record.questions", "record.acceptable", "record.overallAssessmentComments",
+    "r.questions", "record.acceptable", "record.overallAssessmentComments",
     "record.remarks", "record.interviewer"
   ]) assert.ok(source.includes(field), "Missing mapping for " + field);
   assert.ok(source.includes("qs.length!==14"));
