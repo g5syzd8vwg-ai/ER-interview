@@ -1612,7 +1612,7 @@ function bindUI() {
     clearTimeout(state.saveTimer);
     const exportReport = async () => {
       if (!readOnlyRecord(state.activeRecord)) await saveCurrent();
-      downloadWordReport(state.activeRecord);
+      await downloadWordReport(state.activeRecord);
       showToast("Editable Word report downloaded.");
     };
     exportReport().catch(error => showToast("Word report export failed: " + error.message, true));
