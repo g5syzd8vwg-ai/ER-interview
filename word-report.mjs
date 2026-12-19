@@ -24,56 +24,42 @@ function qTable(rows,withHeader=true){
  for(const q of rows)out.push(row([cellP(q.no,w[0],{size:18}),cell([para(q.title,{bold:true,size:19,after:12}),para(q.question,{size:16})],w[1]),cellP(q.comment,w[2],{size:16,valign:"top"})]));
  return table(w,out);
 }
-function documentXml(body){return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"+body+"<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"600\" w:right=\"650\" w:bottom=\"600\" w:left=\"650\" w:header=\"250\" w:footer=\"250\"/></w:sectPr></w:body></w:document>";}
+function documentXml(body){return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"+body+"<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"680\" w:right=\"737\" w:bottom=\"680\" w:left=\"737\" w:header=\"250\" w:footer=\"250\"/></w:sectPr></w:body></w:document>";}
 function ceXml(r){
- const c=r.candidate||{},iv=r.interviewer||{},rank=c.rank||"Chief Engineer",purpose=r.purpose||"",contracts=r.contracts||[],exp=r.experienceAssessment||[],insp=r.inspectionExperience||[],qs=qRows(r);
- const ident=table([5700,5700],[
- row([cellP("Date: "+dateText(c.date),5700),cellP("Vessel: "+(c.vessel||""),5700)]),
- row([cellP("Rank / Name: "+[rankShort(rank),c.name||""].filter(Boolean).join(" "),11400)]),
- row([cellP("ID number: "+(c.idNumber||""),11400)])
+ const c=r.candidate||{},iv=r.interviewer||{},rank=c.rank||"Chief Engineer",purpose=String(r.purpose||""),contracts=r.contracts||[],exp=r.experienceAssessment||[],insp=r.inspectionExperience||[],qs=qRows(r);
+ const logo=para("INTERCREWING",{bold:true,size:14,align:"right",color:"365F91",after:25});
+ const title=para("SEAFARERS INTERVIEW FORM: CHIEF ENGINEER or 2ENG PROMOTION.",{bold:true,size:22,align:"center",after:90,keep:true});
+ const candidate=table([2160,3540,2160,3540],[
+  row([cellP("Date:",2160,{bold:true,size:16}),cellP(dateText(c.date),3540,{size:16}),cellP("Vessel:",2160,{bold:true,size:16}),cellP(c.vessel||"",3540,{size:16})]),
+  row([cellP("Rank / Name:",2160,{bold:true,size:16}),cellP([rankShort(rank),c.name||""].filter(Boolean).join(" / "),9240,{size:16})]),
+  row([cellP("ID number:",2160,{bold:true,size:16}),cellP(c.idNumber||"",9240,{size:16})])
  ]);
- const cr=[row(["Company name","Vessel name / Engine type","Rank / Period in months"].map((x,i)=>cellP(x,[3500,4300,3600][i],{bold:true,size:18})),true)];
- for(let i=0;i<3;i++){const x=contracts[i]||{};cr.push(row([cellP(x.company,3500,{size:17}),cellP(x.vessel,4300,{size:17}),cellP(x.rankPeriod,3600,{size:17})]));}
- const ct=table([3500,4300,3600],cr);
+ const cr=[row(["Company name","Vessel name / Engine type","Rank / Period in months"].map((x,i)=>cellP(x,[2736,4104,4560][i],{bold:true,size:16})),true)];
+ for(let i=0;i<3;i++){const x=contracts[i]||{};cr.push(row([cellP(x.company,2736,{size:15}),cellP(x.vessel||x.vessel_engine,4104,{size:15}),cellP(x.rankPeriod||x.rank_period,4560,{size:15})]));}
+ const ct=table([2736,4104,4560],cr);
  const el=["Ship Type Experience:","Trading Area Experience:","2 Stroke / 4 Stroke Experience:","Main Engine Experience*:","Auxiliary Engine Experience**:"];
- const er=[row([cellP("Area",4600,{bold:true}),cellP("Remarks",6800,{bold:true})],true)];
- el.forEach((x,i)=>er.push(row([cellP(x,4600),cellP(exp[i]?.remarks||"",6800)])));
- const et=table([4600,6800],er);
- const il=["Paris MOU, Tokyo MOU, etc.","USCG","RightShip","Classification attendance","Dry Dock experience; pls specify shipyard / vessel age in comments:","Delivery of newbuilding; pls specify shipyard in comments:","Experience with multinational crew"];
- const ir=[row([cellP("Type of inspection",4800,{bold:true,size:17}),cellP("Yes",900,{bold:true,size:17}),cellP("No",900,{bold:true,size:17}),cellP("Comments (Rank, Deficiencies, etc.)",4500,{bold:true,size:17})],true)];
- il.forEach((x,i)=>{const a=insp[i]||{};ir.push(row([cellP(x,4800,{size:16}),cellP(a.yes?"✓":"",900,{size:18}),cellP(a.no?"✓":"",900,{size:18}),cellP(a.comments,4500,{size:16,valign:"top"})]));});
- const it=table([4800,900,900,4500],ir);
- const remarks=clean(r.remarks||r.overallAssessmentComments);
- const rr=[];for(let i=0;i<4;i++)rr.push(row([cellP(i===0?remarks:"",11400,{size:18,margin:90,valign:"top"})]));
- const purposeLabel=purpose==="Promotion"?"Promotion":"Newcomer";
- const method=clean(r.interviewMethod||r.interviewMode||"");
- const footer=table([3800,3800,3800],[
- row([cellP("Date:",3800),cellP("Purpose of interview:",3800),cellP("Completed by:",3800)]),
- row([cellP("Office: "+clean(r.officeMode),3800,{size:17}),cellP("Newcomer "+(purposeLabel==="Newcomer"?"Yes":""),3800,{size:17}),cellP("Name: "+(iv.name||""),3800,{size:17})]),
- row([cellP("Web Camera: "+(method==="Web Camera"?"Yes":""),3800,{size:17}),cellP("Promotion "+(purposeLabel==="Promotion"?"Yes":""),3800,{size:17}),cellP("Position: "+(iv.position||""),3800,{size:17})]),
- row([cellP("Telephone* "+(method==="Telephone"?"Yes":""),3800,{size:17}),cellP("",3800),cellP("Date: "+dateText(iv.date||c.date),3800,{size:17})])
+ const er=[row([cellP("Area",4104,{bold:true,size:16}),cellP("Remarks",7296,{bold:true,size:16})],true)];
+ el.forEach((x,i)=>er.push(row([cellP(x,4104,{size:15}),cellP(exp[i]?.remarks||"",7296,{size:15})])));
+ const et=table([4104,7296],er);
+ const il=["Paris MOU, Tokyo MOU, etc.","USCG","RightShip","Classification attendance","Dry Dock experience; specify shipyard / vessel age in comments","Delivery of newbuilding; specify shipyard in comments","Experience with multinational crew"];
+ const ir=[row([cellP("Type of inspection",4446,{bold:true,size:15}),cellP("Yes",912,{bold:true,size:15}),cellP("No",912,{bold:true,size:15}),cellP("Comments (Rank, Deficiencies, etc.)",5130,{bold:true,size:15})],true)];
+ il.forEach((x,i)=>{const a=insp[i]||{};ir.push(row([cellP(x,4446,{size:14}),cellP(a.yes?"✓":"",912,{size:15}),cellP(a.no?"✓":"",912,{size:15}),cellP(a.comments||"",5130,{size:14,valign:"top"})]));});
+ const it=table([4446,912,912,5130],ir);
+ const p1=[logo,title,candidate,para("TO BE COMPLETED BY RECRUITING MANAGER.",{bold:true,size:12,color:"A33",after:10}),para("Previous experience (Last three contracts):",{bold:true,size:17,after:20,keep:true}),ct,para("TO BE COMPLETED BY RECRUITING MANAGER.",{bold:true,size:12,color:"A33",after:10}),heading("A","EXPERIENCE ASSESSMENT:"),et,para("* MAN B&W, KOBE DIESEL, MAK, PIELSTICK, SULZER, MAN, WARTSILA, etc.",{size:11,color:"A33"}),para("** YANMAR, MAN B&W, WARTSILA, DAIHATSU, DEUTZ, CATERPILLAR, WARTSILA, etc.",{size:11,color:"A33"}),heading("B","INTERNAL / EXTERNAL / OTHER EXPERIENCE"),it].join("");
+ const qBody=qs.map((q,i)=>row([cellP((i+1)+".",798,{size:14,valign:"center"}),cell([para(q.title,{bold:true,italic:true,size:15,after:10}),para(q.question,{size:13})],6612,{valign:"top"}),cellP([q.comment,q.evaluation?"Evaluation: "+q.evaluation:""].filter(Boolean).join("\n"),3990,{size:13,valign:"top"})]));
+ const qtab=table([798,6612,3990],[row([cellP("No",798,{bold:true,size:15}),cellP("Knowledge & Understanding",6612,{bold:true,size:15}),cellP("Comments on reply*",3990,{bold:true,size:15})],true),...qBody]);
+ const remarks=String(r.remarks||"").split(/\r?\n/).filter(x=>x.trim());
+ const remarksRows=Array.from({length:Math.max(2,remarks.length)},(_,i)=>row([cellP(remarks[i]||"",11400,{size:14,margin:65,valign:"top"})]));
+ const p2=[logo,heading("C","QUESTIONNAIRE"),qtab,para("* Any remarks and comments or/and excellent, very good, good, satisfactory, below satisfactory.",{size:11,color:"A33",before:35}),heading("D","CONCLUSION"),table([11400],[row([cellP("CANDIDATE ACCEPTABLE: "+(r.acceptable||"NOT SELECTED"),11400,{bold:true,size:15})])]),heading("E","REMARKS (Positive or Negative Aspects of Interview):"),table([11400],remarksRows)].join("");
+ const detail=table([2850,3990,4560],[
+  row([cellP("Date: "+dateText(c.date),2850,{bold:true,size:15}),cellP("Purpose of interview:",3990,{bold:true,size:15}),cellP("Completed by:",4560,{bold:true,size:15})]),
+  row([cellP("Office:",2850,{size:14}),cellP("Newcomer: "+(/newcomer/i.test(purpose)?"✓":""),3990,{size:14}),cellP("Name: "+(iv.name||""),4560,{size:14})]),
+  row([cellP("Web Camera:",2850,{size:14}),cellP("Promotion: "+(/promotion/i.test(purpose)?"✓":""),3990,{size:14}),cellP("Position: "+(iv.position||""),4560,{size:14})]),
+  row([cellP("Telephone*:",2850,{size:14}),cellP("",3990,{size:14}),cellP("",4560,{size:14})]
  ]);
- const body=[
- para("INTERCREWING",{bold:true,size:15,align:"right",color:"365F91",after:20}),
- para("SEAFARERS INTERVIEW FORM: "+rank.toUpperCase()+".",{bold:true,size:24,align:"center",after:90,keep:true}),
- ident,para("TO BE COMPLETED BY RECRUITING MANAGER.",{bold:true,size:14,color:"C00000"}),
- para("Previous experience (Last three contracts):",{bold:true,size:20,after:30,keep:true}),ct,
- para("TO BE COMPLETED BY RECRUITING MANAGER.",{bold:true,size:14,color:"C00000"}),
- heading("A","EXPERIENCE ASSESSMENT:"),et,
- para("* MAN B&W, KOBE DIESEL, MAK, PIELSTICK, SULZER, MAN, WARTSILA, etc.",{size:13,color:"C00000"}),
- para("** YANMAR, MAN B&W, WARTSILA, DAIHATSU, DEUTZ, CATERPILLAR, WARTSILA, etc.",{size:13,color:"C00000"}),
- heading("B","INTERNAL / EXTERNAL / OTHER EXPERIENCE"),it,
- heading("C","QUESTIONNAIRE"),qTable(qs.slice(0,7),true),
- para("* Any remarks and comments or/and excellent, very good, good, satisfactory, below satisfactory",{size:13,color:"C00000"}),
- pageBreak,qTable(qs.slice(7),false),
- heading("D","CONCLUSION"),
- table([11400],[row([cellP("CANDIDATE ACCEPTABLE: "+(r.acceptable||""),11400,{bold:true,size:19})])]),
- heading("E","REMARKS (Positive or Negative Aspects of Interview):"),
- table([11400],rr),footer,
- para("*Note: Telephone interviews should be conducted in exceptional circumstances only - there is a risk of interview being completed by a person other than the candidate. Should an interview require to be conducted via telephone, an explanatory note on how identity of the person was verified must be recorded in 'Remarks' section.",{size:14,before:90}),
- para("Form 001 CE - "+(r.formRevision||"Rev.2 / Dec.2026"),{size:14,before:160})
- ];
- return documentXml(body.join(""));
+ const p3=[logo,para("Interview Details:",{bold:true,size:17,before:110,after:35,keep:true}),detail,para("*Note: Telephone interviews should be conducted in exceptional circumstances only - there is a risk of interview being completed by a person other than candidate. Should an interview require to be conducted via telephone, an explanatory note on how identity of the person was verified must be recorded in the Remarks section.",{size:13,before:260})].join("");
+ const foot=n=>para("Form 001 CE - Rev.2 / Dec.2026                                      Page "+n+" of 3",{size:12,before:140});
+ return documentXml(p1+foot(1)+pageBreak+p2+foot(2)+pageBreak+p3+foot(3));
 }
 function genericXml(r){
  const c=r.candidate||{},qs=qRows(r);
