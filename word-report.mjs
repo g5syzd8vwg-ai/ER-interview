@@ -1,101 +1,160 @@
 /**
- * Offline, editable DOCX export. CE follows the supplied Form 001 structure.
- * No Auditor Guidance or private guidance fields are read or exported.
+ * Template-preserving Word export for CE (Form 001 Rev.2 / Dec.2026).
+ * Other modules retain the generic editable report export.
  */
-const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
+const TEMPLATE_URL = "./assets/templates/Form-001-CE-Rev2-Dec-2026-Blank.docx";
+const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const clean = v => String(v ?? "").trim();
-const fname = v => clean(v).replace(/[^\p{L}\p{N}-]+/gu,"_").replace(/^_+|_+$/g,"").slice(0,60);
-const ordinal = n => {const x=n%100;return String(n)+(x>=11&&x<=13?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th"));};
-const formDate = v => {const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"."+m[2]+"."+m[1]:clean(v);};
-const dateText = v => {const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return clean(v);const months=["Jan.","Feb.","Mar.","Apr.","May","Jun.","Jul.","Aug.","Sep.","Oct.","Nov.","Dec."];return ordinal(+m[3])+" – "+months[+m[2]-1]+", "+m[1];};
-const rankShort = v => ({"Chief Engineer":"CH-ENG","Second Engineer":"2ND ENG","Master":"MASTER","Chief Officer":"CH-OFF","Second Officer":"2ND OFF","Third Officer":"3RD OFF"}[v]||v||"");
-const run = (v,o={}) => "<w:r><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/>"+(o.bold?"<w:b/>":"")+(o.italic?"<w:i/>":"")+"<w:sz w:val=\""+(o.size||18)+"\"/>"+(o.color?"<w:color w:val=\""+o.color+"\"/>":"")+"</w:rPr><w:t xml:space=\"preserve\">"+esc(v)+"</w:t></w:r>";
-const para = (v,o={}) => "<w:p><w:pPr>"+(o.align?"<w:jc w:val=\""+o.align+"\"/>":"")+(o.before?"<w:spacing w:before=\""+o.before+"\"/>":"")+(o.after?"<w:spacing w:after=\""+o.after+"\"/>":"")+(o.keep?"<w:keepNext/>":"")+"</w:pPr>"+run(v,o)+"</w:p>";
-const paras = (v,o={}) => String(v??"").split(/\r?\n/).map(x=>para(x,o)).join("");
-const cell = (body,width,o={}) => "<w:tc><w:tcPr><w:tcW w:w=\""+width+"\" w:type=\"dxa\"/><w:vAlign w:val=\""+(o.valign||"center")+"\"/><w:tcMar><w:top w:w=\""+(o.margin||55)+"\" w:type=\"dxa\"/><w:start w:w=\"55\" w:type=\"dxa\"/><w:bottom w:w=\""+(o.margin||55)+"\" w:type=\"dxa\"/><w:end w:w=\"55\" w:type=\"dxa\"/></w:tcMar></w:tcPr>"+(Array.isArray(body)?body.join(""):body)+"</w:tc>";
-const row = (cells,header=false) => "<w:tr><w:trPr><w:cantSplit/>"+(header?"<w:tblHeader w:val=\"true\"/>":"")+"</w:trPr>"+cells.join("")+"</w:tr>";
-const table = (widths,rows) => {const b="<w:tblBorders><w:top w:val=\"single\" w:sz=\"5\" w:color=\"000000\"/><w:left w:val=\"single\" w:sz=\"5\" w:color=\"000000\"/><w:bottom w:val=\"single\" w:sz=\"5\" w:color=\"000000\"/><w:right w:val=\"single\" w:sz=\"5\" w:color=\"000000\"/><w:insideH w:val=\"single\" w:sz=\"5\" w:color=\"000000\"/><w:insideV w:val=\"single\" w:sz=\"5\" w:color=\"000000\"/></w:tblBorders>";return "<w:tbl><w:tblPr><w:tblW w:w=\""+widths.reduce((a,b)=>a+b,0)+"\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>"+b+"</w:tblPr><w:tblGrid>"+widths.map(x=>"<w:gridCol w:w=\""+x+"\"/>").join("")+"</w:tblGrid>"+rows.join("")+"</w:tbl>";};
-const heading = (letter,title) => para(letter+".  "+title,{bold:true,size:22,before:130,after:70,keep:true});
-const cellP = (v,w,o={}) => cell(paras(v,o),w,o);
-const pageBreak = "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>";
-const qRows = r => (r.questions||[]).slice().sort((a,b)=>Number(a.section_number)-Number(b.section_number)).map((q,i)=>({no:String(q.section_number??i+1)+".",title:q.section_title||q.section_name||q.section_id||"",question:q.question_text||q.question||"",comment:[clean(q.comment),clean(q.grade||q.evaluation)].filter(Boolean).join("\n")}));
-function qTable(rows,withHeader=true){
- const w=[700,6600,3800],out=[];
- if(withHeader)out.push(row([cellP("No",w[0],{bold:true,size:19}),cellP("Knowledge & Understanding",w[1],{bold:true,size:19}),cellP("Comments on reply*",w[2],{bold:true,size:19})],true));
- for(const q of rows)out.push(row([cellP(q.no,w[0],{size:18}),cell([para(q.title,{bold:true,size:19,after:12}),para(q.question,{size:16})],w[1]),cellP(q.comment,w[2],{size:16,valign:"top"})]));
- return table(w,out);
+const escName = v => clean(v).replace(/[^\\p{L}\\p{N}-]+/gu, "_").replace(/^_+|_+$/g, "").slice(0, 60);
+const formDate = v => { const m=String(v||"").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/); return m ? m[3]+"."+m[2]+"."+m[1] : clean(v); };
+const rankShort = v => ({ "Chief Engineer":"CH-ENG", "Second Engineer":"2ND ENG" }[v] || v || "");
+const qRows = r => (r.questions||[]).slice().sort((a,b)=>Number(a.section_number)-Number(b.section_number));
+
+function crc32(bytes) {
+  let c = -1;
+  for (const b of bytes) { c ^= b; for (let k=0;k<8;k++) c=(c>>>1)^((c&1)?0xEDB88320:0); }
+  return (c ^ -1) >>> 0;
 }
-function documentXml(body){return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"+body+"<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"680\" w:right=\"737\" w:bottom=\"680\" w:left=\"737\" w:header=\"250\" w:footer=\"250\"/></w:sectPr></w:body></w:document>";}
-function ceXml(r){
- const c=r.candidate||{},iv=r.interviewer||{},rank=c.rank||"Chief Engineer",purpose=String(r.purpose||""),contracts=r.contracts||[],exp=r.experienceAssessment||[],insp=r.inspectionExperience||[],qs=qRows(r);
- const logo=para("INTERCREWING",{bold:true,size:14,align:"right",color:"365F91",after:25});
- const title=para("SEAFARERS INTERVIEW FORM: CHIEF ENGINEER or 2ENG PROMOTION.",{bold:true,size:22,align:"center",after:90,keep:true});
- const candidate=table([2160,3540,2160,3540],[
-  row([cellP("Date:",2160,{bold:true,size:16}),cellP(formDate(c.date),3540,{size:16}),cellP("Vessel:",2160,{bold:true,size:16}),cellP(c.vessel||"",3540,{size:16})]),
-  row([cellP("Rank / Name:",2160,{bold:true,size:16}),cellP([rankShort(rank),c.name||""].filter(Boolean).join(" / "),9240,{size:16})]),
-  row([cellP("ID number:",2160,{bold:true,size:16}),cellP(c.idNumber||"",9240,{size:16})])
- ]);
- const cr=[row(["Company name","Vessel name / Engine type","Rank / Period in months"].map((x,i)=>cellP(x,[2736,4104,4560][i],{bold:true,size:16})),true)];
- for(let i=0;i<3;i++){const x=contracts[i]||{};cr.push(row([cellP(x.company,2736,{size:15}),cellP(x.vessel||x.vessel_engine,4104,{size:15}),cellP(x.rankPeriod||x.rank_period,4560,{size:15})]));}
- const ct=table([2736,4104,4560],cr);
- const el=["Ship Type Experience:","Trading Area Experience:","2 Stroke / 4 Stroke Experience:","Main Engine Experience*:","Auxiliary Engine Experience**:"];
- const er=[row([cellP("Area",4104,{bold:true,size:16}),cellP("Remarks",7296,{bold:true,size:16})],true)];
- el.forEach((x,i)=>er.push(row([cellP(x,4104,{size:15}),cellP(exp[i]?.remarks||"",7296,{size:15})])));
- const et=table([4104,7296],er);
- const il=["Paris MOU, Tokyo MOU, etc.","USCG","RightShip","Classification attendance","Dry Dock experience; specify shipyard / vessel age in comments","Delivery of newbuilding; specify shipyard in comments","Experience with multinational crew"];
- const ir=[row([cellP("Type of inspection",4446,{bold:true,size:15}),cellP("Yes",912,{bold:true,size:15}),cellP("No",912,{bold:true,size:15}),cellP("Comments (Rank, Deficiencies, etc.)",5130,{bold:true,size:15})],true)];
- il.forEach((x,i)=>{const a=insp[i]||{};ir.push(row([cellP(x,4446,{size:14}),cellP(a.yes?"✓":"",912,{size:15}),cellP(a.no?"✓":"",912,{size:15}),cellP(a.comments||"",5130,{size:14,valign:"top"})]));});
- const it=table([4446,912,912,5130],ir);
- const p1=[logo,title,candidate,para("TO BE COMPLETED BY RECRUITING MANAGER.",{bold:true,size:12,color:"A33",after:10}),para("Previous experience (Last three contracts):",{bold:true,size:17,after:20,keep:true}),ct,para("TO BE COMPLETED BY RECRUITING MANAGER.",{bold:true,size:12,color:"A33",after:10}),heading("A","EXPERIENCE ASSESSMENT:"),et,para("* MAN B&W, KOBE DIESEL, MAK, PIELSTICK, SULZER, MAN, WARTSILA, etc.",{size:11,color:"A33"}),para("** YANMAR, MAN B&W, WARTSILA, DAIHATSU, DEUTZ, CATERPILLAR, WARTSILA, etc.",{size:11,color:"A33"}),heading("B","INTERNAL / EXTERNAL / OTHER EXPERIENCE"),it].join("");
- const qBody=qs.map((q,i)=>row([cellP((i+1)+".",798,{size:14,valign:"center"}),cell([para(q.title,{bold:true,italic:true,size:15,after:10}),para(q.question,{size:13})],6612,{valign:"top"}),cellP([q.comment,q.evaluation?"Evaluation: "+q.evaluation:""].filter(Boolean).join("\n"),3990,{size:13,valign:"top"})]));
- const qtab=table([798,6612,3990],[row([cellP("No",798,{bold:true,size:15}),cellP("Knowledge & Understanding",6612,{bold:true,size:15}),cellP("Comments on reply*",3990,{bold:true,size:15})],true),...qBody]);
- const remarks=String(r.remarks||"").split(/\r?\n/).filter(x=>x.trim());
- const remarksRows=Array.from({length:Math.max(2,remarks.length)},(_,i)=>row([cellP(remarks[i]||"",11400,{size:14,margin:65,valign:"top"})]));
- const p2=[logo,heading("C","QUESTIONNAIRE"),qtab,para("* Any remarks and comments or/and excellent, very good, good, satisfactory, below satisfactory.",{size:11,color:"A33",before:35}),heading("D","CONCLUSION"),table([11400],[row([cellP("CANDIDATE ACCEPTABLE: "+(r.acceptable||"NOT SELECTED"),11400,{bold:true,size:15})])]),heading("E","REMARKS (Positive or Negative Aspects of Interview):"),table([11400],remarksRows)].join("");
- const detail=table([2850,3990,4560],[
-  row([cellP("Date: "+formDate(c.date),2850,{bold:true,size:15}),cellP("Purpose of interview:",3990,{bold:true,size:15}),cellP("Completed by:",4560,{bold:true,size:15})]),
-  row([cellP("Office:",2850,{size:14}),cellP("Newcomer: "+(/newcomer/i.test(purpose)?"✓":""),3990,{size:14}),cellP("Name: "+(iv.name||""),4560,{size:14})]),
-  row([cellP("Web Camera:",2850,{size:14}),cellP("Promotion: "+(/promotion/i.test(purpose)?"✓":""),3990,{size:14}),cellP("Position: "+(iv.position||""),4560,{size:14})]),
-  row([cellP("Telephone*:",2850,{size:14}),cellP("",3990,{size:14}),cellP("",4560,{size:14})])
- ]);
- const p3=[logo,para("Interview Details:",{bold:true,size:17,before:110,after:35,keep:true}),detail,para("*Note: Telephone interviews should be conducted in exceptional circumstances only - there is a risk of interview being completed by a person other than candidate. Should an interview require to be conducted via telephone, an explanatory note on how identity of the person was verified must be recorded in the Remarks section.",{size:13,before:260})].join("");
- const foot=n=>para("Form 001 CE - Rev.2 / Dec.2026                                      Page "+n+" of 3",{size:12,before:140});
- return documentXml(p1+foot(1)+pageBreak+p2+foot(2)+pageBreak+p3+foot(3));
+const u16=(v,o,n)=>v.setUint16(o,n,true), u32=(v,o,n)=>v.setUint32(o,n>>>0,true);
+const read16=(v,o)=>v.getUint16(o,true), read32=(v,o)=>v.getUint32(o,true);
+async function transform(bytes, format, mode) {
+  const C = mode === "inflate" ? DecompressionStream : CompressionStream;
+  let stream;
+  try { stream = new C(format); } catch { throw new Error("This browser cannot process the DOCX compression format. Please use the latest Chrome, Edge or Safari."); }
+  const writer = stream.writable.getWriter();
+  const promise = new Response(stream.readable).arrayBuffer();
+  await writer.write(bytes); await writer.close();
+  return new Uint8Array(await promise);
 }
-function genericXml(r){
- const c=r.candidate||{},qs=qRows(r);
- return documentXml([
- para("SEAFARER INTERVIEW REPORT",{bold:true,size:24,align:"center",after:100}),
- table([5700,5700],[row([cellP("Date: "+dateText(c.date),5700),cellP("Vessel: "+(c.vessel||""),5700)]),row([cellP("Rank / Name: "+(c.rank||"")+" "+(c.name||""),5700),cellP("ID number: "+(c.idNumber||""),5700)])]),
- heading("A","QUESTIONNAIRE"),qTable(qs,true),heading("B","CONCLUSION"),
- table([11400],[row([cellP("CANDIDATE ACCEPTABLE: "+(r.acceptable||""),11400)])]),
- heading("C","REMARKS"),para(r.remarks||""),para("Completed by: "+(r.interviewer?.name||"")+"   Position: "+(r.interviewer?.position||""))
- ].join(""));
+function locateEocd(v, bytes) {
+  for (let p=bytes.length-22; p>=Math.max(0,bytes.length-65558); p--) if(read32(v,p)===0x06054b50) return p;
+  throw new Error("The original Word template is not a valid ZIP/DOCX file.");
 }
-function crc32(bytes){let crc=-1;for(const b of bytes){crc^=b;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xEDB88320:0);}return (crc^-1)>>>0;}
-function put16(v,o,n){v.setUint16(o,n,true);}function put32(v,o,n){v.setUint32(o,n>>>0,true);}
-function zipStore(files){
- const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;
- for(const [name,value] of Object.entries(files)){
-  const nb=enc.encode(name),data=enc.encode(value),crc=crc32(data),l=new Uint8Array(30+nb.length+data.length),lv=new DataView(l.buffer);
-  put32(lv,0,0x04034b50);put16(lv,4,20);put16(lv,6,0);put16(lv,8,0);put16(lv,10,0);put16(lv,12,0);put32(lv,14,crc);put32(lv,18,data.length);put32(lv,22,data.length);put16(lv,26,nb.length);put16(lv,28,0);l.set(nb,30);l.set(data,30+nb.length);locals.push(l);
-  const x=new Uint8Array(46+nb.length),v=new DataView(x.buffer);put32(v,0,0x02014b50);put16(v,4,20);put16(v,6,20);put16(v,8,0);put16(v,10,0);put16(v,12,0);put16(v,14,0);put32(v,16,crc);put32(v,20,data.length);put32(v,24,data.length);put16(v,28,nb.length);put16(v,30,0);put16(v,32,0);put16(v,34,0);put16(v,36,0);put32(v,38,0);put32(v,42,offset);x.set(nb,46);centrals.push(x);offset+=l.length;
- }
- const cs=centrals.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),v=new DataView(end.buffer);put32(v,0,0x06054b50);put16(v,4,0);put16(v,6,0);put16(v,8,locals.length);put16(v,10,locals.length);put32(v,12,cs);put32(v,16,offset);put16(v,20,0);
- return new Blob([...locals,...centrals,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+async function readZip(bytes) {
+  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength), e=locateEocd(v,bytes);
+  const count=read16(v,e+10), start=read32(v,e+16), dec=new TextDecoder(), enc=new TextEncoder(), entries=[];
+  let p=start;
+  for(let i=0;i<count;i++) {
+    if(read32(v,p)!==0x02014b50) throw new Error("Invalid DOCX central directory.");
+    const flags=read16(v,p+8), method=read16(v,p+10), time=read16(v,p+12), date=read16(v,p+14);
+    const crc=read32(v,p+16), csize=read32(v,p+20), usize=read32(v,p+24);
+    const nl=read16(v,p+28), xl=read16(v,p+30), cl=read16(v,p+32), disk=read16(v,p+34);
+    const ext=read32(v,p+38), off=read32(v,p+42);
+    if(disk!==0 || csize===0xffffffff || usize===0xffffffff || off===0xffffffff) throw new Error("ZIP64 or multi-disk DOCX templates are not supported.");
+    const name=dec.decode(bytes.subarray(p+46,p+46+nl));
+    const localName=read16(v,off+26), localExtra=read16(v,off+28), dataStart=off+30+localName+localExtra;
+    const compressed=bytes.slice(dataStart,dataStart+csize);
+    entries.push({name,flags,method,time,date,crc,csize,usize,ext,extra:bytes.slice(p+46+nl,p+46+nl+xl),comment:bytes.slice(p+46+nl+xl,p+46+nl+xl+cl),compressed,encName:enc.encode(name)});
+    p+=46+nl+xl+cl;
+  }
+  return entries;
 }
-function makeDocx(r){
- const files={
- "[Content_Types].xml":"<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/></Types>",
- "_rels/.rels":"<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>",
- "word/document.xml":r.module==="CE"?ceXml(r):genericXml(r),
- "word/styles.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"18\"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after=\"25\" w:line=\"220\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style></w:styles>"
- };
- return zipStore(files);
+async function writeZip(entries) {
+  const locals=[], centrals=[]; let offset=0;
+  for(const e of entries) {
+    const name=e.encName, data=e.compressed, localExtra=new Uint8Array(0);
+    const l=new Uint8Array(30+name.length+localExtra.length+data.length), lv=new DataView(l.buffer);
+    u32(lv,0,0x04034b50);u16(lv,4,20);u16(lv,6,e.flags&~8);u16(lv,8,e.method);u16(lv,10,e.time);u16(lv,12,e.date);
+    u32(lv,14,e.crc);u32(lv,18,data.length);u32(lv,22,e.usize);u16(lv,26,name.length);u16(lv,28,0);
+    l.set(name,30);l.set(data,30+name.length);locals.push(l);
+    const extra=e.extra||new Uint8Array(0), comment=e.comment||new Uint8Array(0);
+    const c=new Uint8Array(46+name.length+extra.length+comment.length),cv=new DataView(c.buffer);
+    u32(cv,0,0x02014b50);u16(cv,4,0x031e);u16(cv,6,20);u16(cv,8,e.flags&~8);u16(cv,10,e.method);
+    u16(cv,12,e.time);u16(cv,14,e.date);u32(cv,16,e.crc);u32(cv,20,data.length);u32(cv,24,e.usize);
+    u16(cv,28,name.length);u16(cv,30,extra.length);u16(cv,32,comment.length);u16(cv,34,0);u16(cv,36,0);u32(cv,38,e.ext);u32(cv,42,offset);
+    c.set(name,46);c.set(extra,46+name.length);c.set(comment,46+name.length+extra.length);centrals.push(c);offset+=l.length;
+  }
+  const centralSize=centrals.reduce((n,x)=>n+x.length,0), end=new Uint8Array(22),v=new DataView(end.buffer);
+  u32(v,0,0x06054b50);u16(v,4,0);u16(v,6,0);u16(v,8,entries.length);u16(v,10,entries.length);u32(v,12,centralSize);u32(v,16,offset);u16(v,20,0);
+  const all=new Uint8Array(offset+centralSize+22);let p=0;
+  for(const x of [...locals,...centrals,end]) {all.set(x,p);p+=x.length;}
+  return new Blob([all],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
 }
-export function downloadWordReport(record){
- if(!record||!record.candidate)throw new TypeError("A valid interview record is required.");
- const blob=makeDocx(record),url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="Form-001-"+record.module+"-"+(fname(record.candidate.name)||"Candidate")+"-"+(fname(record.candidate.date)||"Interview")+".docx";
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+function cellText(cell) { return Array.from(cell.getElementsByTagNameNS(W,"t")); }
+function setCell(cell, value, {append=false}={}) {
+  const texts=cellText(cell), first=texts[0];
+  if(first) {
+    if(append) first.textContent=(first.textContent||"")+clean(value);
+    else first.textContent=clean(value);
+    for(const t of texts.slice(1)) t.textContent="";
+    if(clean(value)) first.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");
+  } else if(clean(value)) {
+    const p=cell.getElementsByTagNameNS(W,"p")[0] || cell.appendChild(cell.ownerDocument.createElementNS(W,"w:p"));
+    const run=cell.ownerDocument.createElementNS(W,"w:r"),t=cell.ownerDocument.createElementNS(W,"w:t");
+    t.textContent=String(value);t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");run.appendChild(t);p.appendChild(run);
+  }
+}
+function addParagraph(cell, value) {
+  if(!clean(value)) return;
+  const p=cell.ownerDocument.createElementNS(W,"w:p"),r=cell.ownerDocument.createElementNS(W,"w:r"),t=cell.ownerDocument.createElementNS(W,"w:t");
+  t.textContent=String(value);t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");r.appendChild(t);p.appendChild(r);cell.appendChild(p);
+}
+function fillCE(xml, record) {
+  const doc=new DOMParser().parseFromString(xml,"application/xml");
+  if(doc.getElementsByTagName("parsererror").length) throw new Error("The original DOCX document.xml is malformed.");
+  const tables=Array.from(doc.getElementsByTagNameNS(W,"tbl"));
+  if(tables.length<8) throw new Error("The Rev.2 template structure is incomplete (expected 8 tables).");
+  const rows=t=>Array.from(t.getElementsByTagNameNS(W,"tr")).map(tr=>Array.from(tr.children).filter(x=>x.namespaceURI===W&&x.localName==="tc"));
+  const c=(ti,ri,ci)=>rows(tables[ti])[ri]?.[ci];
+  const cand=record.candidate||{}, iv=record.interviewer||{};
+  setCell(c(0,0,0),formDate(cand.date),{append:true});setCell(c(0,0,1),cand.vessel,{append:true});
+  setCell(c(0,1,1),[rankShort(cand.rank),cand.name].filter(Boolean).join(" / "));
+  setCell(c(0,2,1),cand.idNumber);
+  (record.contracts||[]).slice(0,3).forEach((x,i)=>{setCell(c(1,i+1,0),x.company);setCell(c(1,i+1,1),x.vessel);setCell(c(1,i+1,2),x.rankPeriod);});
+  (record.experienceAssessment||[]).slice(0,5).forEach((x,i)=>setCell(c(2,i+1,1),x.remarks));
+  const exp=record.experienceAssessment||[];
+  if(exp[5]) setCell(c(2,6,1),exp[5].remarks);
+  (record.inspectionExperience||[]).slice(0,7).forEach((x,i)=>{setCell(c(3,i+1,1),x.yes?"✓":"");setCell(c(3,i+1,2),x.no?"✓":"");setCell(c(3,i+1,3),x.comments);});
+  const qs=qRows(record);
+  if(qs.length!==14) throw new Error("CE report requires exactly 14 competency records; found "+qs.length+".");
+  qs.forEach((q,i)=>{
+    const cell=c(4,i+1,1), comments=c(4,i+1,2);
+    if(!cell||!comments) throw new Error("The Rev.2 template is missing competency row "+(i+1)+".");
+    const question=q.question_text||q.question||"";
+    addParagraph(cell,question);
+    const assessment=[q.comment,q.evaluation||q.grade].filter(Boolean).join("\n");
+    setCell(comments,assessment);
+  });
+  setCell(c(5,0,0),"CANDIDATE ACCEPTABLE: "+(record.acceptable||"NOT SELECTED"));
+  const conclusion=c(6,0,0);setCell(conclusion,record.overallAssessmentComments||"");
+  const remarks=c(6,1,0);setCell(remarks,record.remarks||"");
+  setCell(c(7,1,1),record.purpose==="Promotion"?"": "✓",{append:true});
+  setCell(c(7,2,1),record.purpose==="Promotion"?"✓":"",{append:true});
+  setCell(c(7,1,2),iv.name,{append:true});setCell(c(7,2,2),iv.position,{append:true});
+  setCell(c(7,3,2),formDate(iv.date),{append:true});
+  return new XMLSerializer().serializeToString(doc);
+}
+async function ceTemplateBlob(record) {
+  const response=await fetch(TEMPLATE_URL,{cache:"no-store"});
+  if(!response.ok) throw new Error("Could not load the original Form 001 Rev.2 template (HTTP "+response.status+").");
+  const entries=await readZip(new Uint8Array(await response.arrayBuffer()));
+  const target=entries.find(e=>e.name==="word/document.xml");
+  if(!target) throw new Error("The original Word template has no word/document.xml part.");
+  if(target.method!==8) throw new Error("Unsupported compression method in original DOCX document.xml.");
+  const source=await transform(target.compressed,"deflate-raw","inflate");
+  const xml=new TextDecoder().decode(source), updated=new TextEncoder().encode(fillCE(xml,record));
+  target.compressed=await transform(updated,"deflate-raw","deflate");target.usize=updated.length;target.csize=target.compressed.length;target.crc=crc32(updated);
+  return writeZip(entries);
+}
+// Generic non-CE export intentionally retains its existing compact structure.
+function genericXml(r) {
+  const esc=v=>String(v??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const p=v=>"<w:p><w:r><w:t xml:space='preserve'>"+esc(v)+"</w:t></w:r></w:p>";
+  const body=[p("SEAFARER INTERVIEW REPORT"),p("Candidate: "+(r.candidate?.name||"")),p("Vessel: "+(r.candidate?.vessel||"")),p("Date: "+(r.candidate?.date||"")),p("Conclusion: "+(r.acceptable||"")),p("Remarks: "+(r.remarks||""))].join("");
+  const doc="<?xml version='1.0' encoding='UTF-8'?><w:document xmlns:w='"+W+"'><w:body>"+body+"<w:sectPr/></w:body></w:document>";
+  const enc=new TextEncoder(), data=enc.encode(doc), name=enc.encode("word/document.xml"), crc=crc32(data);
+  const l=new Uint8Array(30+name.length+data.length),v=new DataView(l.buffer);u32(v,0,0x04034b50);u16(v,4,20);u16(v,6,0);u16(v,8,0);u32(v,14,crc);u32(v,18,data.length);u32(v,22,data.length);u16(v,26,name.length);l.set(name,30);l.set(data,30+name.length);
+  const ct=enc.encode("<?xml version='1.0'?><Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/><Default Extension='xml' ContentType='application/xml'/><Override PartName='/word/document.xml' ContentType='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'/></Types>");
+  const rel=enc.encode("<?xml version='1.0'?><Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' Target='word/document.xml'/></Relationships>");
+  const files=[["[Content_Types].xml",ct],["_rels/.rels",rel],["word/document.xml",data]], locals=[],centrals=[];let off=0;
+  for(const [n,d] of files){const nb=enc.encode(n),cr=crc32(d),a=new Uint8Array(30+nb.length+d.length),av=new DataView(a.buffer);u32(av,0,0x04034b50);u16(av,4,20);u32(av,14,cr);u32(av,18,d.length);u32(av,22,d.length);u16(av,26,nb.length);a.set(nb,30);a.set(d,30+nb.length);locals.push(a);const z=new Uint8Array(46+nb.length),zv=new DataView(z.buffer);u32(zv,0,0x02014b50);u16(zv,4,20);u16(zv,6,20);u32(zv,16,cr);u32(zv,20,d.length);u32(zv,24,d.length);u16(zv,28,nb.length);u32(zv,42,off);z.set(nb,46);centrals.push(z);off+=a.length;}
+  const size=centrals.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);u32(ev,0,0x06054b50);u16(ev,8,3);u16(ev,10,3);u32(ev,12,size);u32(ev,16,off);
+  return new Blob([...locals,...centrals,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+export async function downloadWordReport(record) {
+  if(!record||!record.candidate) throw new TypeError("A valid interview record is required.");
+  const blob=record.module==="CE"?await ceTemplateBlob(record):genericXml(record);
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="Form-001-"+record.module+"-"+(escName(record.candidate.name)||"Candidate")+"-"+(escName(record.candidate.date)||"Interview")+".docx";
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
