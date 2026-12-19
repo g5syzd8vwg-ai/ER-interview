@@ -56,7 +56,7 @@ function ceXml(r){
   row([cellP("Date: "+formDate(c.date),2850,{bold:true,size:15}),cellP("Purpose of interview:",3990,{bold:true,size:15}),cellP("Completed by:",4560,{bold:true,size:15})]),
   row([cellP("Office:",2850,{size:14}),cellP("Newcomer: "+(/newcomer/i.test(purpose)?"✓":""),3990,{size:14}),cellP("Name: "+(iv.name||""),4560,{size:14})]),
   row([cellP("Web Camera:",2850,{size:14}),cellP("Promotion: "+(/promotion/i.test(purpose)?"✓":""),3990,{size:14}),cellP("Position: "+(iv.position||""),4560,{size:14})]),
-  row([cellP("Telephone*:",2850,{size:14}),cellP("",3990,{size:14}),cellP("",4560,{size:14})]
+  row([cellP("Telephone*:",2850,{size:14}),cellP("",3990,{size:14}),cellP("",4560,{size:14})])
  ]);
  const p3=[logo,para("Interview Details:",{bold:true,size:17,before:110,after:35,keep:true}),detail,para("*Note: Telephone interviews should be conducted in exceptional circumstances only - there is a risk of interview being completed by a person other than candidate. Should an interview require to be conducted via telephone, an explanatory note on how identity of the person was verified must be recorded in the Remarks section.",{size:13,before:260})].join("");
  const foot=n=>para("Form 001 CE - Rev.2 / Dec.2026                                      Page "+n+" of 3",{size:12,before:140});
